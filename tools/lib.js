@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 
-// GAME_FILE points the tools at another copy of the game (it needs vendor/ beside it), for instance one broken on purpose
+// GAME_FILE points the tools at another copy of the game's page (it needs js/, css/ and vendor/ beside it), for instance one broken on purpose
 const GAME = pathToFileURL(path.resolve(process.env.GAME_FILE || path.join(__dirname, '..', 'index.html'))).href;
 const OUT = path.resolve(__dirname, 'out');
 

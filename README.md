@@ -1,10 +1,10 @@
 # Sodor Steam Racers
 
-A 3D kart-style racing game in the browser, where the racers are steam engines. The whole game lives in a single file, `index.html`; the 3D library it uses is in `vendor/three.min.js` and the recorded menu theme in `music/menu.js` (synthesized whistle exports are saved in `whistles/`).
+A 3D kart-style racing game in the browser, where the racers are steam engines. It runs from `index.html`, with its code in `js/`, its page style in `css/game.css`, the 3D library in `vendor/three.min.js` and the recorded menu theme in `music/menu.js` (synthesized whistle exports are saved in `whistles/`). No build step and no server: the files are used as they are.
 
 ## Play
 
-Open `index.html` in a recent browser. The 3D library (three.js r128) is included in the `vendor` folder, so the game also works offline; if that folder is missing, the library is loaded from a CDN instead. The game can be played with a keyboard, a game controller or a touch screen; the in-game **How to play** screen lists every control.
+Open `index.html` in a recent browser, keeping the `js`, `css`, `vendor` and `music` folders next to it. The 3D library (three.js r128) is included in the `vendor` folder, so the game also works offline; if that folder is missing, the library is loaded from a CDN instead. The game can be played with a keyboard, a game controller or a touch screen; the in-game **How to play** screen lists every control.
 
 | Keyboard | Controller | Action |
 |---|---|---|
@@ -43,6 +43,21 @@ On a touch screen, on-screen buttons appear: ◀ ▶ to steer (the engine accele
 Season and cup saves, cup trophies, Hall of Fame times, ghosts, the driver name and all options are stored in the browser (`localStorage`), so they stay on the browser and computer where they were made.
 
 ## Development
+
+The code is plain JavaScript in `js/`, one file per part of the game, loaded in this order by `index.html` (they share their variables, as classic scripts do, so they also work from a page opened as a file):
+
+| File | What it holds |
+|---|---|
+| `data.js` | Engines, tracks, items, modes, cups, difficulties |
+| `setup.js` | Renderer, scene, camera, lights; saved settings and quality levels |
+| `textures.js`, `liveries.js` | Textures drawn on canvases; engine-specific paintwork |
+| `faces.js` | Engine faces: expressions, painted faces, the sculpted faces of the realistic style |
+| `look.js`, `effects.js` | Sky, shared materials, tone mapping; ambient occlusion, glow, grading |
+| `engines.js` | Engine models (`buildEngine`) and their animation |
+| `world.js` | Tracks and scenery |
+| `audio.js`, `music.js` | Sound effects, whistles, ambience; race and menu music |
+| `state.js`, `input.js`, `race.js` | Seasons, cups and saves; controls; racing, items, computer drivers, physics |
+| `hud.js`, `menu.js`, `main.js` | Race display and results; menus, gallery, options; game loop and start-up |
 
 The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about three minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push. Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
 

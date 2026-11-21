@@ -1,0 +1,633 @@
+// Sodor Steam Racers · engine models (buildEngine), their animation, and freeing GPU memory
+'use strict';
+function outline(m, t=0.035){ if(gfx!=='toon') return m; const g=m.geometry; if(!g.boundingBox) g.computeBoundingBox();
+  const s=g.boundingBox.getSize(new THREE.Vector3()), c=g.boundingBox.getCenter(new THREE.Vector3());
+  if(s.x<1e-4||s.y<1e-4||s.z<1e-4) return m;
+  const o=new THREE.Mesh(g,E.ol), sx=(s.x+2*t)/s.x, sy=(s.y+2*t)/s.y, sz=(s.z+2*t)/s.z;
+  o.scale.set(sx,sy,sz); o.position.set(c.x*(1-sx),c.y*(1-sy),c.z*(1-sz)); m.add(o); return m; }
+function outlineNorm(m, t=0.03){ if(gfx!=='toon') return m; const g=m.geometry.clone(), p=g.attributes.position, nr=g.attributes.normal;
+  for(let i=0;i<p.count;i++) p.setXYZ(i,p.getX(i)+nr.getX(i)*t, p.getY(i)+nr.getY(i)*t, p.getZ(i)+nr.getZ(i)*t);
+  m.add(new THREE.Mesh(g,E.ol)); return m; }
+const WG = {
+  tire:new THREE.CylinderGeometry(0.41,0.41,0.18,28),
+  flange:new THREE.CylinderGeometry(0.428,0.428,0.03,28),
+  back:new THREE.CylinderGeometry(0.355,0.355,0.11,22),
+  rim:(()=>{ const g=new THREE.TorusGeometry(0.325,0.042,7,26); g.rotateY(Math.PI/2); return g; })(),
+  spoke:new THREE.BoxGeometry(0.16,0.63,0.05),
+  hub:new THREE.CylinderGeometry(0.11,0.11,0.22,14),
+  axle:new THREE.CylinderGeometry(0.048,0.048,0.25,10),
+  crank:new THREE.CylinderGeometry(0.045,0.045,0.07,10),
+};
+function makeArchGeo(r, w){
+  const k='arch|'+r.toFixed(3)+'|'+w.toFixed(3); if(texCache[k]) return texCache[k];
+  const sh=new THREE.Shape(); sh.absarc(0,0,r,0,Math.PI,false); sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false,curveSegments:22});
+  g.rotateY(Math.PI/2); g.translate(-w/2,0,0); return texCache[k]=g;
+}
+function casingPath(P, W, y0, y1, rc){   // front view of a Bulleid air-smoothed casing: flat sides, rounded top corners
+  P.moveTo(-W,y0); P.lineTo(W,y0); P.lineTo(W,y1-rc); P.absarc(W-rc,y1-rc,rc,0,Math.PI/2,false);
+  P.lineTo(-W+rc,y1); P.absarc(-W+rc,y1-rc,rc,Math.PI/2,Math.PI,false); P.closePath(); return P;
+}
+function makeCasingGeo(W, y0, y1, rc, depth, wall){   // extruded along +z from 0 to depth; a wall makes it a hollow cowl
+  const k='casing|'+[W,y0,y1,rc,depth,wall].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  const sh=casingPath(new THREE.Shape(),W,y0,y1,rc);
+  if(wall) sh.holes.push(casingPath(new THREE.Path(),W-wall,y0+wall,y1-wall,rc-wall));
+  return texCache[k]=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false,curveSegments:10});
+}
+function makeCasingFrontGeo(W, y0, y1, rc){
+  const k='casingF|'+[W,y0,y1,rc].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  return texCache[k]=new THREE.ShapeGeometry(casingPath(new THREE.Shape(),W,y0,y1,rc),10);
+}
+function makeRampGeo(h, d, w){
+  const k='ramp|'+h.toFixed(3)+'|'+d.toFixed(3)+'|'+w.toFixed(3); if(texCache[k]) return texCache[k];
+  const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(d,0); sh.lineTo(d,h); sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false});
+  g.rotateY(-Math.PI/2); g.translate(w/2,0,0); return texCache[k]=g;
+}
+function kanaNosePt(t, a){
+  const z = 0.52 + t*1.82;
+  const rx = 0.77 * Math.pow(Math.max(0.01, 1 - t*0.80), 0.52);
+  const ry = 1.40 * Math.pow(Math.max(0.01, 1 - t*0.92), 0.70);
+  const sa = Math.sin(a), ca = Math.cos(a);
+  const x = rx * Math.sign(sa) * Math.pow(Math.abs(sa), 0.76);
+  const y = 0.76 + ry * Math.pow(Math.max(0, ca), 0.66);
+  return new THREE.Vector3(x, y, z);
+}
+function kanaNoseNorm(t, a){
+  const p0=kanaNosePt(t,a), pt=kanaNosePt(t+0.01,a).sub(p0), pa=kanaNosePt(t,a+0.01).sub(p0);
+  return pt.cross(pa).normalize();
+}
+function getKanaNoseGeo(){
+  if(texCache.kanaNoseGeo) return texCache.kanaNoseGeo;
+  const NT=16, NA=24, pos=[], uv=[], idx=[];
+  for(let i=0;i<=NT;i++){ const t=i/NT;
+    for(let j=0;j<=NA;j++){ const a=-Math.PI/2 + (j/NA)*Math.PI, p=kanaNosePt(t,a);
+      pos.push(p.x,p.y,p.z); uv.push(j/NA, 1-t); } }
+  const row=NA+1;
+  for(let i=0;i<NT;i++) for(let j=0;j<NA;j++){ const a=i*row+j, b=(i+1)*row+j; idx.push(a,b,b+1, a,b+1,a+1); }
+  // bottom floor and tip cap so solid is watertight
+  const botStart=pos.length/3;
+  for(let i=0;i<=NT;i++){ const t=i/NT, pL=kanaNosePt(t,-Math.PI/2), pR=kanaNosePt(t,Math.PI/2);
+    pos.push(pL.x,0.76,pL.z, pR.x,0.76,pR.z); uv.push(0,1-t, 1,1-t);
+    if(i<NT){ const q=botStart+i*2; idx.push(q,q+1,q+3, q,q+3,q+2); } }
+  const tipC=pos.length/3, pTip=kanaNosePt(1,0); pos.push(pTip.x,0.76,pTip.z+0.05); uv.push(0.5,0);
+  const lastRow=NT*row;
+  for(let j=0;j<NA;j++) idx.push(lastRow+j, tipC, lastRow+j+1);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+  g.computeVertexNormals(); return texCache.kanaNoseGeo=g;
+}
+function getKanaBodyGeo(){
+  if(texCache.kanaBodyGeo) return texCache.kanaBodyGeo;
+  const NT=2, NA=24, pos=[], uv=[], idx=[], z0=-1.72, z1=0.52;
+  for(let i=0;i<=NT;i++){ const t=i/NT, z=z0+(z1-z0)*t;
+    for(let j=0;j<=NA;j++){ const a=-Math.PI/2+(j/NA)*Math.PI, p=kanaNosePt(0,a);
+      pos.push(p.x,p.y,z); uv.push(t, 1-Math.abs(a)/(Math.PI/2)); } }
+  const row=NA+1;
+  for(let i=0;i<NT;i++) for(let j=0;j<NA;j++){ const a=i*row+j, b=(i+1)*row+j; idx.push(a,b,b+1, a,b+1,a+1); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+  g.computeVertexNormals(); return texCache.kanaBodyGeo=g;
+}
+function getKanaBackGeo(){
+  if(texCache.kanaBackGeo) return texCache.kanaBackGeo;
+  const sh=new THREE.Shape();
+  for(let j=0;j<=24;j++){ const a=-Math.PI/2+(j/24)*Math.PI, p=kanaNosePt(0,a); j?sh.lineTo(p.x,p.y):sh.moveTo(p.x,p.y); }
+  sh.closePath();
+  return texCache.kanaBackGeo=new THREE.ExtrudeGeometry(sh,{depth:0.12,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.03,bevelSegments:2});
+}
+function getKanaNoseTex(real){
+  const k='kanaNoseTex|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(512,512,(g,w,h)=>{
+    g.fillStyle = real ? '#8846c4' : '#9a4be0'; g.fillRect(0,0,w,h);
+    // tinted wraparound Shinkansen windshield on upper slope
+    g.fillStyle='#24133e';
+    g.beginPath(); g.moveTo(w*0.17,h*0.03); g.quadraticCurveTo(w*0.5,h*0.01,w*0.83,h*0.03);
+    g.lineTo(w*0.87,h*0.25); g.quadraticCurveTo(w*0.5,h*0.32,w*0.13,h*0.25); g.closePath(); g.fill();
+    g.strokeStyle='#b785f0'; g.lineWidth=4; g.stroke();
+    // white & yellow speed stripes + lilac skirt matching body UVs seamlessly
+    for(const side of [0,1]){
+      g.save(); if(side){ g.translate(w,0); g.scale(-1,1); }
+      g.fillStyle='#ffffff';
+      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.235,0); g.quadraticCurveTo(w*0.20,h*0.55,w*0.30,h*0.92);
+      g.lineTo(0,h*0.92); g.closePath(); g.fill();
+      g.fillStyle='#ffd53d';
+      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.19,0); g.quadraticCurveTo(w*0.15,h*0.55,w*0.23,h*0.92);
+      g.lineTo(0,h*0.92); g.closePath(); g.fill();
+      g.fillStyle = real ? '#a674d8' : '#b785f0';
+      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.145,0); g.quadraticCurveTo(w*0.10,h*0.55,w*0.16,h*0.95);
+      g.lineTo(0,h*0.95); g.closePath(); g.fill();
+      g.restore();
+    }
+  });
+}
+function makeKanaFacePatch(offset){
+  const k='kanaPatch|'+offset.toFixed(4); if(texCache[k]) return texCache[k];
+  const g=new THREE.PlaneGeometry(1,1,12,12), p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const u=p.getX(i)*2, v=p.getY(i)*2;
+    const t=0.60 - v*0.22, a=u*0.72;
+    const pt=kanaNosePt(t,a), nr=kanaNoseNorm(t,a);
+    p.setXYZ(i, pt.x+nr.x*offset, pt.y+nr.y*offset, pt.z+nr.z*offset);
+  }
+  g.computeVertexNormals(); return texCache[k]=g;
+}
+/* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
+   drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks, saddle = saddle tank, bigSplash = single-driver splasher. */
+function buildEngine(c){
+  const g = new THREE.Group(), b = new THREE.Group(), n = new THREE.Group(); g.add(b); b.add(n);
+  const steam = c.type==='steam', L = c.L||0, tl = c.tender||0, rl = gfx==='real';
+  const body = toon(nat(c.color)), line = toon(nat(c.line||0xe53935)), trimMat = toon(nat(c.trim||c.line||0xe53935));
+  const wCol = c.wheelCol!=null ? toon(nat(c.wheelCol)) : (steam ? body : E.grey);
+  const rimCol = c.wheelRim!=null ? toon(nat(c.wheelRim)) : wCol;
+  const numMat = c.num ? new THREE.MeshBasicMaterial({map:numTex(c.num, c.numOut||'#b3261e', c.numFill), transparent:true}) : null;
+  const num = (x,y,z,ry,s) => { if(!numMat) return; const m=mesh(new THREE.PlaneGeometry(s,s),numMat,x,y,z,n); m.rotation.y=ry; m.castShadow=false; };
+  const box = (w,h,d,mat,x,y,z,ol=true) => { const m=mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,n); return ol?outline(m):m; };
+  const edgeMat = c.lineEdge!=null ? toon(nat(c.lineEdge)) : null;
+  const darkMat = c.dark!=null ? toon(nat(c.dark)) : E.black;   // footplate, cab roof and chimney
+  const giltOr = m => c.gilt ? E.brass : m;   // Lady's gold smokebox, buffers, coupling rods and lamps
+  const stripe = (x,y,len,z,mat=line) => {   // a lining band along a side (x = its outer face), edged in c.lineEdge when there is one
+    box(0.02,0.05,len,mat,x,y,z,false);
+    if(edgeMat) box(0.016,0.085,len,edgeMat,x-Math.sign(x)*0.003,y,z,false);
+  };
+  const cyl = (r1,r2,l,mat,x,y,z,alongZ,ol=true) => { const m=mesh(new THREE.CylinderGeometry(r1,r2,l,28),mat,x,y,z,n); if(alongZ) m.rotation.x=Math.PI/2; return ol?outline(m):m; };
+  const ball = (r,mat,x,y,z,ol=true) => { const m=mesh(new THREE.SphereGeometry(r,18,14),mat,x,y,z,n); return ol?outline(m):m; };
+  const win = (w,h,x,y,z,ry,mat=E.glass) => { const m=mesh(new THREE.PlaneGeometry(w,h),mat,x,y,z,n); m.rotation.y=ry; m.castShadow=false; };
+  const disc = (r,x,y,z,ry,trim) => {
+    if(trim){ const fr=mesh(new THREE.RingGeometry(r,r+0.045,22),trim,x,y,z+Math.cos(ry)*0.002,n); fr.rotation.y=ry; fr.castShadow=false; }
+    const m=mesh(new THREE.CircleGeometry(r,20),E.glass,x,y,z,n); m.rotation.y=ry; m.castShadow=false;
+  };
+  const pupils = [], wheels = [], rods = [];
+  let faceAt = null;   // where the face is, so the front lamps can stand clear of it
+
+  const faceMatFor = (tex, isOver) => {
+    const opts = { color:0xffffff, map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:rl?0.46:0.58 };
+    if(isOver){ opts.transparent=true; opts.depthWrite=false; } else { opts.alphaTest=0.45; }
+    return rl ? new THREE.MeshLambertMaterial(opts) : new THREE.MeshToonMaterial(Object.assign(opts,{gradientMap:gradMap}));
+  };
+
+  const faceCGI = (R,y,z,bezel) => {
+    const fp = getFacePair(c.name, true, true), sp = fp.sp, rel = getFaceRelief(c.name);
+    const fg = new THREE.Group(); fg.position.set(0,y,z); n.add(fg); faceAt = {y, z, R, rel};
+    const skin = new THREE.MeshStandardMaterial({map:fp.tex, alphaTest:0.45, roughness:0.6, metalness:0, emissive:0xffffff, emissiveMap:fp.tex, emissiveIntensity:0.07});
+    mesh(rel.geo, skin, 0,0,0, fg).scale.setScalar(R);
+    const eyeTex = getEyeTex(sp.iris);
+    const eyeMat = new THREE.MeshPhysicalMaterial({map:eyeTex, roughness:0.3, metalness:0, clearcoat:1, clearcoatRoughness:0.06, emissive:0xffffff, emissiveMap:eyeTex, emissiveIntensity:0.14});
+    const lidMat = up => new THREE.MeshStandardMaterial({map:getLidTex(sp.tone||'', up), roughness:0.6, side:THREE.DoubleSide});
+    const lidU = lidMat(true), lidL = lidMat(false), lashMat = new THREE.MeshBasicMaterial({color:C(0x1e2028)});
+    for(const e of rel.eyes){
+      const side = e.side, re = Math.max(e.rx, e.ry), e2 = side<0 ? fp.eyeL : fp.eyeR;
+      const eg = new THREE.Group(); eg.position.set(e.x*R, e.y*R, (rel.h(e.x,e.y)-0.3*re)*R); eg.scale.set(e.rx*R, e.ry*R, re*R); fg.add(eg);   // one unit = the eye's radius
+      pupils.push({m:mesh(EYE_GEO, eyeMat, 0,0,0, eg), rot:true, d:0.38});
+      mesh(new THREE.SphereGeometry(0.1,10,8), E.shine, -0.32, 0.34, 0.92, eg).castShadow=false;   // the catchlight stays put while the eye turns
+      // eyelids: shells cut where the flat face draws its lid lines, at the same tilt
+      const t = side*sp.lidTilt, lid = (ys, ye) => { const hr=(e2.y-(side<0?ys[1]:ys[0]))/fp.ry, hl=(e2.y-(side<0?ys[0]:ys[1]))/fp.ry; return [(hr+hl)/2, Math.atan((hr-hl)/2)]; };
+      const top = e2.y - fp.ry + fp.ry*2*sp.topLid, bot = e2.y + fp.ry - fp.ry*2*sp.botLid;
+      const [cu, au] = lid([top-t, top+t]), [cb, ab] = lid([bot+t*0.4, bot-t*0.4]);
+      const thU = Math.acos(clamp(Math.min(cu,0.88)/1.06,-0.95,0.99)), thB = Math.acos(clamp(Math.max(cb,-0.92)/1.06,-0.99,0.95));
+      const upper = mesh(new THREE.SphereGeometry(1.06,28,10,0,Math.PI,0,thU), lidU, 0,0,0, eg); upper.rotation.z = au;
+      const lower = mesh(new THREE.SphereGeometry(1.06,28,6,0,Math.PI,thB,Math.PI-thB), lidL, 0,0,0, eg); lower.rotation.z = ab;
+      if(sp.lashes!=='none') for(let k=0;k<(sp.lashes==='long'?3:2);k++){   // lashes at the outer end of the upper lid
+        const ph = Math.PI/2 + side*(1.2-k*0.26), st = Math.sin(thU), pt = new THREE.Vector3(-1.06*Math.cos(ph)*st, 1.06*Math.cos(thU), 1.06*Math.sin(ph)*st);
+        const len = sp.lashes==='long' ? 0.5 : 0.34, d = pt.clone().normalize().add(new THREE.Vector3(side*0.8,0.9,0.1)).normalize();
+        const l = mesh(new THREE.CylinderGeometry(0.03,0.07,len,5), lashMat, 0,0,0, upper); l.position.copy(pt).addScaledVector(d,len/2); l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d);
+      }
+    }
+    const ny = 1 - sp.nose.y/64, nMat = new THREE.MeshStandardMaterial({color:C(fp.noseCol), roughness:0.55, emissive:C(fp.noseCol), emissiveIntensity:0.1});
+    const nose = mesh(new THREE.SphereGeometry(R,16,12), nMat, 0, ny*R, rel.h(0,ny)*R, fg);
+    nose.scale.set(sp.nose.rx, sp.nose.ry, sp.nose.rz); if(sp.nose.tipY) nose.rotation.x = -sp.nose.tipY*6;
+    if(bezel && sp.shape==='round') mesh(new THREE.TorusGeometry(R*1.01, 0.035, 8, 36), E.black, 0,0,-0.01, fg).castShadow=false;
+    else if(bezel && sp.shape==='square'){
+      const fw = R*2.02, bt = 0.075, fMat = c.tram ? toon(nat(0x7a4f28)) : E.black;
+      for(const sy of [-1,1]) mesh(new THREE.BoxGeometry(fw+bt, bt, 0.07), fMat, 0, sy*fw/2, 0, fg);
+      for(const sx of [-1,1]) mesh(new THREE.BoxGeometry(bt, fw, 0.07), fMat, sx*fw/2, 0, 0, fg);
+    }
+  };
+  const face = (R,y,z,bezel=true) => {
+    if(rl && (FACE_SPEC[c.name]||FACE_SPEC.Thomas).shape!=='bullet') return faceCGI(R,y,z,bezel);
+    faceAt = {y, z, R, rel:null};
+    const fp = getFacePair(c.name, rl), sp = fp.sp;
+    const fg = new THREE.Group(); fg.position.set(0,y,z); n.add(fg);
+    // base face + white eye sclera
+    const mBase = mesh(new THREE.PlaneGeometry(R*2, R*2), faceMatFor(fp.base, false), 0,0,0, fg);
+    mBase.renderOrder=0; mBase.castShadow=false;
+    // Layer 2: animated iris + pupil + catchlight (moves horizontally behind Layer 3 eyelid overlay)
+    const irisMat = new THREE.MeshBasicMaterial({color:new THREE.Color(sp.iris).convertSRGBToLinear(), depthWrite:false});
+    const to3 = (cx,cy) => [((cx/128)-0.5)*2*R, (0.5-(cy/128))*2*R];
+    const ir = (fp.ry/128)*2*R*0.64, pr = ir*0.58;
+    const maxTravel = Math.max(0.015, ((fp.rx/128)*2*R - ir)*0.68);
+    for(const e of [fp.eyeL, fp.eyeR]){
+      const [ex,ey] = to3(e.x, e.y);
+      const p = mesh(new THREE.CircleGeometry(ir, 20), irisMat, ex, ey, 0.004, fg); p.renderOrder=1; p.castShadow=false;
+      const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.001, p); pu.renderOrder=1; pu.castShadow=false;
+      const sh1 = mesh(new THREE.CircleGeometry(ir*0.28, 10), E.shine, -ir*0.26, ir*0.28, 0.002, p); sh1.renderOrder=1; sh1.castShadow=false;
+      const sh2 = mesh(new THREE.CircleGeometry(ir*0.13, 8), E.shine, ir*0.24, -ir*0.22, 0.002, p); sh2.renderOrder=1; sh2.castShadow=false;
+      pupils.push({m:p, x0:ex, d:maxTravel});
+    }
+    // Layer 3: eyelid mask, lashes, eyebrows, mouth & outer rim
+    const mOver = mesh(new THREE.PlaneGeometry(R*2, R*2), faceMatFor(fp.over, true), 0,0,0.008, fg);
+    mOver.renderOrder=2; mOver.castShadow=false;
+    // Layer 4: 3D sculpted nose
+    const [nx,ny] = to3(64, sp.nose.y);
+    const nMat = rl
+      ? new THREE.MeshLambertMaterial({color:C(fp.noseCol), emissive:C(fp.noseCol), emissiveIntensity:0.46})
+      : new THREE.MeshToonMaterial({color:C(fp.noseCol), emissive:C(fp.noseCol), emissiveIntensity:0.58, gradientMap:gradMap});
+    const nose = mesh(new THREE.SphereGeometry(R, 14, 12), nMat, nx, ny, 0.01, fg);
+    nose.scale.set(sp.nose.rx, sp.nose.ry, sp.nose.rz);
+    if(sp.nose.tipY) nose.rotation.x = -sp.nose.tipY*6;
+    if(!rl) outline(nose, 0.012);
+    // Optional sculpted bezel frame around square/round face
+    if(bezel && sp.shape==='round'){
+      const rRing = mesh(new THREE.TorusGeometry(R*1.01, 0.035, 8, 36), E.black, 0,0,-0.01, fg);
+      rRing.castShadow=false;
+    } else if(bezel && sp.shape==='square'){
+      const fw = R*2.02, fh = R*2.02, bt = 0.075, fMat = c.tram ? toon(nat(0x7a4f28)) : E.black;
+      for(const sy of [-1,1]) mesh(new THREE.BoxGeometry(fw+bt, bt, 0.07), fMat, 0, sy*fw/2, 0, fg);
+      for(const sx of [-1,1]) mesh(new THREE.BoxGeometry(bt, fh, 0.07), fMat, sx*fw/2, 0, 0, fg);
+    }
+  };
+
+  const beam = (z,s,col=E.red) => {
+    box(1.66,0.40,0.14,col,0,0.66,z);
+    for(const x of [-0.52,0.52]){
+      cyl(0.11,0.13,0.06,E.black,x,0.66,z+s*0.09,true,false);
+      cyl(0.065,0.065,0.20,E.black,x,0.66,z+s*0.16,true,false);
+      cyl(0.17,0.17,0.06,giltOr(E.iron),x,0.66,z+s*0.28,true);
+    }
+    // central coupling hook
+    box(0.06,0.14,0.14,E.iron,0,0.63,z+s*0.13,false);
+  };
+
+  const frontLamp = (x,y,z) => {   // a front lamp on the buffer beam, moved forward onto a lamp iron when it would stand in the face
+    if(faceAt){ const {R:fr, y:fy, z:fz, rel} = faceAt; let top = -Infinity;
+      for(const px of [x-0.09,x,x+0.09]) for(const py of [y,y+0.15,y+0.3]){ const ux=px/fr, uy=(py-fy)/fr;
+        if((rel&&rel.square ? Math.max(Math.abs(ux),Math.abs(uy)) : Math.hypot(ux,uy)) < 1.06) top = Math.max(top, fz + (rel ? Math.max(0, rel.h(ux,uy))*fr : 0)); }
+      const zz = Math.max(z, top+0.11);
+      if(zz > z+1e-3){ box(0.07,0.04,zz-z+0.1,E.black,x,y+0.03,(zz+z)/2-0.05,false); z = zz; }
+    }
+    lamp(x,y,z);
+  };
+  const lamp = (x,y,z) => {
+    const l=new THREE.Group(); l.position.set(x,y,z); n.add(l);
+    mesh(new THREE.BoxGeometry(0.17,0.22,0.16), giltOr(M.wood), 0,0.11,0, l);
+    mesh(new THREE.CylinderGeometry(0.06,0.08,0.07,10), E.brass, 0,0.25,0, l);
+    const lens=mesh(new THREE.CircleGeometry(0.065,12), E.lamp, 0,0.11,0.082, l); lens.castShadow=false;
+  };
+
+  const wheel = (x,z,r,mat,rim=mat) => {
+    const w=new THREE.Group(); w.position.set(x,r,z); w.scale.set(1,r/0.42,r/0.42); n.add(w);
+    const sx = Math.sign(x);
+    const t=mesh(WG.tire,E.iron,0,0,0,w); t.rotation.z=Math.PI/2; outline(t);
+    const fl=mesh(WG.flange,E.iron,-sx*0.08,0,0,w); fl.rotation.z=Math.PI/2;
+    mesh(WG.back,E.black,0,0,0,w).rotation.z=Math.PI/2;
+    mesh(WG.rim,rim,sx*0.02,0,0,w);
+    for(let i=0;i<4;i++){ const sp=mesh(WG.spoke,mat,sx*0.015,0,0,w); sp.rotation.x=i*Math.PI/4; }
+    mesh(WG.hub,mat,sx*0.02,0,0,w).rotation.z=Math.PI/2;
+    mesh(WG.axle,E.brass,0,0,0,w).rotation.z=Math.PI/2;
+    w.userData.k=0.42/r; wheels.push(w);
+  };
+
+  const coal = (z0,z1,y) => {
+    box(1.18,0.16,Math.abs(z1-z0)+0.22,E.coal,0,y-0.06,(z0+z1)/2,false);
+    for(let i=0;i<11;i++){ const cl=mesh(new THREE.DodecahedronGeometry(0.19+0.04*(i%3)), E.coal, -0.44+(i%4)*0.29, y+0.04*(i%2), z0+(z1-z0)*(i/10), n); cl.rotation.set(i,i*2,i*3); }
+  };
+
+  const bR = c.boilerR || 0.61;
+  let funnelZ = 0, smokeY = 2.6, frontEdge = 1.9+L;
+
+  if(steam){
+    // frame & dipped running plate (Thomas's famous dipped footplate & stepped express footplates)
+    const dipF = c.dipFront ? 1.05+L : 99, dipB = c.dipBack ? -1.42 : -99;
+    const zStart = c.dipBack ? -1.42 : -1.62, zEnd = c.dipFront ? 1.08+L : 1.60+L;
+    box(1.56,0.24,3.1+L,E.black,0,0.62,L/2); // main chassis spine
+    box(1.64,0.12,zEnd-zStart,darkMat,0,0.78,(zStart+zEnd)/2); // raised running plate
+    box(1.68,0.065,zEnd-zStart+0.04,line,0,0.82,(zStart+zEnd)/2,false);
+    if(c.dipFront){
+      const ramp=mesh(makeRampGeo(0.14,0.22,1.64),darkMat,0,0.66,1.30+L,n); ramp.rotation.y=Math.PI; outline(ramp);
+      const rLine=mesh(makeRampGeo(0.06,0.22,1.68),line,0,0.74,1.30+L,n); rLine.rotation.y=Math.PI; rLine.castShadow=false;
+      box(1.64,0.14,0.34,darkMat,0,0.66,1.45+L);
+      box(1.68,0.06,0.36,line,0,0.74,1.45+L,false);
+    }
+    if(c.dipBack){
+      box(1.64,0.14,0.22,darkMat,0,0.66,-1.52);
+      box(1.68,0.06,0.24,line,0,0.74,-1.52,false);
+    }
+    beam(1.6+L,1); if(!tl) beam(-1.62,-1);
+    if(c.cowcatcher){
+      for(let i=-3;i<=3;i++){ const bar=mesh(new THREE.BoxGeometry(0.05,0.32,0.05),E.iron,i*0.21,0.38,1.76+L,n); bar.rotation.x=-0.52; }
+      box(1.52,0.07,0.1,E.iron,0,0.24,1.84+L,false);
+    }
+    if(c.cyl) for(const sx of [-1,1]){
+      const cx=sx*0.68, cz=1.18+L;
+      box(0.32,0.36,0.52,E.black,cx,0.52,cz);
+      cyl(0.16,0.16,0.54,body,cx+sx*0.04,0.50,cz,true);
+      box(0.05,0.05,0.55,E.steel,cx+sx*0.10,0.44,cz-0.52,false);
+    }
+
+    // boiler, firebox, smokebox & saddle
+    funnelZ = 1.38+L; smokeY = 2.8;
+    const by = c.bigSplash ? 1.48 : 1.42;
+    if(c.casing){
+      // Bulleid air-smoothed casing (Rebecca): one flat-sided shell from the cab forward, ending in a hollow cowl round the smokebox door
+      const W=0.75, y0=0.85, y1=2.2, rc=0.42, zb=-0.43, zf=1.40+L, cowl=0.22, wall=0.07;
+      outline(mesh(makeCasingGeo(W,y0,y1,rc,zf-zb,0),body,0,0,zb,n));
+      outline(mesh(makeCasingGeo(W,y0,y1,rc,cowl,wall),body,0,0,zf,n));
+      mesh(makeCasingFrontGeo(W-wall,y0+wall,y1-wall,rc-wall),E.black,0,0,zf+0.008,n).castShadow=false;
+      face(0.57, 1.52, zf+0.02);
+      for(const sx of [-1,1]) for(const y of [0.95,1.65]) stripe(sx*(W+0.008),y,zf+cowl-zb-0.12,(zb+zf+cowl)/2);
+      // a short chimney just showing above the casing, and the whistle in front of the cab
+      funnelZ = 1.05+L; smokeY = y1+0.14;
+      cyl(0.22,0.20,0.14,E.black,0,y1+0.02,funnelZ);
+      cyl(0.04,0.04,0.2,E.brass,0.24,y1+0.06,-0.2,false,false);
+    } else {
+      cyl(bR,bR,1.72+L,body,0,by,0.38+L/2,true);
+      if(c.firebox){
+        box(bR*1.92,bR*1.2,0.65,body,0,by+bR*0.32,-0.22);
+        cyl(bR*1.01,bR*1.01,0.65,body,0,by,-0.22,true,false);
+      }
+      if(!c.saddle){
+        const bandCol = c.trim ? trimMat : line;
+        for(const z of [0.05, 0.55+L*0.5, 0.98+L]) cyl(bR+0.015,bR+0.015,0.05,bandCol,0,by,z,true,false);
+      }
+      // smokebox + saddle beneath
+      box(0.94,0.42,0.46,E.black,0,0.96,1.44+L);
+      cyl(bR+0.04,bR+0.04,0.46,giltOr(E.black),0,by,1.44+L,true);
+      face(bR-0.02, by, 1.675+L);
+      if(rl) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
+
+      // chimney & cap
+      const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : 0.62);
+      const chY = by + bR + chH*0.42;
+      cyl(c.saddle?0.16:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
+      cyl(0.24, 0.18, 0.11, c.dome?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
+      if(c.saddle) smokeY = 3.0; else smokeY = chY + chH*0.55;
+
+      // dome, safety valve & whistle
+      ball(0.26, c.dome?E.brass:body, 0, c.saddle?by+0.78:by+bR-0.02, 0.45+L/2);
+      if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,by+bR+0.08,-0.18,false,false);
+      cyl(0.04,0.04,0.34,E.brass,0.24,by+bR+0.12,-0.28,false,false);
+      if(L>0.6) for(const x of [-0.5,0.5]) box(0.12,0.42,0.75,E.black,x*1.45,0.98,1.25+L);
+    }
+
+    // authentic headlamp placement per engine
+    if(c.lampPos==='top'){
+      box(0.24,0.22,0.24,E.black,0,by+bR+0.14,1.58+L);
+      const l=mesh(new THREE.CircleGeometry(0.10,14),E.lamp,0,by+bR+0.14,1.705+L,n); l.castShadow=false;
+    } else if(c.lampPos==='twin'){
+      frontLamp(-0.42, 0.86, 1.61+L); frontLamp(0.42, 0.86, 1.61+L);
+    } else if(c.lampPos==='footR'){
+      frontLamp(-0.42, 0.86, 1.61+L);
+    } else {
+      frontLamp(0, 0.76, 1.72+L);
+    }
+
+    // cab (open Stirling Single cab for Emily, enclosed cab with cutaway arch for others)
+    const winTrim = toon(nat(c.trim || 0xf0c420));
+    if(c.openCab){
+      box(1.48,1.40,0.12,body,0,1.56,-0.46); // front cab spectacle sheet
+      for(const sx of [-1,1]){
+        box(0.12,0.62,0.98,body,sx*0.69,1.16,-0.98); // low curved side wall
+        box(0.04,0.06,0.98,E.brass,sx*0.72,1.48,-0.98,false); // brass cab beading
+        box(0.10,0.82,0.12,body,sx*0.69,1.82,-1.40); // rear cab corner pillar
+      }
+      box(1.48,0.52,0.12,body,0,1.10,-1.40);
+      const roof=cyl(0.84,0.84,1.22,darkMat,0,2.28,-0.95,true); roof.scale.set(1,1,0.26);
+      disc(0.16,0.40,1.94,-0.39,0,E.brass); disc(0.16,-0.40,1.94,-0.39,0,E.brass);
+    } else {
+      box(1.5,1.45,1.05,body,0,1.6,-0.95);
+      const roof=cyl(0.86,0.86,tl?1.5:1.25,darkMat,0,2.3,tl?-1.05:-0.95,true); roof.scale.set(1,1,0.3);
+      for(const sx of [-1,1]){
+        const wx = sx*0.755;
+        win(0.56,0.52,wx,1.96,-0.95,sx*Math.PI/2, winTrim);
+        win(0.48,0.44,wx+sx*0.004,1.96,-0.95,sx*Math.PI/2, E.glass);
+      }
+      disc(0.16,0.42,1.98,-0.42,0,E.brass); disc(0.16,-0.42,1.98,-0.42,0,E.brass);
+      disc(0.17,0.38,1.98,-1.48,Math.PI,E.brass); disc(0.17,-0.38,1.98,-1.48,Math.PI,E.brass);
+      if(!tl){ box(1.4,0.9,0.44,body,0,1.25,-1.65); coal(-1.74,-1.56,1.76); num(0,1.25,-1.876,Math.PI,0.62); }
+    }
+
+    // side tanks / saddle tank / cab numbers
+    if(c.tanks){
+      const tLen=1.62+L*0.62, tz=0.4+L/2;
+      for(const x of [-0.66,0.66]){
+        const sx=Math.sign(x);
+        box(0.36,0.86,tLen,body,x,1.27,tz);
+        if(c.pattern==='nia'){
+          const pm = new THREE.MeshBasicMaterial({map:getNiaTankTex(rl)});
+          const pan = mesh(new THREE.PlaneGeometry(tLen-0.06, 0.80), pm, x+sx*0.184, 1.27, tz, n);
+          pan.rotation.y = sx*Math.PI/2; pan.castShadow=false;
+        } else if(c.pattern==='lady'){   // a lit decal, so the tank keeps its own paint under the gold lining and name
+          const t = getLadyTankTex();
+          const lm = rl ? new THREE.MeshPhysicalMaterial({map:t, transparent:true, roughness:0.32, metalness:0.45, clearcoat:0.9, clearcoatRoughness:0.18, envMapIntensity:0.7})
+                        : new THREE.MeshToonMaterial({map:t, transparent:true, gradientMap:gradMap});
+          const pan = mesh(new THREE.PlaneGeometry(tLen-0.06, 0.80), lm, x+sx*0.184, 1.27, tz, n);
+          pan.rotation.y = sx*Math.PI/2; pan.castShadow=false;
+        } else {
+          for(const y of [0.92,1.62]) box(0.02,0.05,tLen-0.1,line,x+sx*0.185,y,tz,false);
+        }
+      }
+      if(c.pattern==='nia'){ num(0.758,1.38,-0.95,Math.PI/2,0.54); num(-0.758,1.38,-0.95,-Math.PI/2,0.54); }
+      else { num(0.848,1.27,tz,Math.PI/2,0.6); num(-0.848,1.27,tz,-Math.PI/2,0.6); }
+    } else if(c.saddle){
+      cyl(0.73,0.73,1.02,body,0,1.44,0.22,true);
+      for(const z of [-0.25,0.69]) cyl(0.745,0.745,0.06,line,0,1.44,z,true,false);
+      // #6 goes on Percy's cab/bunker sides, not the saddle tank!
+      num(0.758,1.34,-1.08,Math.PI/2,0.54); num(-0.758,1.34,-1.08,-Math.PI/2,0.54);
+    } else if(!tl){
+      num(0.758,1.38,-0.95,Math.PI/2,0.5); num(-0.758,1.38,-0.95,-Math.PI/2,0.5);
+    } else {
+      for(const x of [-0.758,0.758]) for(const y of c.casing?[0.95,1.65]:[1.2]) stripe(x,y,0.9,-0.95);
+    }
+  } else if(c.shunter){
+    // Diesel: BR Class 08 stepped shunter silhouette (narrower lower bonnet + taller rear cab + square recessed face)
+    box(1.58,0.26,3.35,E.black,0,0.64,0.05);
+    box(1.62,0.06,3.39,E.black,0,0.78,0.05,false);
+    beam(1.74,1,E.red); beam(-1.64,-1,E.red);
+    // warning hazard aprons at front & rear
+    const hzMat = rl ? new THREE.MeshLambertMaterial({map:getHazardTex()}) : new THREE.MeshBasicMaterial({map:getHazardTex()});
+    const hzF = mesh(new THREE.PlaneGeometry(1.48,0.24),hzMat,0,0.66,1.815,n); hzF.castShadow=false;
+    const hzB = mesh(new THREE.PlaneGeometry(1.48,0.24),hzMat,0,0.66,-1.715,n); hzB.rotation.y=Math.PI; hzB.castShadow=false;
+    // taller rear cab
+    box(1.50,1.58,1.10,body,0,1.57,-1.02);
+    const roof=cyl(0.84,0.84,1.16,toon(c.roof),0,2.35,-1.02,true); roof.scale.set(1,1,0.24);
+    for(const sx of [-1,1]) win(0.62,0.48,sx*0.756,1.95,-1.02,sx*Math.PI/2);
+    for(const x of [-0.36,0.36]){ win(0.42,0.34,x,2.08,-0.465,0); win(0.42,0.38,x,1.95,-1.575,Math.PI); }
+    // lower narrower front engine bonnet (hood)
+    box(1.26,1.04,2.14,body,0,1.30,0.58);
+    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); hoodTop.scale.set(1,0.22,1);
+    const dSideMat = rl ? new THREE.MeshLambertMaterial({map:getDieselSideTex(true)}) : new THREE.MeshBasicMaterial({map:getDieselSideTex(false)});
+    for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(2.04,0.96),dSideMat,sx*0.635,1.30,0.58,n); p.rotation.y=sx*Math.PI/2; p.castShadow=false; }
+    // exhaust stack & top radiator vent
+    cyl(0.08,0.09,0.32,E.iron,0,2.08,-0.25,false,false);
+    box(0.7,0.08,0.65,E.grey,0,1.94,1.12,false);
+    // front square face set into bonnet + radiator slats below chin
+    face(0.45, 1.46, 1.665, true);
+    box(0.96,0.20,0.03,E.black,0,0.88,1.655,false);
+    for(let i=-4;i<=4;i++) box(0.035,0.18,0.04,E.grey,i*0.10,0.88,1.67,false);
+    // shunter front handrails & lower marker lamps
+    for(const sx of [-1,1]){
+      box(0.045,0.56,0.045,E.steel,sx*0.68,1.05,1.65,false);
+      box(0.045,0.045,1.85,E.steel,sx*0.68,1.32,0.72,false);
+      cyl(0.095,0.095,0.04,E.iron,sx*0.55,0.94,1.665,true,false);
+      const ml=mesh(new THREE.CircleGeometry(0.068,12),E.lamp,sx*0.55,0.94,1.688,n); ml.castShadow=false;
+    }
+    funnelZ = -0.25; smokeY = 2.3; frontEdge = 1.95;
+  } else if(c.tram){
+    // Toby: wooden steam tram with square face, front & rear cowcatchers, grey sideplates, brass bell
+    funnelZ = 0.85; smokeY = 2.8; frontEdge = 1.95;
+    box(1.54,1.36,2.92,body,0,1.48,0);
+    const roof=cyl(0.88,0.88,3.24,toon(c.roof),0,2.16,0,true); roof.scale.set(1,1,0.25);
+    const tSideMat = rl ? new THREE.MeshLambertMaterial({map:getTobySideTex(c.num,true)}) : new THREE.MeshBasicMaterial({map:getTobySideTex(c.num,false)});
+    for(const sx of [-1,1]){
+      const pan=mesh(new THREE.PlaneGeometry(2.84,1.32),tSideMat,sx*0.774,1.48,0,n); pan.rotation.y=sx*Math.PI/2; pan.castShadow=false;
+      for(const z of [-0.82,0,0.82]) win(0.56,0.44,sx*0.778,1.82,z,sx*Math.PI/2);
+    }
+    // front & rear end windows + square recessed face
+    for(const x of [-0.52,0.52]){ win(0.32,0.44,x,1.86,1.466,0); win(0.32,0.44,x,1.86,-1.466,Math.PI); }
+    win(0.42,0.44,0,1.86,-1.466,Math.PI); num(0,1.12,-1.466,Math.PI,0.52);
+    face(0.46, 1.32, 1.48, true);
+    // grey wheel sideplates + brown chassis skirt + front/back red beams & slatted cowcatchers
+    box(1.58,0.22,3.04,E.red,0,0.68,0);
+    for(const sx of [-1,1]) box(0.08,0.48,2.94,E.grey,sx*0.80,0.42,0);
+    for(const s of [-1,1]){
+      box(1.56,0.16,0.16,E.red,0,0.68,s*1.54);
+      const cw=mesh(makeRampGeo(0.44,0.34,1.52),E.grey,0,0.14,s*1.46,n);
+      if(s>0){ cw.rotation.y=Math.PI; cw.position.z=1.80; } else { cw.position.z=-1.80; }
+      for(let i=-4;i<=4;i++){ const bar=mesh(new THREE.BoxGeometry(0.045,0.48,0.04),E.black,i*0.16,0.36,s*1.64,n); bar.rotation.x=-s*0.58; }
+    }
+    // short tram chimney, prominent brass bell in bracket on roof, front roof headlamp
+    cyl(0.11,0.13,0.42,E.black,0,2.54,0.85);
+    box(0.06,0.26,0.28,E.black,0,2.48,0.22,false);
+    cyl(0.09,0.16,0.20,E.brass,0,2.50,0.22,false,false);
+    box(0.22,0.24,0.18,E.black,0,2.16,1.54);
+    const tl=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,0,2.16,1.635,n); tl.castShadow=false;
+  } else if(c.nose){
+    // Kana: sleek Shinkansen bullet train with tapered nose, white/yellow stripes, tinted windshield & integrated face
+    funnelZ = -0.3; smokeY = 2.4; frontEdge = 2.40;
+    const kBodyMat = rl ? new THREE.MeshLambertMaterial({map:getKanaSideTex(true)}) : new THREE.MeshToonMaterial({map:getKanaSideTex(false), gradientMap:gradMap});
+    const kNoseMat = rl ? new THREE.MeshLambertMaterial({map:getKanaNoseTex(true)}) : new THREE.MeshToonMaterial({map:getKanaNoseTex(false), gradientMap:gradMap});
+    const kBody = mesh(getKanaBodyGeo(), kBodyMat, 0,0,0, n); outlineNorm(kBody, 0.028);
+    const kNose = mesh(getKanaNoseGeo(), kNoseMat, 0,0,0, n); outlineNorm(kNose, 0.028);
+    const kBack = mesh(getKanaBackGeo(), body, 0,0,-1.84, n); outline(kBack, 0.028);
+    // lilac aerodynamic lower skirt covering wheel arches
+    const skirtMat = toon(nat(0xb47ff0));
+    box(1.56,0.36,3.46,skirtMat,0,0.58,-0.04);
+    // sleek rounded aerodynamic roof fairing
+    const rf = cyl(0.24,0.24,1.25,toon(nat(0xc79cf7)),0,2.16,-0.55,true); rf.scale.set(1.2,0.55,1);
+    // twin headlights recessed into front nose skirt
+    for(const sx of [-1,1]){
+      const bz=mesh(new THREE.SphereGeometry(0.115,12,10),skirtMat,sx*0.40,0.82,2.01,n); bz.scale.set(1.2,0.85,0.65);
+      const hl=mesh(new THREE.SphereGeometry(0.088,12,10),E.lamp,sx*0.40,0.82,2.04,n);
+      hl.scale.set(1.15,0.78,0.55); hl.castShadow=false;
+    }
+    // rear window, trim & tail lights
+    win(0.84,0.34,0,1.60,-1.885,Math.PI,E.kanaGlass);
+    box(1.42,0.06,0.02,toon(0xffffff),0,1.28,-1.88,false);
+    box(1.42,0.05,0.02,toon(0xf0c420),0,1.22,-1.88,false);
+    for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.085,12),E.red,sx*0.44,1.02,-1.885,n); rl2.rotation.y=Math.PI; rl2.castShadow=false; }
+    // Kana's face mapped directly onto the curved front nose slope!
+    const fp = getFacePair(c.name, rl), sp = fp.sp;
+    const mBase = mesh(makeKanaFacePatch(0.004), faceMatFor(fp.base, false), 0,0,0, n); mBase.renderOrder=1; mBase.castShadow=false;
+    const irisMat = new THREE.MeshBasicMaterial({color:new THREE.Color(sp.iris).convertSRGBToLinear()});
+    const toNose = (cx,cy,off) => {
+      const u=(cx/128)*2-1, v=1-(cy/128)*2, t=0.60-v*0.22, a=u*0.72;
+      const nr=kanaNoseNorm(t,a);
+      return { p:kanaNosePt(t,a).addScaledVector(nr, off), nr };
+    };
+    const ir = (fp.ry/128)*0.78*0.64, pr = ir*0.58;
+    for(const e of [fp.eyeL, fp.eyeR]){
+      const ep = toNose(e.x, e.y, 0.008);
+      const fg2 = new THREE.Group(); fg2.position.copy(ep.p); fg2.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), ep.nr); n.add(fg2);
+      const p = mesh(new THREE.CircleGeometry(ir, 20), irisMat, 0,0,0, fg2); p.scale.set(0.92,1.18,1); p.renderOrder=2; p.castShadow=false;
+      const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.002, p); pu.renderOrder=2; pu.castShadow=false;
+      const sh1 = mesh(new THREE.CircleGeometry(ir*0.30, 10), E.shine, -ir*0.26, ir*0.28, 0.003, p); sh1.renderOrder=2; sh1.castShadow=false;
+      const sh2 = mesh(new THREE.CircleGeometry(ir*0.14, 8), E.shine, ir*0.24, -ir*0.22, 0.003, p); sh2.renderOrder=2; sh2.castShadow=false;
+      pupils.push({m:p, x0:0, d:0.025});
+    }
+    const mOver = mesh(makeKanaFacePatch(0.020), faceMatFor(fp.over, true), 0,0,0, n); mOver.renderOrder=3; mOver.castShadow=false;
+    const np = toNose(64, sp.nose.y, 0.020).p;
+    const kNoseCol = nat(0xa864e8);
+    const nMat = rl ? new THREE.MeshLambertMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.46})
+      : new THREE.MeshToonMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.58, gradientMap:gradMap});
+    const kn = mesh(new THREE.SphereGeometry(0.45,12,10), nMat, np.x, np.y, np.z, n);
+    kn.scale.set(sp.nose.rx, sp.nose.ry, sp.nose.rz);
+    if(!rl) outline(kn, 0.010);
+  }
+
+  // wheels, splashers and coupling rods
+  const drv = c.drv||[-1,0,1], R = c.drvR||0.42, d0 = Math.min(...drv), d1 = Math.max(...drv), dm = (d0+d1)/2;
+  for(const x of [-0.78,0.78]){ const sx=Math.sign(x);
+    if(c.tram){
+      // Toby's wheels sit recessed under his sideplates
+      for(const z of [-0.85,0,0.85]) wheel(sx*0.64, z, 0.34, E.black, E.red);
+    } else {
+      for(const z of drv) wheel(c.nose?sx*0.70:x, z, R, wCol, rimCol);
+      for(const z of (c.lead||[]).concat(c.trail||[])) wheel(x, z, 0.26, wCol, rimCol);
+    }
+    if(drv.length>1 && (steam||c.rods)){
+      rods.push({m:mesh(new THREE.BoxGeometry(0.055,0.085,d1-d0+0.26), giltOr(E.steel), x+sx*0.135,R,dm, n), y:R, z:dm, r:R*0.44});
+      if(c.shunter){
+        const jw=mesh(WG.hub, E.black, x+sx*0.03, R, -1.35, n); jw.rotation.z=Math.PI/2; jw.scale.set(1,1.6,1.6);
+      }
+    }
+    if(steam && !c.tanks && !c.saddle && !c.casing){   // the casing comes down over the wheels itself
+      if(c.bigSplash){
+        const sg=makeArchGeo(R+0.13, 0.28);
+        const s=mesh(sg, body, sx*0.68, R, drv[0], n); outline(s);
+        const sTrim=mesh(makeArchGeo(R+0.145, 0.04), line, sx*0.82, R, drv[0], n); sTrim.castShadow=false;
+      } else if(c.splashers){
+        const sr = Math.max(0.24, 2*R - 0.80 + 0.12);
+        for(const z of drv){
+          const s=mesh(makeArchGeo(sr, 0.24), body, sx*0.71, 0.80, z, n); outline(s);
+        }
+      } else {
+        box(0.32,0.28,d1-d0+0.9,body,sx*0.65,0.96,dm);
+      }
+    }
+  }
+  // tender
+  let back = -1.9;
+  if(tl){
+    const z0=-1.75, zc=z0-tl/2;
+    box(0.3,0.12,0.5,E.black,0,0.66,-1.65,false);
+    box(1.56,0.26,tl,E.black,0,0.66,zc); box(1.6,0.07,tl+0.04,line,0,0.81,zc,false);
+    box(1.46,0.94,tl-0.1,body,0,1.29,zc);
+    // flared tender top lip
+    box(1.54,0.07,tl-0.04,body,0,1.78,zc);
+    coal(zc-tl/2+0.38,zc+tl/2-0.38,1.86);
+    const tTrim = c.trim ? trimMat : line;
+    for(const x of [-0.735,0.735]){ for(const y of [0.95,1.65]) stripe(x,y,tl-0.25,zc,tTrim); }
+    num(0.742,1.3,zc,Math.PI/2,0.62); num(-0.742,1.3,zc,-Math.PI/2,0.62); num(0,1.3,zc-(tl-0.1)/2-0.006,Math.PI,0.6);
+    beam(z0-tl+0.05,-1);
+    const tw = tl>1.9 ? [-tl*0.32,0,tl*0.32] : [-tl*0.27,tl*0.27];
+    for(const x of [-0.78,0.78]) for(const z of tw) wheel(x,zc+z,0.33,wCol,rimCol);
+    back = z0-tl-0.3;
+  }
+  const front = frontEdge, off = -(front+back)/2;
+  n.position.z = off;
+  g.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial && o.renderOrder===0) o.castShadow=true; });
+  g.scale.setScalar(c.scale);
+  g.userData={body:b, wheels, rods, pupils, fz:(funnelZ+off)*c.scale, fy:smokeY*c.scale, len:(front-back)*c.scale};
+  return g;
+}
+function animEngine(m, a, steer){ const u=m.userData;
+  for(const w of u.wheels) w.rotation.x=a*w.userData.k;
+  for(const r of u.rods){ r.m.position.y=r.y+r.r*Math.cos(a); r.m.position.z=r.z+r.r*Math.sin(a); }
+  for(const p of u.pupils){ if(p.rot) p.m.rotation.y=steer*p.d; else p.m.position.x=p.x0+steer*p.d; } }
+
+/* ---------- freeing GPU memory ----------
+   A removed world, engine or item frees the geometries, materials and textures that it alone used.
+   Everything made while the page loads is shared (common materials, wheel shapes, textures), and so is everything in the caches: both stay. */
+let sharedUpTo=null;   // the last geometry, material and texture ids made while the page loaded (three.js numbers them in order)
+function markShared(){ sharedUpTo={geo:new THREE.BufferGeometry().id, mat:new THREE.Material().id, tex:new THREE.Texture().id}; }
+function freeTree(root){
+  if(!root||!sharedUpTo) return;
+  const keep=new Set([crownGeo, groundGeo]);
+  for(const v of Object.values(texCache).concat(Object.values(numCache))){ if(!v) continue; if(v.isTexture||v.isBufferGeometry) keep.add(v); else for(const k in v) keep.add(v[k]); }   // face textures are cached as records
+  const done=new Set(), free=(r,kind)=>{ if(r&&r.id>sharedUpTo[kind]&&!keep.has(r)&&!done.has(r)){ done.add(r); r.dispose(); } };
+  root.traverse(o=>{
+    if(o.isInstancedMesh) o.dispose();   // the per-instance matrices
+    free(o.geometry,'geo');
+    for(const m of [].concat(o.material||[])){ for(const k in m){ const v=m[k]; if(v&&v.isTexture) free(v,'tex'); } free(m,'mat'); }
+  });
+}
+function drop(o){ if(o.parent) o.parent.remove(o); freeTree(o); }   // take an item or effect out of the race for good
+

@@ -1,0 +1,295 @@
+// Sodor Steam Racers · menus, options, engine gallery and the cloud titles
+'use strict';
+/* ---------- menu ---------- */
+function trackSvg(def,w=70,h=36){   // small outline of the track for the track and cup buttons, oriented like the minimap
+  const pts=new THREE.CatmullRomCurve3(def.pts.map(p=>new THREE.Vector3(p[0],0,p[1])),true,'catmullrom',0.5).getSpacedPoints(90);
+  let a=1e9,b=-1e9,c=1e9,d=-1e9; for(const p of pts){ a=Math.min(a,p.x); b=Math.max(b,p.x); c=Math.min(c,p.z); d=Math.max(d,p.z); }
+  const s=Math.min(70/(b-a),34/(d-c)), path=pts.map((p,j)=>(j?'L':'M')+(39-(p.x-(a+b)/2)*s).toFixed(1)+' '+(20-(p.z-(c+d)/2)*s).toFixed(1)).join('')+'Z';
+  return '<svg viewBox="0 0 78 40" width="'+w+'" height="'+h+'" aria-hidden="true"><path d="'+path+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+}
+function buildMenu(){
+  const mxS=30.5, mnS=25;
+  $('modes').innerHTML=MODES.map(m=>'<div class="mbtn" data-i="'+m.id+'"><b>'+m.name+'</b><span>'+m.tag+'</span></div>').join('');
+  const sw=c=>'<div class="sw" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+(c.num||'★')+'</div>', bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
+  $('chars').innerHTML=CHARS.map((c,i)=>'<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>').join('');   // the details of the chosen one are in #engInfo
+  $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
+  $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
+  $('cups').innerHTML=CUPS.map((c,i)=>'<div class="trk ccard" data-i="'+i+'"><b>'+c.icon+' '+c.name+'</b><div class="minis">'+c.tracks.map(ti=>trackSvg(TRACKS[ti],44,23)).join('')+'</div>'+
+    '<div class="cnames">'+c.tracks.map(ti=>TRACKS[ti].name).join(' · ')+'</div><div class="ctro" id="ctro'+i+'"></div><div class="csave" id="csave'+i+'"></div></div>').join('');
+  $('gfx').innerHTML='<div class="trk" data-i="real">Realistic</div><div class="trk" data-i="toon">Cartoon</div>';
+  $('music').innerHTML='<div class="trk" data-i="on">🎵 On</div><div class="trk" data-i="off">🔇 Off</div>';
+  for(const id of ['fxo','autoq','fpsc']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
+  $('qual').innerHTML=['low','medium','high'].map(q=>'<div class="trk" data-i="'+q+'">'+q[0].toUpperCase()+q.slice(1)+'</div>').join('');
+  $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
+  $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
+  const mark=()=>{
+    document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
+    document.querySelectorAll('#modes .mbtn').forEach(e=>e.classList.toggle('sel',e.dataset.i===mode));
+    const mName=MODES.find(m=>m.id===mode).name, c=CHARS[selChar];
+    setTitle($('engTitle'), mName+' · choose your engine');
+    setTitle($('trkTitle'), mode==='cup' ? 'Cup · choose a cup' : mode==='season' ? 'Season · '+TRACKS.length+' races' : mName+' · choose a track');
+    $('engInfo').innerHTML=sw(c)+'<div><b>'+c.name+'</b><div class="kind">'+c.kind+'</div></div><div class="st">Speed'+bar((c.speed-mnS)/(mxS-mnS))+'Acceleration'+bar(c.acc/18)+'Handling'+bar((c.turn-1.2)/1.1)+'</div>';
+    $('seasonList').style.display = mode==='season' ? 'flex' : 'none';
+    document.querySelectorAll('#chars .card').forEach((e,i)=>e.classList.toggle('sel',i===selChar));
+    document.querySelectorAll('#tracks .trk').forEach((e,i)=>e.classList.toggle('sel',i===selTrack));
+    document.querySelectorAll('#diffs .trk').forEach((e,i)=>e.classList.toggle('sel',i===diff));
+    document.querySelectorAll('#gfx .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===gfx));
+    document.querySelectorAll('#music .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===musicOn));
+    document.querySelectorAll('#qual .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.quality));
+    for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
+    document.querySelectorAll('#camd .trk').forEach(e=>e.classList.toggle('sel',+e.dataset.i===settings.cam));
+    TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
+    $('tracks').style.display = champ() ? 'none' : 'flex';
+    $('cups').style.display = mode==='cup' ? 'flex' : 'none';
+    const svc=loadSeason('cup');
+    document.querySelectorAll('#cups .ccard').forEach((e,i)=>e.classList.toggle('sel',i===selCup));
+    CUPS.forEach((c,i)=>{ $('ctro'+i).textContent=DIFFS.map((d,di)=>{ const b=cupBest(i,di); return d.name+' '+(b&&b<=3?MEDALS[b-1]:'–'); }).join('  ');
+      $('csave'+i).textContent = svc&&svc.cup===i ? '💾 race '+(svc.round+1)+' / '+svc.tracks.length+' saved' : ''; });
+    $('diffs').style.display = mode==='trial' ? 'none' : 'flex';
+    let d=MODES.find(m=>m.id===mode).desc;
+    if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
+    $('modeDesc').textContent=d;
+    const sv=loadSeason('season');
+    $('start').textContent = mode==='season' ? (sv?'NEW SEASON':'START SEASON') : mode==='cup' ? 'START '+CUPS[selCup].name.toUpperCase() : mode==='trial' ? 'START TIME TRIAL' : 'START RACE';
+    $('resume').style.display = sv ? 'block' : 'none';
+    $('resumeCup').style.display = svc ? 'block' : 'none';
+    if(svc){ const rank=svc.roster.slice().sort((a,b)=>svc.pts[b]-svc.pts[a]).indexOf(svc.selChar)+1;
+      $('resumeCup').textContent='▶ CONTINUE '+CUPS[svc.cup].name.toUpperCase()+' · Race '+(svc.round+1)+'/'+svc.tracks.length+' · '+CHARS[svc.selChar].name+' · '+svc.pts[svc.selChar]+' pts'+(svc.round>0?' ('+ord(rank)+')':''); }
+    if(sv){ const rank=sv.roster.slice().sort((a,b)=>sv.pts[b]-sv.pts[a]).indexOf(sv.selChar)+1;
+      $('resume').textContent='▶ CONTINUE SEASON · Race '+(sv.round+1)+'/'+TRACKS.length+' · '+CHARS[sv.selChar].name+' · '+sv.pts[sv.selChar]+' pts'+(sv.round>0?' ('+ord(rank)+')':''); }
+  };
+  window.refreshMenu=mark;
+  const pick=(id,sel,fn)=>{ $(id).onclick=e=>{ const c=e.target.closest(sel); if(!c) return; initAudio(); sfx.click(); fn(c.dataset.i); mark(); }; };
+  pick('modes','.mbtn',i=>{ mode=i; setStep('engine'); });
+  $('toTrack').onclick=()=>{ initAudio(); sfx.click(); setStep('track'); };
+  document.querySelectorAll('#menu .back').forEach(b=>b.onclick=()=>{ initAudio(); sfx.click(); setStep(b.dataset.back); });
+  pick('cups','.ccard',i=>{ selCup=+i; showMenuTrack(); });
+  pick('chars','.card',i=>{ selChar=+i; showPreview(); sfx.select(CHARS[selChar]); });
+  pick('tracks','.trk',i=>{ selTrack=+i; showMenuTrack(); });
+  pick('diffs','.trk',i=>{ diff=+i; });
+  pick('gfx','.trk',i=>{ setGfx(i); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
+  pick('music','.trk',i=>{ setMusic(i); });
+  pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
+  pick('camd','.trk',i=>{ settings.cam=+i; saveSettings(); });
+  pick('fxo','.trk',i=>{ settings.fx=i==='on'; saveSettings(); });
+  pick('autoq','.trk',i=>{ settings.autoQ=i==='on'; PERF.stuck=false; saveSettings(); });
+  pick('fpsc','.trk',i=>{ settings.fpsShow=i==='on'; $('fps').hidden=!settings.fpsShow; saveSettings(); });
+  mark(); syncMusicGain();
+}
+/* ---------- engine gallery ---------- */
+const ENGINE_INFO = {
+  Thomas: { cat:'tank',   bio:'Cheeky blue #1 tank engine with dipped footplate and side tanks. Well-balanced speed, acceleration, and cornering.', whistle:'Two-chime steam whistle · Double peep' },
+  Percy:  { cat:'tank',   bio:'Plucky green #6 saddle-tank engine with short wheelbase. Lightest steam racer with brisk acceleration and tightest turns.', whistle:'High piping steam whistle · Quick double peep' },
+  Nia:    { cat:'tank',   bio:'Cheerful orange #18 tank engine with Kenyan geometric side panels and cowcatcher. Nimble handling and strong acceleration.', whistle:'Bright two-chime steam whistle · Double toot' },
+  James:  { cat:'tender', bio:'Proud scarlet #5 mixed-traffic tender engine with brass dome and spoked splashers. Strong top speed with balanced handling.', whistle:'Brassy two-chime steam whistle · Twin blast' },
+  Gordon: { cat:'tender', bio:'Big blue #4 Pacific express engine with six-wheel tender. Blistering straight-line speed and heavy collision mass.', whistle:'Deep two-chime express whistle · Commanding double' },
+  Henry:  { cat:'tender', bio:'Strong green #3 heavy-haul tender engine with Belpaire firebox. High top speed and steady weight through traffic.', whistle:'Robust single-pipe steam whistle · Two firm blasts' },
+  Emily:  { cat:'tender', bio:'Elegant emerald Stirling Single with oversized driving wheels and open cab. Smooth cornering and lively acceleration.', whistle:'Crisp Stirling steam whistle · Sweeping double blast' },
+  Toby:   { cat:'other',  bio:'Wise brown #7 wooden steam tram with grey sideplates and cowcatchers. Ultra-tight handling and rapid getaway.', whistle:'Swinging brass tram bell · Quad metallic ring' },
+  Diesel: { cat:'other',  bio:'Devious black Class 08 diesel shunter with coupling rods and hazard aprons. Rapid top speed on a compact shunter frame.', whistle:'Class 08 dual-tone air horn · Sustained honk' },
+  Kana:   { cat:'other',  bio:'High-speed purple electric bullet train with streamlined nose. Fastest top speed on the roster with sleek electric hum.', whistle:'Modern electric dual horn · Twin chime' },
+  Edward: { cat:'tender', bio:'Kind, dependable blue #2 tender engine. Well-balanced mix of tender stability, smooth cornering, and brisk acceleration.', whistle:'Warm mellow steam whistle · Short & long blast' },
+  Rosie:  { cat:'tank',   bio:'Energetic lavender-pink #37 tank engine with freckles, brass dome, and top headlamp. Snappy acceleration and agile handling.', whistle:'High bubbly two-chime whistle · Octave peep' },
+  Rebecca:{ cat:'tender', bio:'Cheerful sunshine-yellow #22 Pacific in a Bulleid air-smoothed casing, with red lining and white-rimmed wheels. Big-engine speed, with livelier acceleration and handling than Gordon or Henry.', whistle:'Bright major-third chime · Hip, hip, hooray triple toot' },
+  Lady:   { cat:'tank',   bio:'Graceful red-violet tank engine from the magic railroad, with gold lining, a gold smokebox and her name in gold on her tanks. Light, quick off the mark and nimble, trailing golden smoke.', whistle:'Sweet three-note chime with a sparkle of bells · Short & long call' },
+};
+const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
+const galCache = {}, galMass = {};
+let galFilter = 'all', galTimer = 0;
+function voiceSummary(c){
+  const v = VOICE[c.name]; if(!v) return '';
+  if(v.bell) return '3828 / 3889 Hz brass bell partials';
+  const list = (v.pipes||v.horn||[]).map(p=>p[0]).join(' + ');
+  return list + ' Hz';
+}
+function ensureGalleryPortraits(){
+  const need = CHARS.some(c=>!galCache[c.name+'|'+gfx]);
+  if(!need) return;
+  const gs = new THREE.Scene();
+  gs.background = new THREE.Color(C(gfx==='real' ? 0x5c8dc8 : 0x73beff));
+  gs.environment = scene.environment;
+  gs.add(new THREE.HemisphereLight(0xffffff, C(0x6e7c5a), 0.78));
+  const dl = new THREE.DirectionalLight(C(0xfff4de), gfx==='real' ? 1.2 : 1.0);
+  dl.position.set(5, 8, 7); gs.add(dl);
+  const bed = mesh(new THREE.PlaneGeometry(14, 8), new THREE.MeshLambertMaterial({map:gfx==='real'?getBallastTex():roadTex}), 0, 0.02, 0, gs);
+  bed.rotation.x = -Math.PI/2;
+  const gc = new THREE.PerspectiveCamera(34, 320/200, 0.2, 60);
+  const prevPR = renderer.getPixelRatio(), prevSH = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(320, 200, false);
+  for(const e of CHARS){
+    const k = e.name + '|' + gfx;
+    const m = buildEngine(e); gs.add(m);
+    const len = m.userData.len || 4; galMass[e.name] = len;
+    if(!galCache[k]){
+      const d = 2.6 + len * 0.88;
+      gc.position.set(d * 0.68, 1.35 + d * 0.26, d * 0.86);
+      gc.lookAt(0, 1.15 * e.scale, 0);
+      renderer.render(gs, gc);
+      galCache[k] = renderer.domElement.toDataURL('image/png');
+    }
+    gs.remove(m); freeTree(m);
+  }
+  freeTree(gs);
+  renderer.shadowMap.enabled = prevSH; renderer.setPixelRatio(prevPR); applyQuality();
+  renderer.render(scene, camera);
+}
+function playGalleryWhistle(i){
+  const c = CHARS[i]; if(!c) return;
+  initAudio(); engineWhistle(c);
+  document.querySelectorAll('#galGrid .gcard').forEach(el=>el.classList.remove('playing'));
+  const card = $('galGrid').querySelector('.gcard[data-i="'+i+'"]');
+  if(card) card.classList.add('playing');
+  clearTimeout(galTimer);
+  const pat = (VOICE[c.name]&&VOICE[c.name].pat) || [[0,0.55]];
+  const last = pat[pat.length-1];
+  galTimer = setTimeout(()=>{ if(card) card.classList.remove('playing'); }, Math.round((last[0]+last[1]+0.35)*1000));
+}
+function renderGallery(){
+  ensureGalleryPortraits();
+  $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+f.name+'</div>').join('');
+  const mxS=30.5, mnS=25, bar=(v,col='#6f6')=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
+  $('galGrid').innerHTML = CHARS.map((c,i)=>{
+    const info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};
+    if(galFilter!=='all' && info.cat!==galFilter) return '';
+    const len = galMass[c.name] || 4.2, wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
+    const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0');
+    return '<div class="gcard'+(i===selChar?' sel':'')+'" data-i="'+i+'">'
+      +'<div class="ghead"><div class="sw" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+(c.num||'★')+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
+      +'<img class="gimg" data-act="whistle" src="'+galCache[c.name+'|'+gfx]+'" alt="'+esc(c.name)+'">'
+      +'<p class="gbio">'+esc(info.bio)+'</p>'
+      +'<div class="gstats"><span>Speed</span>'+bar((c.speed-mnS)/(mxS-mnS))+'<span class="val">'+kmh+' km/h</span>'
+      +'<span>Accel</span>'+bar(c.acc/18)+'<span class="val">'+c.acc+'</span>'
+      +'<span>Handling</span>'+bar((c.turn-1.2)/1.1)+'<span class="val">'+c.turn.toFixed(2)+'</span>'
+      +'<span>Weight</span>'+bar((len-3.0)/4.2,'#4cc9ff')+'<span class="val">'+wt+'</span></div>'
+      +'<div class="gwhis"><div class="gwrow"><div class="gwinfo"><b>'+esc(info.whistle)+'</b><span>'+esc(voiceSummary(c))+'</span></div><div class="gwbars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>'
+      +'<div class="gfoot"><button class="gbtn wh" type="button" data-act="whistle">🔊 Whistle</button><button class="gbtn pick" type="button" data-act="pick">'+(i===selChar?'✓ Selected':'Select')+'</button></div>'
+      +'</div>';
+  }).join('');
+}
+function showGallery(){ galFilter='all'; renderGallery(); $('gallery').style.display='flex'; $('gallery').scrollTop=0; syncClouds(); }
+
+$('musicBtn').onclick=e=>{ e.stopPropagation(); toggleMusic(); };
+$('galBtn').onclick=()=>{ initAudio(); sfx.click(); showGallery(); };
+$('galClose').onclick=()=>{ $('gallery').style.display='none'; };
+$('galTop').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click(); galFilter=t.dataset.f; renderGallery(); };
+$('galGrid').onclick=e=>{
+  const act=e.target.closest('[data-act]'), card=e.target.closest('.gcard');
+  if(!act||!card) return;
+  const i=+card.dataset.i;
+  if(act.dataset.act==='whistle') playGalleryWhistle(i);
+  else if(act.dataset.act==='pick'){ initAudio(); sfx.click(); selChar=i; showPreview(); if(window.refreshMenu) refreshMenu();
+    document.querySelectorAll('#galGrid .gcard').forEach(el=>{ const me=+el.dataset.i===selChar; el.classList.toggle('sel',me); const b=el.querySelector('.gbtn.pick'); if(b) b.textContent=me?'✓ Selected':'Select'; }); }
+};
+$('hofBtn').onclick=()=>{ initAudio(); showHof(selTrack, hofKind()); }; $('hofClose').onclick=()=>{ $('hof').style.display='none'; };
+$('hofTracks').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(+c.dataset.i); };
+$('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTrack, c.dataset.i); };
+try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
+$('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
+$('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
+addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; if(e.target!==$('musicBtn')) initAudio(); });
+addEventListener('keydown',e=>{
+  const tag=e.target&&e.target.tagName;
+  if(tag==='INPUT'&&e.target.type!=='range'){ if(e.code==='Enter') e.target.blur(); return; }
+  initAudio(); touchMode=false;
+  if(e.code==='KeyM'&&!e.repeat){ toggleMusic(); return; }
+  const ov=openOverlay(); if(ov){ if(e.code==='Escape'||(e.code==='Enter'&&tag!=='INPUT'&&tag!=='BUTTON')){ e.preventDefault(); $(ov).style.display='none'; } return; }
+  keys[e.code]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.preventDefault();   // Enter would also click a focused button
+  if(state==='menu'){
+    if(e.code==='Enter') menuConfirm();
+    else if(e.code==='Escape'||e.code==='Backspace') menuBack();
+    else if(e.code==='KeyH'&&!e.repeat) playerWhistle();
+    else if(e.code==='ArrowLeft') menuNav(-1,0); else if(e.code==='ArrowRight') menuNav(1,0);
+    else if(e.code==='ArrowUp') menuNav(0,-1); else if(e.code==='ArrowDown') menuNav(0,1);
+  } else if(state==='race'){
+    if(e.repeat) return;
+    if($('results').style.display==='flex'){ if(e.code==='Enter') nextAction(); else if(e.code==='Escape') toMenu(); return; }
+    if(e.code==='Escape'||e.code==='KeyP'){ setPaused(!paused); return; }
+    if(paused){ if(e.code==='Enter') setPaused(false); return; }
+    if(e.code==='Space') playerItem(); else if(e.code==='KeyR') playerReset(); else if(e.code==='KeyH') playerWhistle();
+  }
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
+if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='race'&&!paused) setPaused(true); });
+addEventListener('gamepadconnected',()=>{ touchMode=false; if(state==='race') toast('🎮 Controller connected',1.5); });
+document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens
+  el.oncontextmenu=e=>e.preventDefault();
+  el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();
+    if(k==='item') playerItem(); else if(k==='whistle') playerWhistle(); else if(k==='pause') setPaused(!paused); else touch[k]=true;
+    try{ el.setPointerCapture(e.pointerId); }catch(_){} };
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{ if(k in touch) touch[k]=false; };
+});
+$('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
+$('howBtn').onclick=()=>{ $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
+$('pResume').onclick=()=>setPaused(false); $('pRestart').onclick=()=>{ setPaused(false); launchRace(); }; $('pQuit').onclick=()=>toMenu();
+$('clearRec').onclick=()=>{ if(typeof confirm==='function'&&!confirm('Delete every Hall of Fame time and every ghost?')) return;
+  hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); };
+$('mvol').value=Math.round(settings.musicVol*100); $('svol').value=Math.round(settings.sfxVol*100);
+$('mvol').oninput=()=>{ settings.musicVol=clamp($('mvol').value/100,0,1); saveSettings(); syncMusicGain(); };
+$('svol').oninput=()=>{ settings.sfxVol=clamp($('svol').value/100,0,1); saveSettings(); applyVolumes(); };
+$('svol').onchange=()=>sfx.pickup();
+
+/* ---------- cloud titles ---------- */
+let cloudSeq=0, cloudEls=[];
+function superPt(ax,ay,t){ const c=Math.cos(t), s=Math.sin(t); return [ax*Math.sign(c)*Math.pow(Math.abs(c),2/2.8), ay*Math.sign(s)*Math.pow(Math.abs(s),2/2.8)]; }
+function drawCloud(el){
+  const txt=el&&el.querySelector('.ctext'), svg=el&&el.querySelector('.ccloud');
+  if(!txt||!svg) return;
+  const r=txt.getBoundingClientRect(); if(r.width<1||r.height<1) return;
+  const tw=r.width, th=r.height;
+  if(el._cw&&Math.abs(el._cw-tw)<0.6&&Math.abs(el._ch-th)<0.6) return;
+  el._cw=tw; el._ch=th;
+  const compact=el.classList.contains('mtitle');
+  const rBase=compact?clamp(th*0.50,12.5,17):clamp(th*0.36,17,28);
+  const borderW=clamp(rBase*0.30,4.2,8.5), rimW=Math.max(1.6,borderW*0.25);
+  const marginX=Math.max(compact?16:24,rBase*1.05), marginY=Math.max(compact?8:11,rBase*0.48);
+  let rxSafe=Math.max(tw/2+marginX,rBase*1.9), rySafe=Math.max(th/2+marginY,rBase*1.1);
+  const sx=tw/2+marginX*0.35, sy=th/2+marginY*0.62, u=Math.pow(sx/rxSafe,2.8)+Math.pow(sy/rySafe,2.8);
+  if(u>0.90){ const sc=Math.pow(u/0.90,1/2.8); rxSafe*=sc; rySafe*=sc; }
+  const ax=Math.max(4,rxSafe-0.62*rBase), ay=Math.max(2,rySafe-0.62*rBase);
+  const M=240, xs=new Float64Array(M+1), ys=new Float64Array(M+1), ts=new Float64Array(M+1), len=new Float64Array(M+1);
+  for(let i=0;i<=M;i++){ const t=i/M*Math.PI*2, p=superPt(ax,ay,t); xs[i]=p[0]; ys[i]=p[1]; ts[i]=t; if(i>0) len[i]=len[i-1]+Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]); }
+  const perim=len[M], N=Math.max(14,Math.round(perim/(1.16*rBase))), puffs=[];
+  let minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9, k=0;
+  for(let i=0;i<N;i++){
+    const d=((i+0.35)/N)*perim; while(k<M-1&&len[k+1]<d) k++;
+    const f=(d-len[k])/(len[k+1]-len[k]||1), cx=xs[k]+(xs[k+1]-xs[k])*f, cy=ys[k]+(ys[k+1]-ys[k])*f, t=ts[k]+(ts[k+1]-ts[k])*f;
+    const pr=rBase*clamp(0.94+0.14*Math.abs(Math.sin(t))+0.08*Math.sin(i*2.1+0.5)+0.05*Math.cos(i*3.4),0.88,1.22);
+    puffs.push({cx,cy,r:pr});
+    minX=Math.min(minX,cx-pr-borderW); maxX=Math.max(maxX,cx+pr+borderW);
+    minY=Math.min(minY,cy-pr-borderW); maxY=Math.max(maxY,cy+pr+borderW);
+  }
+  const pL=Math.ceil(-minX-tw/2), pR=Math.ceil(maxX-tw/2), pT=Math.ceil(-minY-th/2), pB=Math.ceil(maxY-th/2);
+  el.style.padding=pT+'px '+pR+'px '+pB+'px '+pL+'px';
+  const W=pL+tw+pR, H=pT+th+pB, ox=pL+tw/2, oy=pT+th/2;
+  const cid=el.dataset.cid||(el.dataset.cid='cg'+(cloudSeq++)), rimId=cid+'r', bandId=cid+'b';
+  const corePts=[]; for(let i=0;i<48;i++){ const p=superPt(ax+rBase*0.42,ay+rBase*0.42,i/48*Math.PI*2); corePts.push((i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)); }
+  const corePath=corePts.join('')+'Z';
+  const layer=(dr,fill,extra)=>'<g fill="'+fill+'" transform="translate('+ox.toFixed(1)+','+oy.toFixed(1)+')">'+(extra?'<path d="'+corePath+'"/>':'')+puffs.map(p=>'<circle cx="'+p.cx.toFixed(1)+'" cy="'+p.cy.toFixed(1)+'" r="'+(p.r+dr).toFixed(1)+'"/>').join('')+'</g>';
+  svg.setAttribute('viewBox','0 0 '+W.toFixed(1)+' '+H.toFixed(1));
+  svg.innerHTML='<defs>'
+    +'<linearGradient id="'+rimId+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+minY.toFixed(1)+'" x2="0" y2="'+maxY.toFixed(1)+'"><stop offset="0%" stop-color="#38c5ff"/><stop offset="100%" stop-color="#008ae0"/></linearGradient>'
+    +'<linearGradient id="'+bandId+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+minY.toFixed(1)+'" x2="0" y2="'+maxY.toFixed(1)+'"><stop offset="0%" stop-color="#0091e3"/><stop offset="100%" stop-color="#006dc0"/></linearGradient>'
+    +'</defs>'+layer(borderW,'url(#'+rimId+')',false)+layer(borderW-rimW,'url(#'+bandId+')',false)+layer(0,'#ffffff',true);
+}
+function syncClouds(){ for(const el of cloudEls) drawCloud(el); }
+function setTitle(el,text){
+  const txt=el.querySelector('.ctext');
+  if(txt){ if(txt.textContent!==text){ txt.textContent=text; el._cw=0; } }
+  else if(el.textContent!==text) el.textContent=text;
+  drawCloud(el);
+}
+function initClouds(){
+  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{ for(const e of es) drawCloud(e.target.parentNode); }):null;
+  cloudEls=[...document.querySelectorAll('h1, .mtitle')];
+  for(const el of cloudEls){
+    let txt=el.querySelector('.ctext');
+    if(!txt){ txt=document.createElement('span'); txt.className='ctext'; txt.textContent=el.textContent; el.textContent=''; el.appendChild(txt); }
+    if(!el.querySelector('.ccloud')){ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','ccloud'); svg.setAttribute('aria-hidden','true'); el.insertBefore(svg,txt); }
+    if(ro) ro.observe(txt);
+    drawCloud(el);
+  }
+  addEventListener('resize',syncClouds);
+}
+
