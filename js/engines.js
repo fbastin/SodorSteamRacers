@@ -608,6 +608,20 @@ function buildEngine(c){
   g.userData={body:b, wheels, rods, pupils, fz:(funnelZ+off)*c.scale, fy:smokeY*c.scale, len:(front-back)*c.scale};
   return g;
 }
+/* headlights at night and at dusk: a pool of light on the track ahead of the engine. The lamps cast no real light, which would be far dearer. */
+function getBeamTex(){   // narrow and bright at the lamp (top of the picture), wider and fading further on
+  const k='beamTex'; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(64,256,(g,w,h)=>{ const img=g.createImageData(w,h), d=img.data;
+    for(let y=0;y<h;y++){ const f=y/h, hw=(0.16+0.84*f)*w/2, I=Math.pow(1-f,1.6)*Math.min(1,f/0.06);
+      for(let x=0;x<w;x++){ const u=(x+0.5-w/2)/hw, i=(y*w+x)*4; d[i]=d[i+1]=d[i+2]=255; d[i+3]=Math.round(255*I*Math.max(0,1-u*u)**1.5); } }
+    g.putImageData(img,0,0); });
+}
+function addHeadlight(m, strength){   // m: an engine from buildEngine, already scaled
+  const L=16, s=m.scale.z, mat=new THREE.MeshBasicMaterial({map:getBeamTex(), color:C(0xffe7b0), transparent:true, opacity:strength, blending:THREE.AdditiveBlending, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(7/s,L/s), mat); p.rotation.x=-Math.PI/2;   // flat on the track, its top edge at the engine's front
+  p.position.set(0, 0.075/s, m.userData.len/(2*s)+(L/2-0.4)/s); m.add(p); return p;
+}
+const headlightStrength = def => def.night ? 0.8 : def.dusk ? 0.35 : 0;
 function animEngine(m, a, steer){ const u=m.userData;
   for(const w of u.wheels) w.rotation.x=a*w.userData.k;
   for(const r of u.rods){ r.m.position.y=r.y+r.r*Math.cos(a); r.m.position.z=r.z+r.r*Math.sin(a); }

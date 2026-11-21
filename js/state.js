@@ -14,7 +14,7 @@ const rivals = () => shuffle(CHARS.map((_,i)=>i).filter(i=>i!==selChar)).slice(0
 const aiSkill = g => 0.93+0.012*(7-g)+rand(0,0.02);
 
 function makeKart(ci, grid, isAI, skill){
-  const c=CHARS[ci], m=buildEngine(c); dyn.add(m);
+  const c=CHARS[ci], m=buildEngine(c); dyn.add(m); if(headlightStrength(T.def)) addHeadlight(m, headlightStrength(T.def));
   const row=Math.floor(grid/2), idx=T.N-4-row*5, lat=grid%2?-2.8:2.8;
   const k={c, ci, mesh:m, body:m.userData.body, ai:isAI, isPlayer:!isAI, x:0, z:0, h:Math.atan2(T.tx[idx],T.tz[idx]), speed:0,
     idx, lap:0, maxLap:0, lat, spin:0, inv:0, boost:0, item:null, pending:0, pendItem:null, itemT:0, drift:0, driftDir:0,
@@ -106,6 +106,7 @@ function showPreview(){
   if(state!=='menu'||!world) return;
   if(previewEngine) drop(previewEngine);
   previewEngine=buildEngine(CHARS[selChar]); previewEngine.position.set(T.px[0],0,T.pz[0]); previewEngine.rotation.y=Math.atan2(T.tx[0],T.tz[0]); world.add(previewEngine);
+  if(headlightStrength(T.def)) addHeadlight(previewEngine, headlightStrength(T.def));
 }
 function flash(text, sec){ $('msg').textContent=text; flashT=sec; flashMsg=text; }
 function lapCross(){

@@ -32,14 +32,14 @@ const CHECKS = [
   ['Every engine drives', () => {
     const bad = [], prog = () => player.lap * T.N + player.idx;
     for (let ci = 0; ci < CHARS.length; ci++) {
-      mode = 'trial'; selChar = ci; selTrack = 0; launchRace(); player.ai = true;
+      mode = 'trial'; selChar = ci; selTrack = ci % TRACKS.length; launchRace(); player.ai = true;   // each on another track, night and dusk ones included
       while (countdown > 0) update(1 / 30);
       const p0 = prog();
       for (let i = 0; i < 30 * 20; i++) update(1 / 30);
       const moved = (prog() - p0) / T.N;
-      if (!(moved > 0.2) || !isFinite(player.x)) bad.push(`${CHARS[ci].name} (${(moved * 100).toFixed(0)}% of a lap)`);
+      if (!(moved > 0.2) || !isFinite(player.x)) bad.push(`${CHARS[ci].name} on ${TRACKS[selTrack].name} (${(moved * 100).toFixed(0)}% of a lap)`);
     }
-    return { ok: !bad.length, info: bad.length ? 'stuck: ' + bad.join(', ') : `${CHARS.length} engines, 20 s each` };
+    return { ok: !bad.length, info: bad.length ? 'stuck: ' + bad.join(', ') : `${CHARS.length} engines, 20 s each on ${CHARS.length} different tracks` };
   }],
 
   ['A full race finishes', () => {
