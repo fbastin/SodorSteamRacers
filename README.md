@@ -21,7 +21,7 @@ On a touch screen, on-screen buttons appear: ◀ ▶ to steer (the engine accele
 
 ## Features
 
-- **Fourteen engines**, modelled by type (tank engines, tender engines, a streamlined Pacific in an air-smoothed casing, the gold-lined Lady from the magic railroad, a tram, a diesel shunter, an electric), each with its own speed, acceleration and handling. Heavier engines push lighter ones aside.
+- **Fourteen engines**, modelled by type (tank engines, tender engines, a streamlined Pacific in an air-smoothed casing, the gold-lined Lady from the magic railroad, a tram, a diesel shunter, an electric), each with its own speed, acceleration and handling. Heavier engines push lighter ones aside. In the realistic graphics, the faces are sculpted as in the CGI series: eyes that turn to look into bends, eyelids set to each engine's expression, lips, teeth and tongue.
 - **Sixteen tracks**, each with three boost pads:
   - Sodor Meadows, Seaside Line, Quarry Run, Autumn Woods, Snowy Pass and Moonlight Yard (a night race, where the engines' headlights light the track ahead, as they do more faintly at dusk);
   - Harbour Lights (at dusk, out along a pier to a lighthouse), Blossom Valley (cherry blossom and falling petals), Red Rock Canyon (switchbacks between mesas and cacti), Misty Moor (fast sweeping bends in the fog, round a stone circle), Lakeside Loop (round a lake with sailing boats), Timber Line (pine forest and log piles), Rainy Glen (a technical track in the rain), Harvest Fields (square farm roads, hay bales and windmills), Ironworks (smoking chimneys at dusk) and Starlight Summit (snow under the northern lights).

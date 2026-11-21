@@ -27,7 +27,7 @@ Pictures and sounds go to `out/` (not kept in Git).
 
 | Command | What it does |
 |---|---|
-| `npm run render -- Lady Gordon` | Portraits of engines from four angles in both styles. `--styles real`, `--views front,q` and `--out dir` narrow it down; without names, every engine. |
+| `npm run render -- Lady Gordon` | Portraits of engines from four angles in both styles. `--styles real`, `--views front,q` (or `face`, a close three-quarter view of the face) and `--out dir` narrow it down; without names, every engine. |
 | `npm run sim -- --races 2 Lady Percy` | Time trials driven by the computer on three tracks (`--tracks "Quarry Run,Snowy Pass"` to choose), and full races with `--races`. Its driving varies a little, so a second or two between runs is noise. |
 | `npm run effects` | Before/after pictures of the effects on eight scenes, plus the ambient occlusion alone. A scene is `id:Track:style:Engine`, or `…:menu` for the menu's close-up. `--quality` defaults to high. |
 | `npm run whistle -- Rebecca` | Records whistles offline as the game plays them and reports length, peak and loudness. `--write` also saves `whistles/<engine>.mp3` in the format of the files there. Loudness and MP3 need `ffmpeg`; keep a new steam whistle between about -15 and -18 LUFS like the others. |

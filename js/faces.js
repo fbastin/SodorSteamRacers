@@ -239,9 +239,9 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
       g.beginPath(); g.moveTo(64-w,y); g.quadraticCurveTo(64,y+5,64+w,y);
       g.quadraticCurveTo(64,y+h,64-w,y); g.fill();
       g.strokeStyle = sp.shape==='bullet' ? '#2c134a' : '#2a2d38'; g.lineWidth=strokeW; g.lineJoin='round'; g.stroke();
-      if(teeth){ g.fillStyle='#fff'; g.beginPath(); g.moveTo(64-w*0.76,y+2.5); g.quadraticCurveTo(64,y+6.2,64+w*0.76,y+2.5);
+      if(teeth && !cgi){ g.fillStyle='#fff'; g.beginPath(); g.moveTo(64-w*0.76,y+2.5); g.quadraticCurveTo(64,y+6.2,64+w*0.76,y+2.5);
         g.lineTo(64+w*0.64,y+7.5); g.quadraticCurveTo(64,y+11,64-w*0.64,y+7.5); g.closePath(); g.fill(); }
-      if(tongue){ g.fillStyle='#ff7d8d'; g.beginPath(); g.ellipse(64,y+h*0.58,w*0.33,h*0.14,0,0,7); g.fill(); }
+      if(tongue && !cgi){ g.fillStyle='#ff7d8d'; g.beginPath(); g.ellipse(64,y+h*0.58,w*0.33,h*0.14,0,0,7); g.fill(); }
     };
     const m = sp.mouth;
     if(m==='devious'){
@@ -308,30 +308,44 @@ function faceDome(x, y, square){   // unit coordinates (1 = the face's edge): a 
   const r = square ? Math.pow(x**4 + y**4, 0.25) : Math.hypot(x, y);
   return r >= 1 ? 0 : Math.sqrt(4.8545 - r*r) - 1.9633;
 }
-const MOUTH_3D = { energetic:[28,34,86,1], sweet:[21,24,90,1], beam:[25,25,89,1], cheeky:[24,24,89,1],   // half-width, height, top (128-px face) and open or not
-  devious:[24,0,92,0], smirk:[23,0,92,0], dignified:[23,0,94,0], refined:[20,0,96,0], grandpa:[23,0,97,0], wise:[23,0,97,0], gentle:[23,0,95,0] };
+const MOUTH_3D = {   // the mouths as the realistic painted face draws them, on its 128-px face
+  energetic:{open:[28,34,86]}, sweet:{open:[21,24,90]}, beam:{open:[25,25,89]}, cheeky:{open:[24,24,89]},   // open smiles: half-width, height, top
+  devious:{line:[41,96,66,97,89,86]}, smirk:{line:[43,94,69,98,89,84]}, dignified:{line:[41,96,64,90,87,96]}, refined:{line:[44,91,64,103,84,91]},   // closed: a quadratic curve
+  grandpa:{line:[41,90,64,107,87,90]}, wise:{line:[41,90,64,107,87,90]}, gentle:{line:[41,90,64,102,87,90]} };
+const sstep = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-2*t); };
+function mouthRelief(M, px, py){   // in 128-px face coordinates: the cavity and lips of an open smile, or the crease and lips of a closed mouth
+  if(M.open){ const [w, hh, y0] = M.open, t = (px-(64-w))/(2*w);
+    const top = y0 + 10*t*(1-t), bot = y0 + 2*hh*t*(1-t), inT = t>0 && t<1;   // the painted outline: two quadratic curves between the corners
+    const inside = inT ? sstep(-0.5, 2.5, Math.min(py-top, bot-py)) * sstep(0, 0.05, t) * sstep(1, 0.95, t) : 0;
+    const edge = inT ? Math.min(Math.abs(py-top), Math.abs(py-bot)) : Math.min(Math.hypot(px-(64-w), py-y0), Math.hypot(px-(64+w), py-y0));
+    return -0.13*inside + 0.03*Math.exp(-edge*edge/5.1)*(1-inside);
+  }
+  const [x0, y0, cx, cy, x1, y1] = M.line, t = (px-x0)/(x1-x0), win = sstep(-0.02, 0.06, t) * sstep(1.02, 0.94, t);
+  const d = py - ((1-t)*(1-t)*y0 + 2*(1-t)*t*cy + t*t*y1);   // below the line when positive
+  return win * (-0.022*Math.exp(-d*d/2.4) + 0.025*Math.exp(-((d-3.2)**2)/6.5) + 0.012*Math.exp(-((d+2.8)**2)/5.1));
+}
 function getFaceRelief(name){   // the face as a displaced grid of radius 1, with its height function and eyes; cached per engine
   const k = 'faceRelief|'+name; if(texCache[k]) return texCache[k];
   const sp = FACE_SPEC[name] || FACE_SPEC.Thomas, square = sp.shape==='square';
   const g2 = (x,y,cx,cy,sx,sy) => Math.exp(-((x-cx)**2/(2*sx*sx) + (y-cy)**2/(2*sy*sy)));
   const U = v => v/64-1, V = v => 1-v/64;   // 128-px face drawing to unit coordinates
   const eyes = [-1,1].map(s => ({ side:s, x:U(64+s*sp.ex), y:V(sp.ey), rx:sp.erx*0.95/64, ry:sp.ery*0.8/64 }));   // the same eye size as getFacePair's cgi faces
-  const m = MOUTH_3D[sp.mouth] || MOUTH_3D.cheeky, open = m[3], mw = m[0]/64, my = V(m[2] + (open ? m[1]*0.3 : 0));
+  const mouth = MOUTH_3D[sp.mouth] || MOUTH_3D.cheeky, my = mouth.open ? V(mouth.open[2] + mouth.open[1]*0.3) : V(Math.max(mouth.line[1], mouth.line[5]));
   const cheek = {plump:0.07, rosy:0.05, soft:0.045, freckles:0.05, warm:0.05, blush:0.05, kind:0.04, wrinkles:0.035, jaw:0.03, lean:0.015, angular:0.01}[sp.cheeks] ?? 0.04;
-  const h = (x, y) => {
+  const h = (x, y, withMouth=true) => {   // without the mouth: the surface the lips close over, for placing the teeth
     const base = faceDome(x, y, square); if(base<=0) return 0;
     const r = square ? Math.pow(x**4+y**4,0.25) : Math.hypot(x,y);
     let f = 1.3*cheek*(g2(x,y,-0.55,-0.28,0.2,0.18)+g2(x,y,0.55,-0.28,0.2,0.18))   // cheeks
       + 0.055*g2(x,y,0,my-0.02,0.42,0.2)                                       // the muzzle round the mouth
       + 0.03*g2(x,y,0,-0.8,0.25,0.12) + 0.02*g2(x,y,0,0.05,0.07,0.18);         // chin, bridge of the nose
     for(const e of eyes) f += 0.06*g2(x,y,e.x,e.y+e.ry+0.1,e.rx*1.1,0.06) - 0.09*g2(x,y,e.x,e.y,e.rx*0.95,e.ry*0.95);   // brow ridge, eye socket
-    f -= open ? 0.08*g2(x,y,0,my,mw*0.75,Math.max(0.06,m[1]/64*0.22)) : 0.025*g2(x,y,0,my,mw*0.8,0.03);              // mouth
+    if(withMouth) f += mouthRelief(mouth, (x+1)*64, (1-y)*64);
     return base + f*Math.min(1,(1-r)/0.16);   // the features fade out before the edge
   };
-  const geo = new THREE.PlaneGeometry(2,2,64,64), p = geo.attributes.position;
+  const geo = new THREE.PlaneGeometry(2,2,128,128), p = geo.attributes.position;   // fine enough for the lips
   for(let i=0;i<p.count;i++) p.setZ(i, h(p.getX(i), p.getY(i)));
   geo.computeVertexNormals();
-  return texCache[k] = { geo, h, eyes, square };
+  return texCache[k] = { geo, h, eyes, square, mouth };
 }
 const EYE_GEO = new THREE.SphereGeometry(1,32,24).rotateX(Math.PI/2);   // its pole, where the pupil is drawn, looks forward
 function getEyeTex(iris){   // the eyeball unrolled: rows are angles from the front, so the pupil, iris and rim are bands

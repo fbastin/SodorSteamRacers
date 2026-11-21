@@ -1,5 +1,5 @@
 // Portraits of engines from several angles, straight from the game's renderer.
-//   npm run render -- [--styles real,toon] [--views q,front,side,back] [--out dir] [Engine ...]
+//   npm run render -- [--styles real,toon] [--views q,front,side,back,face] [--out dir] [Engine ...]   (face: a close three-quarter view of the face)
 // Without engine names, every engine. Pictures go to out/engines/<Engine>-<style>-<view>.png
 const path = require('path');
 const { openGame, parseArgs, saveDataURL, engineNames, run, OUT } = require('./lib');
@@ -20,8 +20,8 @@ run(async () => {
       const W = 720, H = 450, cam = new THREE.PerspectiveCamera(34, W / H, 0.2, 80);
       renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(W, H, false);
       const d = 2.6 + m.userData.len * 0.88, out = {};
-      const at = { q: [d * 0.68, 1.35 + d * 0.26, d * 0.86, 1.15], front: [0.9, 1.6, 5.2, 1.3], side: [d * 1.25, 1.6, 0, 1.1], back: [-d * 0.6, 2.2 + d * 0.2, -d * 0.8, 1.2] };
-      for (const v of views) { const [x, y, z, ly] = at[v]; cam.position.set(x, y, z); cam.lookAt(0, ly * c.scale, v === 'front' ? 1 : 0); renderer.render(gs, cam); out[v] = renderer.domElement.toDataURL('image/png'); }
+      const fz = m.userData.len / 2, at = { q: [d * 0.68, 1.35 + d * 0.26, d * 0.86, 1.15], front: [0.9, 1.6, 5.2, 1.3], side: [d * 1.25, 1.6, 0, 1.1], back: [-d * 0.6, 2.2 + d * 0.2, -d * 0.8, 1.2], face: [1.5, 1.7, fz + 2.3, 1.45] };
+      for (const v of views) { const [x, y, z, ly] = at[v]; cam.position.set(x, y, z); cam.lookAt(0, ly * c.scale, v === 'front' ? 1 : v === 'face' ? fz - 0.3 : 0); renderer.render(gs, cam); out[v] = renderer.domElement.toDataURL('image/png'); }
       gs.remove(m); freeTree(m); return out;
     }, [style, name, views]);
     for (const [v, url] of Object.entries(shots)) saveDataURL(path.join(out, `${name}-${style}-${v}.png`), url);
