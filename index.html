@@ -96,6 +96,8 @@
   .who input{font:inherit;width:120px;margin-left:6px;padding:3px 6px;border-radius:6px;border:0}
   #musicBtn{right:14px;top:192px;padding:5px 12px;border-radius:10px;background:rgba(0,0,30,.55);border:2px solid #fff6;font-size:13px;pointer-events:auto;cursor:pointer}
   #musicBtn:hover{border-color:#ffd53d}
+  #fps{position:fixed;right:14px;top:232px;z-index:20;padding:3px 7px;border-radius:7px;background:rgba(0,0,30,.55);color:#fff;font:bold 12px/1.2 ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
+  @media (max-width:760px){ #fps{right:10px;top:166px} }
   #pause{background:rgba(10,20,60,.62)}
   #howto{justify-content:flex-start;padding:8px 0 16px}
   #howto table{font-size:15px} #howto td{padding:3px 10px} #howto td:first-child{white-space:nowrap;font-weight:bold} #howto .tri{font-size:.8em;margin-right:2px}
@@ -178,6 +180,7 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="fps" hidden></div>
 
 <div id="game">
   <div class="hud" id="lap"></div>
@@ -254,11 +257,13 @@
   <div class="opt"><span>Graphics</span><div class="row" id="gfx"></div></div>
   <div class="opt"><span>Quality</span><div class="row" id="qual"></div></div>
   <div class="opt"><span>Effects</span><div class="row" id="fxo"></div></div>
+  <div class="opt"><span>Auto quality</span><div class="row" id="autoq"></div></div>
+  <div class="opt"><span>FPS counter</span><div class="row" id="fpsc"></div></div>
   <div class="opt"><span>Camera</span><div class="row" id="camd"></div></div>
   <div class="opt"><span>Music</span><div class="row" id="music"></div><input type="range" id="mvol" min="0" max="100" aria-label="Music volume"></div>
   <div class="opt"><span>Sound effects</span><input type="range" id="svol" min="0" max="100" aria-label="Sound effects volume"></div>
   <div class="opt"><span>Records</span><button id="clearRec" class="alt">CLEAR HALL OF FAME &amp; GHOSTS</button></div>
-  <h2>Lower the quality or turn the effects off if the game feels slow. Effects: ambient occlusion, glow and colour grading.</h2>
+  <h2>If the game feels slow, lower the quality or turn the effects off. With Auto quality on, the game does it by itself during a race. Effects: ambient occlusion, glow and colour grading.</h2>
   <button id="optsClose">CLOSE</button>
 </div>
 
@@ -433,12 +438,12 @@ const angDiff = (a,b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
 /* ---------- settings: quality, volumes, camera (kept in the browser) ---------- */
 const QUAL = { low:{pr:1, shadow:0, veg:0.35, snow:500}, medium:{pr:1.5, shadow:1024, veg:0.65, snow:900}, high:{pr:2, shadow:2048, veg:1, snow:1400} };
 const touchDevice = typeof navigator!=='undefined' && ((navigator.maxTouchPoints||0)>0 || 'ontouchstart' in window);
-const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice };
+const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice, autoQ:true, fpsShow:false };
 try{ const s=JSON.parse(localStorage.getItem('ssr_settings'));
   if(s&&typeof s==='object'){ if(QUAL[s.quality]) settings.quality=s.quality;
     for(const k of ['musicVol','sfxVol']) if(typeof s[k]==='number'&&isFinite(s[k])) settings[k]=clamp(s[k],0,1);
     if([0,1,2].includes(s.cam)) settings.cam=s.cam;
-    if(typeof s.fx==='boolean') settings.fx=s.fx; } }catch(e){}
+    for(const k of ['fx','autoQ','fpsShow']) if(typeof s[k]==='boolean') settings[k]=s[k]; } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem('ssr_settings', JSON.stringify(settings)); }catch(e){} }
 function applyQuality(){   // pixel density and shadows; vegetation density is read when a track is built
   const q=QUAL[settings.quality], sh=q.shadow>0;
@@ -3206,7 +3211,7 @@ function buildMenu(){
     '<div class="cnames">'+c.tracks.map(ti=>TRACKS[ti].name).join(' · ')+'</div><div class="ctro" id="ctro'+i+'"></div><div class="csave" id="csave'+i+'"></div></div>').join('');
   $('gfx').innerHTML='<div class="trk" data-i="real">Realistic</div><div class="trk" data-i="toon">Cartoon</div>';
   $('music').innerHTML='<div class="trk" data-i="on">🎵 On</div><div class="trk" data-i="off">🔇 Off</div>';
-  $('fxo').innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
+  for(const id of ['fxo','autoq','fpsc']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   $('qual').innerHTML=['low','medium','high'].map(q=>'<div class="trk" data-i="'+q+'">'+q[0].toUpperCase()+q.slice(1)+'</div>').join('');
   $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
   $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
@@ -3224,7 +3229,7 @@ function buildMenu(){
     document.querySelectorAll('#gfx .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===gfx));
     document.querySelectorAll('#music .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===musicOn));
     document.querySelectorAll('#qual .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.quality));
-    document.querySelectorAll('#fxo .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings.fx));
+    for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
     document.querySelectorAll('#camd .trk').forEach(e=>e.classList.toggle('sel',+e.dataset.i===settings.cam));
     TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
     $('tracks').style.display = champ() ? 'none' : 'flex';
@@ -3260,6 +3265,8 @@ function buildMenu(){
   pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('camd','.trk',i=>{ settings.cam=+i; saveSettings(); });
   pick('fxo','.trk',i=>{ settings.fx=i==='on'; saveSettings(); });
+  pick('autoq','.trk',i=>{ settings.autoQ=i==='on'; PERF.stuck=false; saveSettings(); });
+  pick('fpsc','.trk',i=>{ settings.fpsShow=i==='on'; $('fps').hidden=!settings.fpsShow; saveSettings(); });
   mark(); syncMusicGain();
 }
 /* ---------- engine gallery ---------- */
@@ -3481,9 +3488,37 @@ function initClouds(){
 
 /* ---------- loop ---------- */
 let last=performance.now();
+/* ---------- frame rate: an optional counter, and automatic quality (Options → Auto quality) ----------
+   While racing, the average frame rate is measured over 3 s. Under 50 frames a second the graphics go down one step
+   (effects off, then quality High → Medium → Low) and the next 3 s show whether that helped. A step that does not help
+   is undone and the automatic changes stop for the session: the limit is then elsewhere, or it is the screen's own rate. */
+const PERF = { ct:0, cn:0, wt:0, wn:0, settle:0, step:null, before:0, stuck:false, prev:0 };
+function lowerStep(){
+  if(settings.fx) return { label:'effects off', apply(){ settings.fx=false; }, undo(){ settings.fx=true; } };
+  const from=settings.quality, to={high:'medium', medium:'low'}[from]; if(!to) return null;
+  const set=q=>{ settings.quality=q; applyQuality(); applyTone(); };
+  return { label:'quality '+to[0].toUpperCase()+to.slice(1), apply(){ set(to); }, undo(){ set(from); } };
+}
+function perfTick(ms){
+  PERF.ct+=ms; PERF.cn++;
+  if(PERF.ct>=500){ const el=$('fps'); el.hidden=!settings.fpsShow; if(settings.fpsShow) el.textContent=Math.round(1000*PERF.cn/PERF.ct)+' fps'; PERF.ct=PERF.cn=0; }
+  if(!settings.autoQ || PERF.stuck || state!=='race' || paused || countdown>0 || !player || player.finished){ PERF.wt=PERF.wn=0; return; }
+  const spike = ms>250 && PERF.prev<100; PERF.prev=ms;
+  if(spike) return;   // a lone hitch (a tab switch, a shader compiling) says nothing about the steady rate; a run of slow frames does
+  if(PERF.settle>0){ PERF.settle-=ms; return; }
+  PERF.wt+=ms; PERF.wn++; if(PERF.wt<3000) return;
+  const fps=1000*PERF.wn/PERF.wt; PERF.wt=PERF.wn=0;
+  if(PERF.step){ const s=PERF.step; PERF.step=null;
+    if(fps < PERF.before*1.08){ s.undo(); PERF.stuck=true; saveSettings(); return; } }
+  if(fps>=50) return;
+  const s=lowerStep(); if(!s){ PERF.stuck=true; return; }
+  PERF.step=s; PERF.before=fps; PERF.settle=1500; s.apply(); saveSettings();
+  toast('<small>Graphics lowered for a smoother race: '+s.label+' · change it in Options</small>',4);
+}
 function frame(now){
   requestAnimationFrame(frame);
   pollPad();
+  perfTick(now-last);
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   if(state==='race'){ if(!paused) update(dt); }
   else if(previewEngine){ const a=now/2500   /* menu camera: around the engine; higher and slower on the track screen */, p=previewEngine.position; camera.fov=50; camera.updateProjectionMatrix(); const wide=menuStep==='track', pr=wide?38:5.5+previewEngine.userData.len*0.65, aa=wide?a*0.4:a; camera.position.set(p.x+Math.sin(aa)*pr,wide?20:3.2,p.z+Math.cos(aa)*pr); camera.lookAt(p.x,menuStep==='engine'?0.9:wide?-6:1.9,p.z); placeSun(p.x,p.z); updateSnow(dt); animEngine(previewEngine,now/300,Math.sin(now/900)); }
