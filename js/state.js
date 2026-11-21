@@ -87,7 +87,7 @@ function launchRace(){
     for(const f of [0.12,0.37,0.62,0.87]) for(const lat of [-4,0,4]){ const p=trackPoint(Math.floor(f*T.N),lat,{}); const m=mesh(bg,bm,p.x,1.5,p.z,dyn); boxes.push({x:p.x,z:p.z,mesh:m,t:0}); }
   }
   placePads(); setupGhost();
-  for(let i=0;i<200;i++){ const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xffffff),transparent:true,opacity:0,depthWrite:false})); m.visible=false; dyn.add(m); smoke.push({m,life:0,rise:2,size:1}); }
+  for(let i=0;i<200;i++){ const m=new THREE.Sprite(softSpriteMat({map:glowTex,color:C(0xffffff),transparent:true,opacity:0,depthWrite:false})); m.visible=false; dyn.add(m); smoke.push({m,life:0,rise:2,size:1}); }
   raceTime=0; countdown=3.999; lastCount=4; finishDelay=0; camH=player.h; lapStart=0; lastLap=0; bestLap=0; paused=false; flashT=0;
   startPress=-1; startArm=false; shakeT=0; posPopT=0; lastRank=0; splitT=0; warnT=0; wrongT=0; chuffN=0; stats={items:0,hits:0,turbos:0,top:0,start:0};
   $('pause').style.display='none'; $('split').style.opacity=0; setLights(0); setH('warn','');

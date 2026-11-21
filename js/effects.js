@@ -106,6 +106,22 @@ function fxSize(w,h){
 }
 function fxPass(mat, target, clear=true){ FX.quad.material=mat; renderer.setRenderTarget(target); const ac=renderer.autoClear; renderer.autoClear=clear; renderer.render(FX.qScene,FX.qCam); renderer.autoClear=ac; }
 const _fxV = new THREE.Vector2();
+/* soft smoke: with the effects on, a puff fades out where it meets the ground, an engine or the camera instead of being cut off.
+   The puffs are drawn after the solid scene, whose depth is then in FX.scene.depthTexture (drawing goes to the multisampled buffer,
+   so that texture can be read meanwhile). */
+const SOFT = { tSoftDepth:{value:null}, uSoftRes:{value:new THREE.Vector2(1,1)}, uSoftNear:{value:0.3}, uSoftFar:{value:1100}, uSoftOn:{value:0} };
+function softBeforeCompile(sh){
+  Object.assign(sh.uniforms, SOFT);
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D tSoftDepth; uniform vec2 uSoftRes; uniform float uSoftNear, uSoftFar, uSoftOn;
+float softFade(){
+  if(uSoftOn<0.5) return 1.0;
+  float zs=(uSoftNear*uSoftFar)/((uSoftFar-uSoftNear)*texture2D(tSoftDepth,gl_FragCoord.xy/uSoftRes).x-uSoftFar);
+  float zf=(uSoftNear*uSoftFar)/((uSoftFar-uSoftNear)*gl_FragCoord.z-uSoftFar);
+  return clamp((zf-zs)/1.4,0.0,1.0)*clamp((-zf-0.6)/2.5,0.0,1.0);   // near what is behind it, and near the camera
+}
+void main() {`).replace('#include <alphatest_fragment>', 'diffuseColor.a *= softFade();\n#include <alphatest_fragment>');
+}
+function softSpriteMat(opts){ const m=new THREE.SpriteMaterial(opts); m.onBeforeCompile=softBeforeCompile; m.customProgramCacheKey=()=>'soft'; return m; }
 function fxLayers(o){   // see-through things (smoke, glows, snow, decals) go on layer 1, drawn after the occlusion so it does not darken them
   if(o.isLight){ o.layers.enableAll(); return; }
   const m=o.material; if(!m) return;
@@ -125,8 +141,9 @@ function renderView(){
   FX.mul.uniforms.tAO.value=FX.aoA.texture; FX.mul.uniforms.uAO.value=real?1:0.7; fxPass(FX.mul, FX.scene, false);
   const au=renderer.autoClear, su=renderer.shadowMap.autoUpdate; renderer.autoClear=false; renderer.shadowMap.autoUpdate=false;   // the shadows were drawn with the solid pass
   const bg=scene.background; scene.background=null;   // a colour background would clear the picture whatever autoClear says
+  SOFT.uSoftOn.value=1; SOFT.tSoftDepth.value=FX.scene.depthTexture; SOFT.uSoftRes.value.set(w,h); SOFT.uSoftNear.value=camera.near; SOFT.uSoftFar.value=camera.far;
   camera.layers.set(1); renderer.setRenderTarget(FX.scene); renderer.render(scene,camera);
-  scene.background=bg; renderer.autoClear=au; renderer.shadowMap.autoUpdate=su; camera.layers.enableAll();
+  SOFT.uSoftOn.value=0; scene.background=bg; renderer.autoClear=au; renderer.shadowMap.autoUpdate=su; camera.layers.enableAll();
   const p=FX.pre.uniforms; p.tSrc.value=FX.scene.texture; p.uTexel.value.set(1/w,1/h); p.uThreshold.value=night?0.6:dusk?0.8:0.94;   // by day only the sun and lamps glow, not white smoke or snow fxPass(FX.pre, FX.bloom[0]);
   for(let i=1;i<FX.bloom.length;i++){ const s=FX.bloom[i-1]; FX.down.uniforms.tSrc.value=s.texture; FX.down.uniforms.uTexel.value.set(1/s.width,1/s.height); fxPass(FX.down, FX.bloom[i]); }
   for(let i=FX.bloom.length-2;i>=0;i--){ const s=FX.bloom[i+1]; FX.up.uniforms.tSrc.value=s.texture; FX.up.uniforms.uTexel.value.set(1/s.width,1/s.height); fxPass(FX.up, FX.bloom[i], false); }
