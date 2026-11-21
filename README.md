@@ -44,7 +44,7 @@ Season and cup saves, cup trophies, Hall of Fame times, ghosts, the driver name 
 
 ## Development
 
-The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about two minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push. Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
+The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about three minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push. Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
 
 ## Disclaimer
 

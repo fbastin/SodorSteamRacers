@@ -19,7 +19,7 @@ The second line downloads the headless browser that matches the pinned Playwrigh
 npm run check
 ```
 
-About two minutes. It builds every engine in both graphics styles and every track, drives every engine for 20 seconds, runs a full race to the finish, renders a picture with and without the effects, feeds the automatic quality made-up frame rates, opens the menus, the options and the gallery, and plays every whistle. Each check prints PASS or FAIL with what it saw; the command exits with code 1 when one fails. GitHub runs it on every push to `main` and on pull requests (`.github/workflows/check.yml`).
+About three minutes. It builds every engine in both graphics styles and every track, drives every engine for 20 seconds, runs a full race to the finish, checks that seasons, cups, trophies, Hall of Fame times and ghosts are saved and read back (and that damaged or older saves do no harm), renders a picture with and without the effects, feeds the automatic quality made-up frame rates, opens the menus, the options and the gallery, and plays every whistle. Each check prints PASS or FAIL with what it saw; the command exits with code 1 when one fails. GitHub runs it on every push to `main` and on pull requests (`.github/workflows/check.yml`). To run only some checks, give words from their names: `npm run check -- saves ghosts`. To check another copy of the game, set `GAME_FILE` to its path (keep it next to `vendor/`).
 
 ## Helpers
 

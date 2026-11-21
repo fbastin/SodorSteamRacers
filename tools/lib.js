@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 
-const GAME = pathToFileURL(path.resolve(__dirname, '..', 'index.html')).href;
+// GAME_FILE points the tools at another copy of the game (it needs vendor/ beside it), for instance one broken on purpose
+const GAME = pathToFileURL(path.resolve(process.env.GAME_FILE || path.join(__dirname, '..', 'index.html'))).href;
 const OUT = path.resolve(__dirname, 'out');
 
 // settings: what the game finds in its saved options (localStorage); gfx: 'real' or 'toon'

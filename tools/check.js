@@ -1,6 +1,8 @@
 // One command to see that the game still works: npm run check
-// Builds every engine and track, drives every engine, runs a full race, renders with and without effects,
-// tests the automatic quality, opens the menus and plays every whistle. Exits with code 1 when a check fails.
+// With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
+// Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
+// Hall of Fame, ghosts, damaged and older saves), renders with and without effects, tests the automatic quality,
+// opens the menus and plays every whistle. Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
 const CHECKS = [
@@ -45,6 +47,72 @@ const CHECKS = [
     for (let n = 0; karts.some(k => !k.finished) && n < 30 * 400; n++) update(1 / 30);
     const left = karts.filter(k => !k.finished).map(k => k.c.name);
     return { ok: !left.length, info: left.length ? 'not finished: ' + left.join(', ') : `${TRACKS[3].name}: ` + finishOrder.map(k => k.c.name).join(', ') };
+  }],
+
+  ['Season and cup saves are kept and continue', () => {
+    const fails = [], sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+    const race = () => {   // until the results screen, which the game shows 3 s after the player finishes, saving as it does
+      $('results').style.display = 'none'; launchRace(); player.ai = true;
+      for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 400; n++) update(1 / 30);
+      return $('results').style.display === 'flex';
+    };
+    clearSeason('season'); clearSeason('cup');
+    mode = 'season'; selChar = CHARS.length - 1; diff = 1; newSeason();
+    if (!race()) fails.push('the season race did not end');
+    const s = loadSeason('season');
+    if (!s || s.round !== 1 || s.selChar !== selChar) fails.push('season save: ' + JSON.stringify(s && { round: s.round, selChar: s.selChar }));
+    else if (sum(s.pts) !== sum(POINTS)) fails.push(`season points add up to ${sum(s.pts)}, not ${sum(POINTS)}`);
+    if (loadSeason('cup')) fails.push('a season race wrote the cup save');
+    season = null; continueSeason('season');
+    if (!season || season.round !== 1 || curTrack !== season.tracks[1] || state !== 'race') fails.push('continuing the season did not start its race 2');
+    mode = 'cup'; selCup = 1; newSeason();
+    if (!race()) fails.push('the cup race did not end');
+    const c = loadSeason('cup');
+    if (!c || c.round !== 1 || c.cup !== 1) fails.push('cup save: ' + JSON.stringify(c && { round: c.round, cup: c.cup }));
+    const s2 = loadSeason('season'); if (!s2 || s2.round !== 1) fails.push('a cup race changed the season save');
+    // the last race of a cup, far ahead on points: the cup save goes and a gold trophy is kept
+    localStorage.removeItem(TROPHY_KEY);
+    mode = 'cup'; selCup = 0; newSeason(); season.round = season.tracks.length - 1; season.pts[selChar] = 100;
+    if (!race()) fails.push('the last cup race did not end');
+    if (loadSeason('cup')) fails.push('the cup save was not cleared after its last race');
+    if (cupBest(0, diff) !== 1) fails.push(`trophy: best place ${cupBest(0, diff)} instead of 1`);
+    clearSeason('season'); localStorage.removeItem(TROPHY_KEY);
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : 'a season race saved and continued, a cup saved apart, the last cup race gives a gold trophy' };
+  }],
+
+  ['Hall of Fame times and ghosts are kept', () => {
+    const fails = [], ti = 1;
+    for (const k of [HOF_KEY, HOF_OLD, ghostKey(ti)]) localStorage.removeItem(k); hofData = null;
+    mode = 'trial'; selChar = 0; selTrack = ti; $('results').style.display = 'none'; launchRace(); player.ai = true;
+    for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 400; n++) update(1 / 30);
+    const t = player.finishTime;
+    hofData = null;   // read back from storage, as after reloading the page
+    const h = hofGet(ti, 'trial'), g = loadGhost(ti);
+    if (!h.race.length || Math.abs(h.race[0].t - t) > 1e-6 || h.race[0].eng !== CHARS[0].name) fails.push('Hall of Fame: ' + JSON.stringify(h.race[0] || null));
+    if (hofGet(ti, 'races').race.length) fails.push('a time trial went into the races table');
+    if (!g || Math.abs(g.t - t) > 1e-6 || g.ci !== 0) fails.push('ghost: ' + (g ? g.t : 'none'));
+    $('results').style.display = 'none'; launchRace();
+    if (!ghost || !ghostMesh) fails.push('the ghost does not race in the next time trial');
+    for (const k of [HOF_KEY, ghostKey(ti)]) localStorage.removeItem(k); hofData = null;
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : `${TRACKS[ti].name}: ${t.toFixed(1)} s kept, its ghost races next time` };
+  }],
+
+  ['Damaged and older saves are handled', () => {
+    const fails = [], put = (k, v) => localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+    const roster = [0, 1, 2, 3, 4, 5, 6, 7], pts = {}, skill = {}; roster.forEach(ci => { pts[ci] = 3; skill[ci] = 1; });
+    put(SAVE_KEY, '{not json'); if (loadSeason('season') !== null) fails.push('an unreadable season save was accepted');
+    put(SAVE_KEY, { round: 1, roster: [0, 1, 2, 3, 4, 5, 6, 99], pts, skill, selChar: 0, diff: 1 }); if (loadSeason('season') !== null) fails.push('a season save with an unknown engine was accepted');
+    put(SAVE_KEY, { round: 4, roster, pts, skill, selChar: 0, diff: 1 });   // saved before cups existed: no cup field
+    const old = loadSeason('season'); if (!old || old.round !== 4 || old.tracks.length !== TRACKS.length) fails.push('an older season save was not read');
+    put(CUP_KEY, { round: 1, cup: 9, roster, pts, skill, selChar: 0, diff: 1 }); if (loadSeason('cup') !== null) fails.push('a cup save with an unknown cup was accepted');
+    put(TROPHY_KEY, '[broken'); if (cupBest(0, 1) !== 0) fails.push('broken trophies were not ignored');
+    put(ghostKey(0), { t: 'x' }); if (loadGhost(0) !== null) fails.push('a broken ghost was accepted');
+    localStorage.removeItem(HOF_KEY); hofData = null;   // times saved before races and time trials had separate tables
+    put(HOF_OLD, { [TRACKS[0].name]: { race: [{ t: 90, who: 'A', mode: 'Time Trial' }, { t: 95, who: 'B', mode: 'Single Race · Normal' }], lap: [] } });
+    const tr = hofGet(0, 'trial').race, ra = hofGet(0, 'races').race;
+    if (tr.length !== 1 || tr[0].t !== 90 || ra.length !== 1 || ra[0].t !== 95) fails.push('the older Hall of Fame was not split into races and time trials');
+    for (const k of [SAVE_KEY, CUP_KEY, TROPHY_KEY, ghostKey(0), HOF_KEY, HOF_OLD]) localStorage.removeItem(k); hofData = null;
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : 'broken saves ignored, older season and Hall of Fame saves still read' };
   }],
 
   ['Automatic quality decides as intended', () => {
@@ -108,8 +176,10 @@ run(async () => {
   try { game = await openGame({ width: 640, height: 360, settings: { quality: 'low' } }); }
   catch (e) { console.log('FAIL  The game loads  (' + String(e.message || e).split('\n')[0] + ')'); process.exit(1); }
   const { browser, page, errors } = game;
+  const words = process.argv.slice(2).map(w => w.toLowerCase());
+  const chosen = CHECKS.filter(([name], i) => i === 0 || !words.length || words.some(w => name.toLowerCase().includes(w)));
   let failed = 0;
-  for (const [name, fn] of CHECKS) {
+  for (const [name, fn] of chosen) {
     const t = Date.now(); let ok = false, info = '';
     try { ({ ok, info } = await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
     const errs = errors.splice(0);
@@ -118,6 +188,6 @@ run(async () => {
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  (${info})  ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   await browser.close();
-  console.log(`\n${failed ? `${failed} of ${CHECKS.length} checks failed` : `All ${CHECKS.length} checks passed`} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`\n${failed ? `${failed} of ${chosen.length} checks failed` : `All ${chosen.length} checks passed`} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exit(failed ? 1 : 0);
 });
