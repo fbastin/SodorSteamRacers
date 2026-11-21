@@ -1,0 +1,15 @@
+{
+  "name": "sodor-steam-racers-tools",
+  "private": true,
+  "description": "Checks and helpers for Sodor Steam Racers, run in a headless browser",
+  "scripts": {
+    "check": "node check.js",
+    "render": "node render.js",
+    "sim": "node sim.js",
+    "effects": "node effects.js",
+    "whistle": "node whistle.js"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

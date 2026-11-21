@@ -42,6 +42,10 @@ On a touch screen, on-screen buttons appear: ◀ ▶ to steer (the engine accele
 
 Season and cup saves, cup trophies, Hall of Fame times, ghosts, the driver name and all options are stored in the browser (`localStorage`), so they stay on the browser and computer where they were made.
 
+## Development
+
+The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about two minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push. Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
+
 ## Disclaimer
 
 This is an unofficial, non-commercial fan project. It is not affiliated with, endorsed by or connected to the owners of *Thomas & Friends*; character names belong to their respective owners.

@@ -1,0 +1,39 @@
+# Tools
+
+Checks and helpers for Sodor Steam Racers. Each one opens `index.html` in a headless Chromium with WebGL drawn in software (SwiftShader), so they run without a graphics card and give the same results here and on GitHub. The game itself needs none of this.
+
+## Setup
+
+Node.js 18 or later, then, in this folder:
+
+```
+npm install
+npx playwright install --only-shell chromium
+```
+
+The second line downloads the headless browser that matches the pinned Playwright version (skip it if it is already in `~/.cache/ms-playwright`). To use another Chromium, set `BROWSER_PATH` to its executable.
+
+## Check that the game still works
+
+```
+npm run check
+```
+
+About two minutes. It builds every engine in both graphics styles and every track, drives every engine for 20 seconds, runs a full race to the finish, renders a picture with and without the effects, feeds the automatic quality made-up frame rates, opens the menus, the options and the gallery, and plays every whistle. Each check prints PASS or FAIL with what it saw; the command exits with code 1 when one fails. GitHub runs it on every push to `main` and on pull requests (`.github/workflows/check.yml`).
+
+## Helpers
+
+Pictures and sounds go to `out/` (not kept in Git).
+
+| Command | What it does |
+|---|---|
+| `npm run render -- Lady Gordon` | Portraits of engines from four angles in both styles. `--styles real`, `--views front,q` and `--out dir` narrow it down; without names, every engine. |
+| `npm run sim -- --races 2 Lady Percy` | Time trials driven by the computer on three tracks (`--tracks "Quarry Run,Snowy Pass"` to choose), and full races with `--races`. Its driving varies a little, so a second or two between runs is noise. |
+| `npm run effects` | Before/after pictures of the effects on eight scenes, plus the ambient occlusion alone. A scene is `id:Track:style:Engine`, or `…:menu` for the menu's close-up. `--quality` defaults to high. |
+| `npm run whistle -- Rebecca` | Records whistles offline as the game plays them and reports length, peak and loudness. `--write` also saves `whistles/<engine>.mp3` in the format of the files there. Loudness and MP3 need `ffmpeg`; keep a new steam whistle between about -15 and -18 LUFS like the others. |
+
+Arguments after `--` go to the tool, so `npm run whistle -- --write Lady` saves only Lady's whistle.
+
+## Writing a new check
+
+Add an entry to `CHECKS` in `check.js`: a name and a function that runs inside the page, where the game's own functions and variables (`CHARS`, `TRACKS`, `buildEngine`, `launchRace`, `update`, `settings`…) are at hand, and returns `{ ok, info }`. The game loop is stopped, so a check moves the game forward itself with `update(1/30)`.
