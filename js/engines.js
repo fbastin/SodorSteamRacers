@@ -194,7 +194,7 @@ function buildEngine(c){
     const ny = 1 - sp.nose.y/64, nMat = new THREE.MeshStandardMaterial({color:C(fp.noseCol), roughness:0.55, emissive:C(fp.noseCol), emissiveIntensity:0.1});
     const nose = mesh(new THREE.SphereGeometry(R,16,12), nMat, 0, ny*R, rel.h(0,ny)*R, fg);
     nose.scale.set(sp.nose.rx, sp.nose.ry, sp.nose.rz); if(sp.nose.tipY) nose.rotation.x = -sp.nose.tipY*6;
-    if(rel.mouth.open){   // teeth along the band the painted face draws, just inside the lips, and a tongue lower down in the mouth
+    if(rel.mouth.open){   // teeth along the band the painted face draws, just inside the lips, and a tongue on the floor of the mouth below them
       const [w, hh, y0] = rel.mouth.open, U = v => v/64-1, V = v => 1-v/64, q = (a,c,b,t) => (1-t)*(1-t)*a + 2*(1-t)*t*c + t*t*b, pos = [], idx = [], N = 16;
       for(let i=0;i<=N;i++){ const t = i/N;
         for(const [px,py] of [[q(64-w*0.76,64,64+w*0.76,t), q(y0+2.5,y0+6.2,y0+2.5,t)], [q(64-w*0.64,64,64+w*0.64,t), q(y0+7.5,y0+11,y0+7.5,t)]]){
@@ -202,8 +202,8 @@ function buildEngine(c){
       for(let i=0;i<N;i++){ const a = i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); tg.setIndex(idx); tg.computeVertexNormals();
       mesh(tg, new THREE.MeshStandardMaterial({color:C(0xf1efe8), roughness:0.35, emissive:C(0xf1efe8), emissiveIntensity:0.08}), 0,0,0, fg);
-      const ty = V(y0+hh*0.58), tongue = mesh(new THREE.SphereGeometry(1,18,12), new THREE.MeshStandardMaterial({color:C(0xcf6a76), roughness:0.5}), 0, ty*R, (rel.h(0,ty,false)-0.085)*R, fg);
-      tongue.scale.set(w*0.36/64*R, hh*0.16/64*R, 0.05*R);
+      const ty = V(y0+hh*0.4), tongue = mesh(new THREE.SphereGeometry(1,18,12), new THREE.MeshStandardMaterial({color:C(0xcf6a76), roughness:0.5}), 0, ty*R, (rel.h(0,ty,false)-0.095)*R, fg);   // the mouth's lowest point is y0+hh/2
+      tongue.scale.set(w*0.4/64*R, hh*0.16/64*R, 0.05*R);
     }
     if(bezel && sp.shape==='round') mesh(new THREE.TorusGeometry(R*1.01, 0.035, 8, 36), E.black, 0,0,-0.01, fg).castShadow=false;
     else if(bezel && sp.shape==='square'){

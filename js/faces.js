@@ -234,14 +234,15 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
     }
 
     // 5. Distinct Mouths
-    const drawOpenSmile = (w, h, y, teeth, tongue, strokeW) => {
-      g.fillStyle='#5c1c27';
-      g.beginPath(); g.moveTo(64-w,y); g.quadraticCurveTo(64,y+5,64+w,y);
-      g.quadraticCurveTo(64,y+h,64-w,y); g.fill();
-      g.strokeStyle = sp.shape==='bullet' ? '#2c134a' : '#2a2d38'; g.lineWidth=strokeW; g.lineJoin='round'; g.stroke();
+    const drawOpenSmile = (w, h, y, teeth, tongue, strokeW) => {   // the outline's lowest point is y+h/2
+      const mouth = new Path2D(); mouth.moveTo(64-w,y); mouth.quadraticCurveTo(64,y+5,64+w,y); mouth.quadraticCurveTo(64,y+h,64-w,y);
+      g.fillStyle='#5c1c27'; g.fill(mouth);
+      g.save(); g.clip(mouth);   // the teeth and tongue stay inside the mouth, under its outline
       if(teeth && !cgi){ g.fillStyle='#fff'; g.beginPath(); g.moveTo(64-w*0.76,y+2.5); g.quadraticCurveTo(64,y+6.2,64+w*0.76,y+2.5);
         g.lineTo(64+w*0.64,y+7.5); g.quadraticCurveTo(64,y+11,64-w*0.64,y+7.5); g.closePath(); g.fill(); }
-      if(tongue && !cgi){ g.fillStyle='#ff7d8d'; g.beginPath(); g.ellipse(64,y+h*0.58,w*0.33,h*0.14,0,0,7); g.fill(); }
+      if(tongue && !cgi){ g.fillStyle='#ff7d8d'; g.beginPath(); g.ellipse(64,y+h*0.42,w*0.33,h*0.14,0,0,7); g.fill(); }
+      g.restore();
+      g.strokeStyle = sp.shape==='bullet' ? '#2c134a' : '#2a2d38'; g.lineWidth=strokeW; g.lineJoin='round'; g.stroke(mouth);
     };
     const m = sp.mouth;
     if(m==='devious'){
