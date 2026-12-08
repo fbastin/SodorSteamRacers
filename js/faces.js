@@ -321,7 +321,9 @@ function mouthRelief(M, px, py){   // in 128-px face coordinates: the cavity and
     const edge = inT ? Math.min(Math.abs(py-top), Math.abs(py-bot)) : Math.min(Math.hypot(px-(64-w), py-y0), Math.hypot(px-(64+w), py-y0));
     return -0.13*inside + 0.03*Math.exp(-edge*edge/5.1)*(1-inside);
   }
-  const [x0, y0, cx, cy, x1, y1] = M.line, t = (px-x0)/(x1-x0), win = sstep(-0.02, 0.06, t) * sstep(1.02, 0.94, t);
+  const [x0, y0, cx, cy, x1, y1] = M.line, b = 2*(cx-x0), a = x0-2*cx+x1;
+  const t = 2*(px-x0) / (b + Math.sqrt(Math.max(0, b*b + 4*a*(px-x0))));   // where the curve passes px: x0 + b*t + a*t² = px, solved for t
+  const win = sstep(-0.02, 0.06, t) * sstep(1.02, 0.94, t);
   const d = py - ((1-t)*(1-t)*y0 + 2*(1-t)*t*cy + t*t*y1);   // below the line when positive
   return win * (-0.022*Math.exp(-d*d/2.4) + 0.025*Math.exp(-((d-3.2)**2)/6.5) + 0.012*Math.exp(-((d+2.8)**2)/5.1));
 }
@@ -331,7 +333,8 @@ function getFaceRelief(name){   // the face as a displaced grid of radius 1, wit
   const g2 = (x,y,cx,cy,sx,sy) => Math.exp(-((x-cx)**2/(2*sx*sx) + (y-cy)**2/(2*sy*sy)));
   const U = v => v/64-1, V = v => 1-v/64;   // 128-px face drawing to unit coordinates
   const eyes = [-1,1].map(s => ({ side:s, x:U(64+s*sp.ex), y:V(sp.ey), rx:sp.erx*0.95/64, ry:sp.ery*0.8/64 }));   // the same eye size as getFacePair's cgi faces
-  const mouth = MOUTH_3D[sp.mouth] || MOUTH_3D.cheeky, my = mouth.open ? V(mouth.open[2] + mouth.open[1]*0.3) : V(Math.max(mouth.line[1], mouth.line[5]));
+  const mouth = MOUTH_3D[sp.mouth] || MOUTH_3D.cheeky, L = mouth.line;
+  const my = mouth.open ? V(mouth.open[2] + mouth.open[1]*0.3) : V((L[1] + 2*L[3] + L[5])/4);   // the middle of the mouth: of a closed one, its curve halfway along
   const cheek = {plump:0.07, rosy:0.05, soft:0.045, freckles:0.05, warm:0.05, blush:0.05, kind:0.04, wrinkles:0.035, jaw:0.03, lean:0.015, angular:0.01}[sp.cheeks] ?? 0.04;
   const h = (x, y, withMouth=true) => {   // without the mouth: the surface the lips close over, for placing the teeth
     const base = faceDome(x, y, square); if(base<=0) return 0;
