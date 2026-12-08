@@ -3,10 +3,15 @@
 // Without engine names, every engine. Pictures go to out/engines/<Engine>-<style>-<view>.png
 const path = require('path');
 const { openGame, parseArgs, saveDataURL, engineNames, run, OUT } = require('./lib');
+const STYLES = ['real', 'toon'], VIEWS = ['q', 'front', 'side', 'back', 'face'];   // VIEWS: the cameras in `at` below
 
 run(async () => {
   const { opts, rest } = parseArgs({ values: ['styles', 'views', 'out'] });
   const styles = String(opts.styles || 'real,toon').split(','), views = String(opts.views || 'q,front,side,back').split(',');
+  for (const [what, got, known] of [['style', styles, STYLES], ['view', views, VIEWS]]) {
+    const bad = got.filter(v => !known.includes(v));
+    if (bad.length) throw new Error(`Unknown ${what} ${bad.join(', ')}. Known: ${known.join(', ')}`);
+  }
   const out = path.resolve(opts.out || path.join(OUT, 'engines'));
   const { browser, page, errors } = await openGame({ settings: { quality: 'low' } });
   for (const style of styles) for (const name of await engineNames(page, rest)) {
