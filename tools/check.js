@@ -2,8 +2,9 @@
 // With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
 // Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
 // Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
-// automatic quality, opens the menus in a window the size of a phone held sideways, checks that a race pauses when
-// the controller in use disconnects or the page is hidden (which also stops the sound) and plays every whistle.
+// automatic quality, opens the menus in a window the size of a phone held sideways, goes through them with the
+// keyboard and a controller, checks that a race pauses when the controller in use disconnects or the page is
+// hidden (which also stops the sound) and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 

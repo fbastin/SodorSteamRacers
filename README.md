@@ -17,7 +17,7 @@ Open `index.html` in a recent browser, keeping the `js`, `css`, `vendor` and `mu
 | Esc or P | Start | Pause (resume, restart or quit) |
 | M | | Music on / off |
 
-On a touch screen, on-screen buttons appear: ◀ ▶ to steer (the engine accelerates by itself), and DRIFT, ITEM, WHISTLE and BRAKE on the right. For a rocket start, hold BRAKE during the countdown and let go just before GO. The menu has three screens: the game mode (with the saved season or cup to continue), then the engine, then the track or the cup and the difficulty. The arrow keys or the D-pad choose, Enter or A goes to the next screen (or starts the race), Esc or B goes back.
+On a touch screen, on-screen buttons appear: ◀ ▶ to steer (the engine accelerates by itself), and DRIFT, ITEM, WHISTLE and BRAKE on the right. For a rocket start, hold BRAKE during the countdown and let go just before GO. The menu has three screens: the game mode (with the saved season or cup to continue), then the engine, then the track or the cup and the difficulty. The arrow keys or the D-pad choose, Enter or A goes to the next screen (or starts the race), Esc or B goes back. Down past the cards, they also reach the saved season or cup, the Gallery, Hall of Fame, Options and How to play buttons, and on the last screen the difficulty. In the pages those buttons open, up and down go from line to line, left and right change a choice, Enter or A presses a button and Esc or B closes the page. On the pause page, left and right go from Resume to Restart race and Quit to menu, and Enter or A presses.
 
 ## Features
 
