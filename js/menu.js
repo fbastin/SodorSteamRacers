@@ -261,6 +261,15 @@ document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   //
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
 $('howBtn').onclick=()=>{ showKeyLetters(); $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
 $('pResume').onclick=()=>setPaused(false); $('pRestart').onclick=()=>{ setPaused(false); launchRace(); }; $('pQuit').onclick=()=>toMenu();
+/* full screen, from the home screen and the pause page, where the browser allows it (not on an iPhone) */
+const fullEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function syncFull(){ const ok=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled), on=!!fullEl();
+  document.querySelectorAll('.fullBtn').forEach(b=>{ b.hidden=!ok; const t=on?'EXIT FULL SCREEN':'FULL SCREEN'; b.innerHTML='⛶<span class="flabel"> '+t+'</span>'; b.title=b.ariaLabel=t[0]+t.slice(1).toLowerCase(); }); }   // the home screen of a small screen shows only the sign
+document.querySelectorAll('.fullBtn').forEach(b=>b.onclick=()=>{ initAudio(); sfx.click(); const d=document, el=d.documentElement;
+  const r=fullEl() ? (d.exitFullscreen||d.webkitExitFullscreen).call(d) : (el.requestFullscreen||el.webkitRequestFullscreen).call(el);
+  if(r&&r.catch) r.catch(()=>{ if(fullEl()) return; b.textContent='⛶ CLICK FOR FULL SCREEN'; setTimeout(syncFull,3000); }); });   // a controller's button does not count: the browser waits for a click, a tap or a key
+for(const ev of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(ev,()=>{ syncFull(); if(!fullEl()&&state==='race'&&!paused) setPaused(true); });   // leaving full screen during a race (Esc, the back gesture) pauses it
+syncFull();
 /* a question in a page of the game rather than in the browser's own box, which a controller cannot answer and which shows outside the game */
 let askThen=null;
 function ask(text,yes,then){

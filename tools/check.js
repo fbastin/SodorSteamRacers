@@ -8,8 +8,8 @@
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
 // upright or sideways, the race buttons, the map and the item box do not overlap, that a thumb slides from one
-// touch button to the other of its pair, that a paused race is drawn only a few times a second, and plays every
-// whistle.
+// touch button to the other of its pair, that a paused race is drawn only a few times a second, that the full screen
+// button goes in and out of full screen, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
@@ -442,6 +442,36 @@ const CHECKS = [
       const ok = racing === 60 && paused >= 8 && paused <= 12 && resized === 1 && resumed === 60;
       return { ok, info: `racing: drawn ${racing} times in 60 frames · paused: ${paused} times in 2 s · after a resize: ${resized ? 'at once' : 'not at once'} · resumed: ${resumed} times in 60 frames` };
     } finally { renderView = real; toMenu(); }
+  }],
+
+  ['The full screen button goes in and out of full screen', async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const change = () => Promise.race([new Promise(r => document.addEventListener('fullscreenchange', r, { once: true })), wait(3000)]);   // the change is told a frame after it is made
+    const home = document.querySelector('#mHome .fullBtn'), pause = document.querySelector('#pause .fullBtn'), says = b => b.textContent.trim(), bad = [], el = document.documentElement;
+    if (!home || !pause) return { ok: false, info: 'no full screen button on ' + (home ? 'the pause page' : pause ? 'the home screen' : 'the home screen nor the pause page') };
+    try {
+      toMenu(); setStep('home');
+      if (home.hidden) bad.push('hidden where the browser allows full screen');
+      let changed = change(); home.click(); await changed; if (!document.fullscreenElement) bad.push('a click did not go full screen');
+      if (says(home) !== '⛶ EXIT FULL SCREEN') bad.push(`in full screen it reads "${says(home)}"`);
+      mode = 'single'; selChar = 0; selTrack = 0; launchRace(); while (countdown > 0) update(1 / 30);
+      changed = change(); document.exitFullscreen(); await changed;
+      if (!paused) bad.push('leaving full screen during a race did not pause it');
+      if (says(pause) !== '⛶ FULL SCREEN') bad.push(`out of full screen the pause page's button reads "${says(pause)}"`);
+      el.requestFullscreen = () => Promise.reject(new TypeError('no click, tap or key'));   // as after a controller's button
+      pause.click(); await wait(50); const refused = says(pause);
+      if (refused !== '⛶ CLICK FOR FULL SCREEN') bad.push(`refused, it reads "${refused}"`);
+      await wait(3100); if (says(pause) !== '⛶ FULL SCREEN') bad.push(`3 s after a refusal it reads "${says(pause)}"`);
+      delete el.requestFullscreen;
+      for (const k of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(document, k, { value: false, configurable: true });   // as on an iPhone
+      syncFull();
+      if (!home.hidden || !pause.hidden) bad.push('shown where the browser does not allow full screen');
+    } finally {
+      delete el.requestFullscreen; delete document.fullscreenEnabled; delete document.webkitFullscreenEnabled; syncFull();
+      if (document.fullscreenElement) { const changed = change(); document.exitFullscreen(); await changed; }
+      toMenu();
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a click goes full screen and the button then reads EXIT FULL SCREEN; leaving it during a race pauses the race; refused, as after a controller\'s button, the button says to click for 3 s; hidden where the browser does not allow it' };
   }],
 
   ['Every whistle sounds', async () => {
