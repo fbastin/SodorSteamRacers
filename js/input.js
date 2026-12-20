@@ -14,7 +14,7 @@ function getPad(){
 const padVal = (gp,i) => { const b=gp.buttons[i]; return b ? (typeof b==='object' ? Math.max(b.value||0, b.pressed?1:0) : +b) : 0; };
 function readInput(){
   let s=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0), g=keys.ArrowUp||keys.KeyW?1:0, b=keys.ArrowDown||keys.KeyS?1:0;
-  let d=!!(keys.ShiftLeft||keys.ShiftRight), lk=!!keys.KeyC;
+  let d=!!(keys.ShiftLeft||keys.ShiftRight), lk=!!keys.look;
   if(touchMode){ if(touch.left) s+=1; if(touch.right) s-=1; if(touch.drift) d=true; if(touch.brake) b=1; else g=1; }   // touch: accelerates on its own
   const gp=getPad();
   if(gp){ const ax=gp.axes[0]||0;

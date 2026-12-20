@@ -8,7 +8,7 @@ Open `index.html` in a recent browser, keeping the `js`, `css`, `vendor` and `mu
 
 | Keyboard | Controller | Action |
 |---|---|---|
-| Arrows / WASD | Stick / D-pad, RT or A, LT or B | Drive, accelerate, brake |
+| Arrows / WASD (ZQSD on a French keyboard) | Stick / D-pad, RT or A, LT or B | Drive, accelerate, brake |
 | Shift | RB or LB | Drift (a long drift gives a mini-turbo) |
 | Space | X | Use item |
 | H | Stick click / D-pad ↑ | Blow whistle |

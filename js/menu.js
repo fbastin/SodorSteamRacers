@@ -189,33 +189,43 @@ try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
 addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; padInUse=false; if(e.target!==$('musicBtn')) initAudio(); navReset(); syncSoundHint(); });
+function keyLetter(e){   // the letter a key types, so that M is M on a French keyboard too; on another alphabet (or when the browser does not say), the letter at its place
+  const k=(e.key||'').toLowerCase(), at=/^Key[A-Z]$/.test(e.code||'')?e.code.slice(3).toLowerCase():'';
+  return /^[a-z]$/.test(k) ? k : (!k||k==='unidentified'||(k.length===1&&k>'\x7f')) ? at : '';   // past ASCII on a letter key: another alphabet; a comma or the like is no letter
+}
+function showKeyLetters(){   // the driving keys as this keyboard has them (ZQSD on a French one), where the browser tells: they go by their place
+  const kb=navigator.keyboard, show=w=>document.querySelectorAll('.wasd').forEach(el=>el.textContent=w);
+  if(!kb||!kb.getLayoutMap){ show('WASD'); return Promise.resolve(); }
+  return kb.getLayoutMap().then(m=>{ const w=['KeyW','KeyA','KeyS','KeyD'].map(c=>(m.get(c)||'').toUpperCase()).join(''); show(/^[A-Z]{4}$/.test(w)?w:'WASD'); }, ()=>show('WASD'));
+}
+showKeyLetters();
 addEventListener('keydown',e=>{
-  const tag=e.target&&e.target.tagName, arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
+  const tag=e.target&&e.target.tagName, arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code], l=keyLetter(e);
   if(tag==='INPUT'&&e.target.type!=='range'){ if(e.code==='Enter') e.target.blur(); return; }
   initAudio(); touchMode=false; padInUse=false; syncSoundHint();
-  if(e.code==='KeyM'&&!e.repeat){ toggleMusic(); return; }
+  if(l==='m'&&!e.repeat){ toggleMusic(); return; }
   if(openOverlay()){   // a page over the menu: the arrows go from line to line, Enter presses, Escape closes
     if(arrow){ e.preventDefault(); navMove(...arrow); }
     else if(e.code==='Escape'){ e.preventDefault(); closeOverlay(); }
     else if(e.code==='Enter'&&tag!=='BUTTON'){ e.preventDefault(); if(!e.repeat) navEnter(); }   // a button reached with Tab presses itself; a held Enter presses once
     return;
   }
-  keys[e.code]=true;
+  keys[e.code]=true; if(l==='c') keys.look=e.code;   // C looks back while held: the key that typed it lets go
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.preventDefault();   // Enter would also click a focused button
   if(state==='menu'){
     if(e.code==='Enter') navEnter();
     else if(e.code==='Escape'||e.code==='Backspace') menuBack();
-    else if(e.code==='KeyH'&&!e.repeat) playerWhistle();
+    else if(l==='h'&&!e.repeat) playerWhistle();
     else if(arrow) navMove(...arrow);
   } else if(state==='race'){
     if(e.repeat) return;
     if($('results').style.display==='flex'){ if(e.code==='Enter') nextAction(); else if(e.code==='Escape') toMenu(); return; }
-    if(e.code==='Escape'||e.code==='KeyP'){ setPaused(!paused); return; }
+    if(e.code==='Escape'||l==='p'){ setPaused(!paused); return; }
     if(paused){ if(e.code==='Enter') navEnter(); else if(arrow) navMove(...arrow); return; }
-    if(e.code==='Space') playerItem(); else if(e.code==='KeyR') playerReset(); else if(e.code==='KeyH') playerWhistle();
+    if(e.code==='Space') playerItem(); else if(l==='r') playerReset(); else if(l==='h') playerWhistle();
   }
 });
-addEventListener('keyup',e=>{ keys[e.code]=false; });
+addEventListener('keyup',e=>{ keys[e.code]=false; if(keys.look===e.code) keys.look=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
 let hiddenSuspend=false;   // the sound was stopped because the page was hidden, so it comes back with the page
 if(document.addEventListener) document.addEventListener('visibilitychange',()=>{   // a hidden page pauses the race and makes no sound (the menu's music, the results)
@@ -244,7 +254,7 @@ document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   //
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{ if(k in touch) touch[k]=false; };
 });
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
-$('howBtn').onclick=()=>{ $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
+$('howBtn').onclick=()=>{ showKeyLetters(); $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
 $('pResume').onclick=()=>setPaused(false); $('pRestart').onclick=()=>{ setPaused(false); launchRace(); }; $('pQuit').onclick=()=>toMenu();
 /* a question in a page of the game rather than in the browser's own box, which a controller cannot answer and which shows outside the game */
 let askThen=null;

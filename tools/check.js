@@ -6,7 +6,8 @@
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that a race
 // pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
-// its questions in a page of its own, and plays every whistle.
+// its questions in a page of its own, that the letter keys follow the keyboard (a French one too), and plays every
+// whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here, with a browser of its own, rather than in the game's page
@@ -333,6 +334,37 @@ const CHECKS = [
     window.confirm = confirm0; launchRace = launch0; delete navigator.getGamepads; closeOverlay(); closeOverlay(); navReset();
     localStorage.clear(); for (const [k, v] of store) localStorage.setItem(k, v); hofData = hof; recCache.ti = -1; season = null; toMenu();
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a new season with the keyboard and the records with a controller: the question opens on CANCEL, Escape, B and CANCEL keep, the other button goes on, never the browser\'s own box' };
+  }],
+
+  ['The letter keys follow the keyboard, a French one too', async () => {
+    const press = (code, key) => { dispatchEvent(new KeyboardEvent('keydown', { code, key })); dispatchEvent(new KeyboardEvent('keyup', { code, key })); };
+    const bad = [], music = () => musicOn, flips = (code, key) => { const m = music(); press(code, key); return music() !== m; };
+    initAudio(); toMenu(); const m0 = music();
+    if (!flips('Semicolon', 'm')) bad.push('the key marked M on a French keyboard does NOT turn the music off');
+    if (flips('KeyM', ',')) bad.push('the key marked , on a French keyboard turns the music off');
+    if (!flips('KeyM', 'ь')) bad.push('M on a keyboard without Latin letters does NOT turn the music off');
+    if (!flips('KeyM', 'm')) bad.push('M on an English keyboard does NOT turn the music off');
+    if (music() !== m0) toggleMusic();
+    // in a race, on a Dvorak keyboard: P sits where R is on an English one, R where O is, H where J is, C where I is
+    const reset0 = playerReset, whistle0 = playerWhistle; let resets = 0, whistles = 0;
+    playerReset = () => resets++; playerWhistle = () => whistles++;
+    mode = 'single'; launchRace(); for (let i = 0; i < 60 * 5; i++) update(1 / 60);
+    press('KeyR', 'p'); const pausedByP = paused; press('Escape', 'Escape');
+    if (!pausedByP || resets) bad.push(`P ${pausedByP ? 'pauses' : 'does NOT pause'}${resets ? ' and puts the engine back on the track' : ''}`);
+    press('KeyO', 'r'); press('KeyJ', 'h'); if (resets !== 1 || whistles !== 1) bad.push(`R puts back ${resets} time(s), H whistles ${whistles} time(s)`);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyI', key: 'c' })); readInput(); const looks = input.look;
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyI', key: 'C' })); readInput(); const stops = !input.look;   // let go with Shift held: still the same key
+    if (!looks || !stops) bad.push(`C held ${looks ? 'looks back' : 'does NOT look back'}${stops ? '' : ' and goes on once let go'}`);
+    playerReset = reset0; playerWhistle = whistle0; toMenu();
+    // the help writes the driving keys as the keyboard has them, where the browser tells (ZQSD on a French one)
+    if (typeof showKeyLetters !== 'function') bad.push('the help does NOT learn the keyboard\'s letters');
+    else {
+      Object.defineProperty(navigator, 'keyboard', { value: { getLayoutMap: async () => new Map([['KeyW', 'z'], ['KeyA', 'q'], ['KeyS', 's'], ['KeyD', 'd']]) }, configurable: true });
+      await showKeyLetters(); const fr = [...document.querySelectorAll('.wasd')].map(e => e.textContent);
+      delete navigator.keyboard; await showKeyLetters(); const back = [...document.querySelectorAll('.wasd')].map(e => e.textContent);
+      if (fr.length < 2 || fr.some(w => w !== 'ZQSD') || back.some(w => w !== 'WASD')) bad.push(`the help writes ${fr.join(', ') || 'nothing'} for a French keyboard, then ${back.join(', ')}`);
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'M, P, R, H and C go by the letter typed (French, Dvorak, Cyrillic keyboards), and the help writes ZQSD for a French keyboard' };
   }],
 
   ['Every whistle sounds', async () => {
