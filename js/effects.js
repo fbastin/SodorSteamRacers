@@ -144,7 +144,8 @@ function renderView(){
   SOFT.uSoftOn.value=1; SOFT.tSoftDepth.value=FX.scene.depthTexture; SOFT.uSoftRes.value.set(w,h); SOFT.uSoftNear.value=camera.near; SOFT.uSoftFar.value=camera.far;
   camera.layers.set(1); renderer.setRenderTarget(FX.scene); renderer.render(scene,camera);
   SOFT.uSoftOn.value=0; scene.background=bg; renderer.autoClear=au; renderer.shadowMap.autoUpdate=su; camera.layers.enableAll();
-  const p=FX.pre.uniforms; p.tSrc.value=FX.scene.texture; p.uTexel.value.set(1/w,1/h); p.uThreshold.value=night?0.6:dusk?0.8:0.94;   // by day only the sun and lamps glow, not white smoke or snow fxPass(FX.pre, FX.bloom[0]);
+  const p=FX.pre.uniforms; p.tSrc.value=FX.scene.texture; p.uTexel.value.set(1/w,1/h); p.uThreshold.value=night?0.6:dusk?0.8:0.94;   // by day only the sun and lamps glow, not white smoke or snow
+  fxPass(FX.pre, FX.bloom[0]);   // the bright parts, at half size: the start of the glow
   for(let i=1;i<FX.bloom.length;i++){ const s=FX.bloom[i-1]; FX.down.uniforms.tSrc.value=s.texture; FX.down.uniforms.uTexel.value.set(1/s.width,1/s.height); fxPass(FX.down, FX.bloom[i]); }
   for(let i=FX.bloom.length-2;i>=0;i--){ const s=FX.bloom[i+1]; FX.up.uniforms.tSrc.value=s.texture; FX.up.uniforms.uTexel.value.set(1/s.width,1/s.height); fxPass(FX.up, FX.bloom[i], false); }
   const c=FX.comp.uniforms;

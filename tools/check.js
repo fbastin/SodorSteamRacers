@@ -1,8 +1,8 @@
 // One command to see that the game still works: npm run check
 // With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
 // Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
-// Hall of Fame, ghosts, damaged and older saves), renders with and without effects, tests the automatic quality,
-// opens the menus and plays every whistle. Exits with code 1 when a check fails.
+// Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
+// automatic quality, opens the menus and plays every whistle. Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
 const CHECKS = [
@@ -140,8 +140,16 @@ const CHECKS = [
     settings.fx = false; renderView(); const a = grab();
     settings.fx = true; renderView(); const b = grab();
     let diff = 0; for (let i = 0; i < a.d.length; i += 4) diff += Math.abs(a.d[i] - b.d[i]); diff /= a.d.length / 4;
-    return { ok: a.sd > 12 && b.sd > 12 && diff > 0.5 && FX.ready === true,
-      info: `plain: mean ${a.mean.toFixed(0)}, contrast ${a.sd.toFixed(0)} · effects: mean ${b.mean.toFixed(0)}, contrast ${b.sd.toFixed(0)} · difference ${diff.toFixed(1)}` + (FX.ready ? '' : ' · effects unavailable') };
+    // the glow grows from the brightest parts of the picture: at night, the lamps and headlights
+    selTrack = TRACKS.findIndex(t => t.night); launchRace(); player.ai = true;
+    for (let i = 0; i < 30 * 6; i++) update(1 / 30);
+    renderView(); let glow = 0;
+    if (FX.ready) {
+      const show = fxMat('uniform sampler2D tB; void main(){ gl_FragColor=vec4(texture2D(tB,vUv).rgb,1.0); }', { tB: { value: FX.bloom[0].texture } });
+      fxPass(show, null); show.dispose(); const d = grab().d; for (let i = 0; i < d.length; i += 4) glow = Math.max(glow, d[i], d[i + 1], d[i + 2]);
+    }
+    return { ok: a.sd > 12 && b.sd > 12 && diff > 0.5 && glow > 20 && FX.ready === true,
+      info: `plain: mean ${a.mean.toFixed(0)}, contrast ${a.sd.toFixed(0)} · effects: mean ${b.mean.toFixed(0)}, contrast ${b.sd.toFixed(0)} · difference ${diff.toFixed(1)} · glow at night ${glow}` + (FX.ready ? '' : ' · effects unavailable') };
   }],
 
   ['Menus, options and the gallery open', () => {
