@@ -31,15 +31,15 @@ function pollPad(){   // controller buttons that act once per press (menus, item
   const b=gp.buttons.map((_,i)=>padVal(gp,i)>0.5), ed=i=>b[i]&&!padPrev[i];
   const ax=gp.axes[0]||0, ay=gp.axes[1]||0, pax=padPrev.ax||0, pay=padPrev.ay||0;
   const left=ed(14)||(ax<-0.6&&pax>=-0.6), right=ed(15)||(ax>0.6&&pax<=0.6), up=ed(12)||(ay<-0.6&&pay>=-0.6), down=ed(13)||(ay>0.6&&pay<=0.6);
+  const arrows=()=>{ if(left) navMove(-1,0); if(right) navMove(1,0); if(up) navMove(0,-1); if(down) navMove(0,1); };
   if(b.some(Boolean)){ touchMode=false; initAudio(); }
-  const ov=openOverlay();
-  if(ov){ if(ed(0)||ed(1)||ed(9)) $(ov).style.display='none'; }
+  if(openOverlay()){ arrows(); if(ed(0)) navEnter(); else if(ed(1)||ed(9)) closeOverlay(); }   // A presses what the cursor is on, B or Start close the page
   else if(state==='menu'){
-    if(left) menuNav(-1,0); if(right) menuNav(1,0); if(up) menuNav(0,-1); if(down) menuNav(0,1);
-    if(ed(0)||ed(9)) menuConfirm(); else if(ed(1)) menuBack(); else if(ed(2)&&menuStep==='home') continueSaved();
+    arrows();
+    if(ed(0)) navEnter(); else if(ed(9)) menuConfirm(); else if(ed(1)) menuBack(); else if(ed(2)&&menuStep==='home') continueSaved();
   } else if(state==='race'){
     if($('results').style.display==='flex'){ if(ed(0)||ed(9)) nextAction(); else if(ed(1)) toMenu(); }
-    else if(paused){ if(ed(0)||ed(9)) setPaused(false); else if(ed(3)){ setPaused(false); launchRace(); } else if(ed(8)) toMenu(); }
+    else if(paused){ arrows(); if(ed(0)) navEnter(); else if(ed(9)) setPaused(false); else if(ed(3)){ setPaused(false); launchRace(); } else if(ed(8)) toMenu(); }
     else { if(ed(9)) setPaused(true); if(ed(2)) playerItem(); if(ed(8)) playerReset(); if(ed(10)||ed(11)||ed(12)) playerWhistle(); }
   }
   padPrev=b; padPrev.ax=ax; padPrev.ay=ay;
@@ -55,30 +55,111 @@ function setStep(st){
   if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
   if(window.refreshMenu) refreshMenu(); $('menu').scrollTop=0;
 }
-function rowStep(sel,i,dy){   // the card in the row above or below card i (dy -1 or 1), the nearest across; the rows wrap round
-  const r=[...document.querySelectorAll(sel)].map(e=>e.getBoundingClientRect()), n=r.length, top=b=>Math.round(b.top), mid=b=>b.left+b.width/2;
-  const rows=[...new Set(r.map(top))].sort((a,b)=>a-b);
-  if(rows.length<2) return ((i+dy)%n+n)%n;   // all in one row: the next card
-  const t=rows[(rows.indexOf(top(r[i]))+dy+rows.length)%rows.length];
-  let best=-1; r.forEach((b,k)=>{ if(top(b)===t&&(best<0||Math.abs(mid(b)-mid(r[i]))<Math.abs(mid(r[best])-mid(r[i])))) best=k; });
-  return best;
+function lineStep(els,i,dy,wrap){   // the item on the row above or below item i (dy -1 or 1), the nearest across. Past the first or last row:
+                                    // -1, or with wrap the row at the other end (and with every item on one row, the next item)
+  const b=els.map(e=>e.getBoundingClientRect()), mid=q=>q.left+q.width/2, rows=[];
+  b.map((q,k)=>k).sort((p,q)=>b[p].top-b[q].top).forEach(k=>{   // items that overlap from top to bottom share a row
+    const r=rows[rows.length-1];
+    if(r&&b[k].top<r.bottom-2){ r.ks.push(k); r.bottom=Math.max(r.bottom,b[k].bottom); } else rows.push({ks:[k], bottom:b[k].bottom});
+  });
+  if(rows.length<2) return wrap ? (i+dy+els.length)%els.length : -1;
+  let t=rows.findIndex(r=>r.ks.includes(i))+dy;
+  if(t<0||t>=rows.length){ if(!wrap) return -1; t=(t+rows.length)%rows.length; }
+  return rows[t].ks.reduce((best,k)=>Math.abs(mid(b[k])-mid(b[i]))<Math.abs(mid(b[best])-mid(b[i]))?k:best);
 }
-function menuNav(dx,dy){   // arrows and controller: left and right go card by card, up and down go row by row, however many cards fit in a row
-  const d=dx||dy, wrap=(v,n)=>(v%n+n)%n;
-  if(!d) return;
-  if(menuStep==='home'){ mode=MODES[wrap(MODES.findIndex(m=>m.id===mode)+d,MODES.length)].id; sfx.click(); showMenuTrack(); }
-  else if(menuStep==='engine'){ selChar=dy?rowStep('#chars .card',selChar,dy):wrap(selChar+dx,CHARS.length); showPreview(); sfx.select(CHARS[selChar]); }
-  else if(mode==='cup'){ selCup=dy?rowStep('#cups .ccard',selCup,dy):wrap(selCup+dx,CUPS.length); sfx.click(); showMenuTrack(); }
-  else if(mode!=='season'){ selTrack=dy?rowStep('#tracks .trk',selTrack,dy):wrap(selTrack+dx,TRACKS.length); sfx.click(); showMenuTrack(); }
+function menuNav(dx,dy,stop){   // arrows and controller on the menu's cards: left and right go card by card, up and down go row by row, however
+                                // many cards fit in a row. Past the first or last row they go round, or with stop do nothing and return false
+  const d=dx||dy, wrap=(v,n)=>(v%n+n)%n, cards=sel=>[...document.querySelectorAll(sel)];
+  if(!d) return true;
+  if(menuStep==='home'){ const i=MODES.findIndex(m=>m.id===mode)+d; if(stop&&dy&&(i<0||i>=MODES.length)) return false;
+    mode=MODES[wrap(i,MODES.length)].id; sfx.click(); showMenuTrack(); }
+  else if(menuStep==='engine'){ selChar=dy?lineStep(cards('#chars .card'),selChar,dy,true):wrap(selChar+dx,CHARS.length); showPreview(); sfx.select(CHARS[selChar]); }
+  else if(mode==='cup'){ const j=dy?lineStep(cards('#cups .ccard'),selCup,dy,!stop):wrap(selCup+dx,CUPS.length); if(j<0) return false; selCup=j; sfx.click(); showMenuTrack(); }
+  else if(mode!=='season'){ const j=dy?lineStep(cards('#tracks .trk'),selTrack,dy,!stop):wrap(selTrack+dx,TRACKS.length); if(j<0) return false; selTrack=j; sfx.click(); showMenuTrack(); }
+  else return false;
   if(window.refreshMenu) refreshMenu();
+  return true;
 }
 function menuConfirm(){ if(menuStep==='track') beginFromMenu(); else { sfx.click(); setStep(menuStep==='home'?'engine':'track'); } }
 function menuBack(){ if(menuStep!=='home'){ sfx.click(); setStep(menuStep==='track'?'engine':'home'); } }
 function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeason('season')?'season':loadSeason('cup')?'cup':null; if(k) continueSeason(k); }
+/* The keyboard and the controller go through the screen line by line: the menu's cards, then the difficulty and the buttons below them,
+   or the lines of a page over the menu and of the pause page. On a line of choices (an option, the difficulty, a Hall of Fame track)
+   left and right choose at once, as on the menu's cards; on buttons they only move the cursor, and Enter or A presses. The cursor is
+   a white ring while the keyboard or a controller is in use, until the next click or touch. */
+const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', hof:'#hofKinds, #hofTracks, #hofClose',
+  gallery:'#galTop, #galGrid, #galClose', howto:'#howClose'};
+const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}};   // the cursor in the menu or on the pause page, and in a page over the menu
+const shownEl = e => !!e && e.getClientRects().length>0;
+function navLines(){   // the lines of the screen shown, top to bottom. main: the menu's cards; pick: choices; slider; keys: buttons
+  const all=sel=>[...document.querySelectorAll(sel)].filter(shownEl), ov=openOverlay();
+  if(ov) return all(PAGE_LINES[ov]).map(el=>el.tagName==='BUTTON'?{kind:'keys', items:[el]} : el.tagName==='INPUT'?{kind:'slider', items:[el]}
+    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : {kind:'pick', items:[...el.children]});
+  if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
+  if(state!=='menu') return [];
+  if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
+  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('diffs'))?[{kind:'pick', items:[...$('diffs').children]}]:[])];
+  return [{kind:'main'}];
+}
+function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
+  const ov=openOverlay(), s=ov?nav.page:nav.menu, at=ov||(state==='menu'?menuStep:paused?'pause':'');
+  if(!ov) nav.page.at='';   // no page open: the next one opens on its first line, however this one was closed (its own CLOSE button too)
+  if(s.at!==at){ s.at=at; s.row=0; s.col=0; }
+  if(s.row>=lines.length) s.row=0;
+  return s;
+}
+function navItem(line,s){   // the element the cursor is on
+  if(!line) return null;
+  if(line.kind==='main') return [...document.querySelectorAll('#modes .sel, #chars .sel, #tracks .sel, #cups .sel')].find(shownEl)||null;
+  if(line.kind==='pick') return line.items.find(e=>e.classList.contains('sel'))||line.items[0];
+  return line.items[Math.min(s.col,line.items.length-1)];
+}
+function navMove(dx,dy){
+  const lines=navLines(), s=navState(lines), line=lines[s.row]; if(!line) return;
+  document.body.classList.add('kbd');
+  const n=line.items?line.items.length:0, wrap=(v,m)=>(v%m+m)%m, at=line.items?line.items.indexOf(navItem(line,s)):0;
+  if(dx){
+    if(line.kind==='main') menuNav(dx,0);
+    else if(line.kind==='pick') line.items[wrap(at+dx,n)].click();
+    else if(line.kind==='slider'){ const el=line.items[0]; el.value=+el.value+dx*10; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
+    else if(n>1){ s.col=wrap(at+dx,n); sfx.click(); }
+  } else {
+    let j=-1;   // first to the next row of a line that takes several rows on the screen, then to the next line
+    if(line.kind==='main') j=menuNav(0,dy,lines.length>1)?0:-1;
+    else if(n>1&&line.kind!=='slider'){ j=lineStep(line.items,at,dy,false); if(j>=0){ if(line.kind==='pick') line.items[j].click(); else { s.col=j; sfx.click(); } } }
+    if(j<0&&lines.length>1){ const from=navItem(line,s); s.row=wrap(s.row+dy,lines.length); s.col=navArrive(lines[s.row],dy,from); sfx.click(); }
+    else if(j<0&&openOverlay()){ const p=$(openOverlay()); p.scrollTop+=dy*Math.round(p.clientHeight/2); navShow(false); return; }   // a page with nothing else to go to: up and down scroll it
+  }
+  navShow(true);
+}
+function navArrive(line,dy,from){   // arriving on a line of buttons from above or below: the button nearest across, on its first or last row
+  if(line.kind!=='keys'||line.items.length<2) return 0;
+  const b=line.items.map(e=>e.getBoundingClientRect()), mid=q=>q.left+q.width/2, x=from?mid(from.getBoundingClientRect()):0;
+  const edge=dy>0?Math.min(...b.map(q=>q.top)):Math.max(...b.map(q=>q.top));
+  let best=-1; b.forEach((q,k)=>{ if(Math.abs(q.top-edge)<q.height/2&&(best<0||Math.abs(mid(q)-x)<Math.abs(mid(b[best])-x))) best=k; });
+  return Math.max(best,0);
+}
+function navEnter(){   // Enter or A: press the button the cursor is on; on the menu's cards or a line of choices, go on, or close the page
+  const lines=navLines(), s=navState(lines), line=lines[s.row];
+  document.body.classList.add('kbd');
+  if(line&&line.kind==='keys') navItem(line,s).click();
+  else if(openOverlay()) closeOverlay();
+  else if(state==='menu') menuConfirm();
+  navShow(false);
+}
+function closeOverlay(){ const ov=openOverlay(); if(ov){ $(ov).style.display='none'; navShow(false); } }
+function navShow(scroll){   // the ring on the element the cursor is on (on the menu's cards, the chosen card already shows it)
+  document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
+  const lines=navLines(), s=navState(lines), line=lines[s.row];
+  if(!line||line.kind==='main') return;
+  const el=navItem(line,s); if(!el) return;
+  el.classList.add('cur'); if(scroll&&el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+}
+function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
 function setPaused(v){
   if(v&&(state!=='race'||$('results').style.display==='flex'||(player&&player.finished))) return;
   paused=!!v; $('pause').style.display=paused?'flex':'none';
   if(paused){ $('pNote').textContent = champ() ? 'Quitting keeps your '+(mode==='cup'?'cup':'season')+' saved at the start of this race.' : ''; syncClouds(); }
-  syncMusicGain(); engineSoundUpdate();
+  syncMusicGain(); engineSoundUpdate(); navShow(false);
 }
 

@@ -190,6 +190,38 @@ const CHECKS = [
         `up and down ${engRows && trkRows ? 'go row by row' : 'miss the row below on the ' + (engRows ? 'track' : 'engine') + ' screen'}, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
   }],
 
+  ['The keyboard and a controller reach every page', () => {
+    toMenu(); const mode0 = mode, cam0 = settings.cam, diff0 = diff, trk0 = selTrack, missed = [];
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
+    const cur = () => document.querySelector('.cur'), on = sel => () => !!cur() && !!cur().closest(sel);
+    const until = (press, ok, n = 14) => { for (let k = 0; k < n && !ok(); k++) press(); return ok(); };
+    const want = (ok, what) => { if (!ok) missed.push(what); };
+    // the arrows: from the modes down to the buttons below them, along to OPTIONS; Enter opens it, an option changes, Escape comes back
+    mode = 'single'; setStep('home');
+    want(until(() => key('ArrowDown'), on('#mHome .btns')) && until(() => key('ArrowRight'), () => cur() === $('optsBtn'), 4), 'the buttons below the modes');
+    key('Enter'); want($('opts').style.display === 'flex', 'OPTIONS with Enter');
+    want(until(() => key('ArrowDown'), on('#camd')) && (key('ArrowRight'), settings.cam !== cam0), 'an option');
+    key('Escape'); want($('opts').style.display === 'none' && cur() === $('optsBtn'), 'the way back from the options');
+    if (settings.cam !== cam0) { settings.cam = cam0; saveSettings(); }
+    want(until(() => key('ArrowLeft'), () => cur() === $('hofBtn'), 4), 'HALL OF FAME');
+    key('Enter'); const t0 = hofTrack; key('ArrowDown'); key('ArrowRight');
+    want($('hof').style.display === 'flex' && hofTrack !== t0, 'a Hall of Fame track'); key('Escape');
+    mode = 'single'; setStep('track');   // going down through the modes chose another one
+    want(until(() => key('ArrowDown'), on('#diffs'), 6) && (key('ArrowRight'), diff !== diff0), 'the difficulty');
+    diff = diff0; selTrack = trk0;
+    launchRace(); key('Escape'); key('ArrowRight'); key('ArrowRight');   // the pause page: along to QUIT TO MENU
+    want(paused && cur() === $('pQuit'), 'the pause buttons'); key('Enter'); want(state === 'menu', 'QUIT TO MENU with Enter');
+    // a controller: the D-pad down to the buttons, A opens the page under the cursor, B closes it
+    const pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true });
+    const btn = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };
+    setStep('home');
+    want(until(() => btn(13), on('#mHome .btns')) && (btn(0), !!openOverlay()) && (btn(1), !openOverlay()), 'a page with the A and B buttons');
+    delete navigator.getGamepads; mode = mode0; toMenu();
+    return { ok: !missed.length, info: missed.length ? 'out of reach: ' + missed.join(', ') :
+      'the arrows and Enter reach the buttons below the modes, the options, the Hall of Fame, the difficulty and the pause buttons; A and B open and close a page' };
+  }],
+
   ['Every whistle sounds', async () => {
     const quiet = [];
     for (const c of CHARS) {

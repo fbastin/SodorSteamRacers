@@ -36,6 +36,7 @@ h3{margin:6px 0 0;font-size:18px;color:#ffd53d;text-align:center}
 .bar i{display:block;height:100%;background:#6f6}
 .trk{padding:8px 16px;border-radius:12px;background:rgba(0,0,30,.72);border:3px solid transparent;cursor:pointer;font-size:15px}
 .trk.sel{border-color:#ffd53d;background:rgba(20,40,120,.88)}
+body.kbd .cur{outline:3px solid #fff;outline-offset:3px}   /* the cursor of the keyboard or the controller */
 .mode{font-size:19px;font-weight:bold;padding:10px 22px}
 button{font:inherit;font-weight:bold;font-size:22px;padding:11px 40px;margin:10px 8px 18px;border-radius:14px;border:0;background:#ffd53d;color:#123;cursor:pointer;box-shadow:0 5px 0 #b38a00}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #b38a00}

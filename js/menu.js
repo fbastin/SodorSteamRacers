@@ -188,26 +188,30 @@ $('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTr
 try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
-addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; if(e.target!==$('musicBtn')) initAudio(); });
+addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; if(e.target!==$('musicBtn')) initAudio(); navReset(); });
 addEventListener('keydown',e=>{
-  const tag=e.target&&e.target.tagName;
+  const tag=e.target&&e.target.tagName, arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
   if(tag==='INPUT'&&e.target.type!=='range'){ if(e.code==='Enter') e.target.blur(); return; }
   initAudio(); touchMode=false;
   if(e.code==='KeyM'&&!e.repeat){ toggleMusic(); return; }
-  const ov=openOverlay(); if(ov){ if(e.code==='Escape'||(e.code==='Enter'&&tag!=='INPUT'&&tag!=='BUTTON')){ e.preventDefault(); $(ov).style.display='none'; } return; }
+  if(openOverlay()){   // a page over the menu: the arrows go from line to line, Enter presses, Escape closes
+    if(arrow){ e.preventDefault(); navMove(...arrow); }
+    else if(e.code==='Escape'){ e.preventDefault(); closeOverlay(); }
+    else if(e.code==='Enter'&&tag!=='BUTTON'){ e.preventDefault(); navEnter(); }   // a button reached with Tab presses itself
+    return;
+  }
   keys[e.code]=true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.preventDefault();   // Enter would also click a focused button
   if(state==='menu'){
-    if(e.code==='Enter') menuConfirm();
+    if(e.code==='Enter') navEnter();
     else if(e.code==='Escape'||e.code==='Backspace') menuBack();
     else if(e.code==='KeyH'&&!e.repeat) playerWhistle();
-    else if(e.code==='ArrowLeft') menuNav(-1,0); else if(e.code==='ArrowRight') menuNav(1,0);
-    else if(e.code==='ArrowUp') menuNav(0,-1); else if(e.code==='ArrowDown') menuNav(0,1);
+    else if(arrow) navMove(...arrow);
   } else if(state==='race'){
     if(e.repeat) return;
     if($('results').style.display==='flex'){ if(e.code==='Enter') nextAction(); else if(e.code==='Escape') toMenu(); return; }
     if(e.code==='Escape'||e.code==='KeyP'){ setPaused(!paused); return; }
-    if(paused){ if(e.code==='Enter') setPaused(false); return; }
+    if(paused){ if(e.code==='Enter') navEnter(); else if(arrow) navMove(...arrow); return; }
     if(e.code==='Space') playerItem(); else if(e.code==='KeyR') playerReset(); else if(e.code==='KeyH') playerWhistle();
   }
 });
