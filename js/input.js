@@ -4,7 +4,7 @@
 const input = {steer:0, gas:0, brake:0, drift:false, look:false};
 const touch = {left:false, right:false, drift:false, brake:false};
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
-const OVERLAYS = ['hof','opts','howto','gallery'];
+const OVERLAYS = ['ask','hof','opts','howto','gallery'];   // a question first: it can be asked over another page
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
   if(typeof navigator==='undefined'||!navigator.getGamepads) return null;
@@ -93,13 +93,13 @@ function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeas
    left and right choose at once, as on the menu's cards; on buttons they only move the cursor, and Enter or A presses. The cursor is
    a white ring while the keyboard or a controller is in use, until the next click or touch. */
 const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', hof:'#hofKinds, #hofTracks, #hofClose',
-  gallery:'#galTop, #galGrid, #galClose', howto:'#howClose'};
-const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}};   // the cursor in the menu or on the pause page, and in a page over the menu
+  gallery:'#galTop, #galGrid, #galClose', howto:'#howClose', ask:'#ask .btns'};
+const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}, ask:{at:'', row:0, col:0}};   // the cursor in the menu or on the pause page, in a page over the menu, and on a question
 const shownEl = e => !!e && e.getClientRects().length>0;
 function navLines(){   // the lines of the screen shown, top to bottom. main: the menu's cards; pick: choices; slider; keys: buttons
   const all=sel=>[...document.querySelectorAll(sel)].filter(shownEl), ov=openOverlay();
   if(ov) return all(PAGE_LINES[ov]).map(el=>el.tagName==='BUTTON'?{kind:'keys', items:[el]} : el.tagName==='INPUT'?{kind:'slider', items:[el]}
-    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : {kind:'pick', items:[...el.children]});
+    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : el.classList.contains('btns')?{kind:'keys', items:[...el.children].filter(shownEl)} : {kind:'pick', items:[...el.children]});
   if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
   if(state!=='menu') return [];
   if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
@@ -107,8 +107,9 @@ function navLines(){   // the lines of the screen shown, top to bottom. main: th
   return [{kind:'main'}];
 }
 function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
-  const ov=openOverlay(), s=ov?nav.page:nav.menu, at=ov||(state==='menu'?menuStep:paused?'pause':'');
+  const ov=openOverlay(), s=ov==='ask'?nav.ask:ov?nav.page:nav.menu, at=ov||(state==='menu'?menuStep:paused?'pause':'');
   if(!ov) nav.page.at='';   // no page open: the next one opens on its first line, however this one was closed (its own CLOSE button too)
+  if(ov!=='ask') nav.ask.at='';   // a question has its own cursor, on CANCEL each time, and the page below keeps its own
   if(s.at!==at){ s.at=at; s.row=0; s.col=0; }
   if(s.row>=lines.length) s.row=0;
   return s;
@@ -152,7 +153,7 @@ function navEnter(){   // Enter or A: press the button the cursor is on; on the 
   else if(state==='menu') menuConfirm();
   navShow(false);
 }
-function closeOverlay(){ const ov=openOverlay(); if(ov){ $(ov).style.display='none'; navShow(false); } }
+function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ $(ov).style.display='none'; navShow(false); } }   // closing a question answers no
 function navShow(scroll){   // the ring on the element the cursor is on (on the menu's cards, the chosen card already shows it)
   document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const lines=navLines(), s=navState(lines), line=lines[s.row];
@@ -160,7 +161,7 @@ function navShow(scroll){   // the ring on the element the cursor is on (on the 
   const el=navItem(line,s); if(!el) return;
   el.classList.add('cur'); if(scroll&&el.scrollIntoView) el.scrollIntoView({block:'nearest'});
 }
-function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
+function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page,nav.ask]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
 function setPaused(v,why){   // why: a line under PAUSED when the game pauses by itself
   if(v&&(state!=='race'||$('results').style.display==='flex'||(player&&player.finished))) return;
   paused=!!v; $('pause').style.display=paused?'flex':'none';

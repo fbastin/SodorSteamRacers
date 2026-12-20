@@ -45,9 +45,9 @@ table{border-collapse:collapse;font-size:19px;margin:8px}
 td{padding:4px 14px}
 tr.me{background:#ffd53d;color:#123;font-weight:bold}
 #game{display:none}
-#hof,#opts,#howto,#pause,#gallery{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5}
-#hof::before,#hof::after,#opts::before,#opts::after,#pause::before,#pause::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
-#hof>*,#opts>*,#howto>*,#pause>*,#gallery>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
+#hof,#opts,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5}
+#hof::before,#hof::after,#opts::before,#opts::after,#pause::before,#pause::after,#ask::before,#ask::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
+#hof>*,#opts>*,#howto>*,#pause>*,#gallery>*,#ask>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
 #hof .row{margin:14px 12px}
 #gallery{justify-content:flex-start;padding:12px 16px 24px}
 #galTop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;max-width:1240px;margin:4px 0 6px}
@@ -96,6 +96,7 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #fps{position:fixed;right:14px;top:232px;z-index:20;padding:3px 7px;border-radius:7px;background:rgba(0,0,30,.55);color:#fff;font:bold 12px/1.2 ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
 @media (max-width:760px){ #fps{right:10px;top:166px} }
 #pause{background:rgba(10,20,60,.62)}
+#ask{z-index:6} #askText{font-size:20px;font-weight:bold;line-height:1.35;max-width:600px;margin:0 16px 6px}   /* above the page it was asked from */
 #pWhy{font-size:18px;font-weight:bold;color:#ffd53d} #pWhy:empty{display:none}   /* why the race paused by itself (the controller gone) */
 #howto{justify-content:flex-start;padding:8px 0 16px}
 #howto table{font-size:15px} #howto td{padding:3px 10px} #howto td:first-child{white-space:nowrap;font-weight:bold} #howto .tri{font-size:.8em;margin-right:2px}

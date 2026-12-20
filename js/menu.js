@@ -197,7 +197,7 @@ addEventListener('keydown',e=>{
   if(openOverlay()){   // a page over the menu: the arrows go from line to line, Enter presses, Escape closes
     if(arrow){ e.preventDefault(); navMove(...arrow); }
     else if(e.code==='Escape'){ e.preventDefault(); closeOverlay(); }
-    else if(e.code==='Enter'&&tag!=='BUTTON'){ e.preventDefault(); navEnter(); }   // a button reached with Tab presses itself
+    else if(e.code==='Enter'&&tag!=='BUTTON'){ e.preventDefault(); if(!e.repeat) navEnter(); }   // a button reached with Tab presses itself; a held Enter presses once
     return;
   }
   keys[e.code]=true;
@@ -246,8 +246,17 @@ document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   //
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
 $('howBtn').onclick=()=>{ $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
 $('pResume').onclick=()=>setPaused(false); $('pRestart').onclick=()=>{ setPaused(false); launchRace(); }; $('pQuit').onclick=()=>toMenu();
-$('clearRec').onclick=()=>{ if(typeof confirm==='function'&&!confirm('Delete every Hall of Fame time and every ghost?')) return;
-  hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); };
+/* a question in a page of the game rather than in the browser's own box, which a controller cannot answer and which shows outside the game */
+let askThen=null;
+function ask(text,yes,then){
+  $('askText').textContent=text; $('askYes').textContent=yes; askThen=then; $('ask').style.display='flex';
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();   // Enter and Space for the page, not for the button that asked
+  navShow(false);
+}
+function answerAsk(yes){ const then=askThen; askThen=null; $('ask').style.display='none'; navShow(false); if(yes&&then) then(); }
+$('askNo').onclick=()=>answerAsk(false); $('askYes').onclick=()=>answerAsk(true);
+$('clearRec').onclick=()=>ask('Delete every Hall of Fame time and every ghost?','DELETE',()=>{
+  hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); });
 $('mvol').value=Math.round(settings.musicVol*100); $('svol').value=Math.round(settings.sfxVol*100);
 $('mvol').oninput=()=>{ settings.musicVol=clamp($('mvol').value/100,0,1); saveSettings(); syncMusicGain(); };
 $('svol').oninput=()=>{ settings.sfxVol=clamp($('svol').value/100,0,1); saveSettings(); applyVolumes(); };

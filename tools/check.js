@@ -5,7 +5,7 @@
 // automatic quality, opens the menus in a window the size of a phone held sideways, goes through them with the
 // keyboard and a controller, checks that a race pauses when the controller in use disconnects or the page is
 // hidden (which also stops the sound), that a controller player is told how to turn the sound on, that the
-// track screen answers at once, and plays every whistle.
+// track screen answers at once, that the game asks its questions in a page of its own, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
@@ -287,6 +287,37 @@ const CHECKS = [
     buildWorld = build0; selTrack = t0; toMenu();
     return { ok: moved && atOnce === 0 && sameScenery && later === 1 && follows,
       info: `three quick presses ${moved ? 'move the choice' : 'do NOT move the choice'} and build the scenery ${atOnce} time(s) at once; a moment later it is built ${later} time(s), ${follows ? 'for the chosen track' : 'for ANOTHER track'}` };
+  }],
+
+  ['The game asks its questions in a page of its own', async () => {
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
+    const pad = { connected: true, index: 0, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true });
+    const press = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };   // 0 A, 1 B, 13 down, 15 right
+    const store = Object.entries(localStorage), hof = hofData, confirm0 = window.confirm, launch0 = launchRace;
+    let boxes = 0, races = 0; window.confirm = () => { boxes++; return false; }; launchRace = () => { races++; };
+    const asking = () => openOverlay() === 'ask', cur = () => { const c = document.querySelector('.cur'); return c ? c.id : ''; };
+    const bad = [];
+    // a saved season, and START with the keyboard: the question opens on CANCEL; Enter on it, or Escape, keep the season; the other button starts a new one
+    toMenu(); mode = 'season'; newSeason(); saveSeason(3); setStep('track');
+    const kept = () => !asking() && races === 0 && menuStep === 'track' && loadSeason('season') && loadSeason('season').round === 3;
+    key('Enter'); if (!asking() || cur() !== 'askNo' || !/saved season/.test($('askText').textContent)) bad.push('START asks NOT on CANCEL');
+    key('Enter'); if (!kept()) bad.push('CANCEL does NOT keep the season');
+    key('Enter'); key('Escape'); if (!kept()) bad.push('Escape does NOT keep the season');
+    key('Enter'); key('ArrowRight'); if (cur() !== 'askYes') bad.push('the cursor does NOT go to the other button');
+    key('Enter'); if (asking() || races !== 1 || season.round !== 0) bad.push('START A NEW SEASON does NOT start one');
+    // the records from the options page with a controller: B and CANCEL keep them, the other button deletes them; the options stay open, the cursor where it was
+    localStorage.setItem(ghostKey(0), 'a ghost'); toMenu(); setStep('home'); $('optsBtn').click();
+    for (let i = 0; i < 40 && cur() !== 'clearRec'; i++) press(13);
+    const there = () => openOverlay() === 'opts' && cur() === 'clearRec', ghost = () => localStorage.getItem(ghostKey(0)) === 'a ghost';
+    press(0); if (!asking() || cur() !== 'askNo' || $('opts').style.display !== 'flex') bad.push('CLEAR does NOT ask over the options, on CANCEL');
+    press(1); if (!there() || !ghost()) bad.push('B does NOT keep the records and go back to the options');
+    press(0); press(0); if (!there() || !ghost()) bad.push('CANCEL does NOT keep the records and go back to the options');
+    press(0); press(15); press(0); if (!there() || ghost()) bad.push('DELETE does NOT delete the records and go back to the options');
+    if (boxes) bad.push(`the browser's own box opened ${boxes} time(s)`);
+    window.confirm = confirm0; launchRace = launch0; delete navigator.getGamepads; closeOverlay(); closeOverlay(); navReset();
+    localStorage.clear(); for (const [k, v] of store) localStorage.setItem(k, v); hofData = hof; recCache.ti = -1; season = null; toMenu();
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a new season with the keyboard and the records with a controller: the question opens on CANCEL, Escape, B and CANCEL keep, the other button goes on, never the browser\'s own box' };
   }],
 
   ['Every whistle sounds', async () => {

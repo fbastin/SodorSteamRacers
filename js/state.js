@@ -55,11 +55,10 @@ function continueSeason(kind){
   launchRace();
 }
 function beginFromMenu(){
-  if(champ()){
-    const sv=loadSeason(mode);
-    if(sv && typeof confirm==='function' && !confirm(mode==='cup' ? 'Starting a new cup will replace your saved '+CUPS[sv.cup].name+' (race '+(sv.round+1)+' / '+sv.tracks.length+'). Continue?' : 'Starting a new season will replace your saved season. Continue?')) return;
-    newSeason();
-  }
+  const sv=champ()&&loadSeason(mode);
+  if(sv) return ask(mode==='cup' ? 'Starting a new cup will replace your saved '+CUPS[sv.cup].name+' (race '+(sv.round+1)+' / '+sv.tracks.length+').' : 'Starting a new season will replace your saved season (race '+(sv.round+1)+' / '+sv.tracks.length+').',
+    mode==='cup' ? 'START A NEW CUP' : 'START A NEW SEASON', ()=>{ newSeason(); launchRace(); });
+  if(champ()) newSeason();
   launchRace();
 }
 /* cup trophies: the best final place in each cup, for each difficulty */
