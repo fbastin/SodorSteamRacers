@@ -211,3 +211,4 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #hof .row{margin:4px 12px} #hofKinds .trk{padding:4px 12px;font-size:13px} #hofTracks .trk{padding:4px 8px;font-size:12px}
   #hof table,#results table{font-size:13.5px;margin:2px 6px} #hof td,#results td{padding:1px 8px} #hof h3,#results h3{font-size:14.5px;margin:2px 0 0} #hof .tables,#results .tables{gap:16px}
 }
+@media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */
