@@ -170,8 +170,15 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #help{display:none} #tPause{right:128px;top:10px}
   h1{font-size:24px;letter-spacing:1px} h1 .ctext{max-width:calc(100vw - 150px)} .card{width:92px} button{font-size:18px;padding:10px 24px} .opt>span{min-width:0;width:100%;text-align:center}
 }
-@media (orientation:landscape) and (max-height:520px){   /* a phone held sideways, or any low and wide window: the engines on the left, the chosen one's details on the right, the engine itself in between */
-  .mtop{padding-top:5px} .mtop .mtitle{font-size:14.5px}
+@media (orientation:landscape) and (max-height:520px){   /* a phone held sideways, or any low and wide window: each menu screen without scrolling */
+  .mstep{flex-shrink:0} .mtop{padding-top:3px} .mtop .mtitle{font-size:14.5px}   /* a screen too low for its blocks scrolls rather than squeezing them together */
+  /* home: the title and the saved games on the left, the modes on the right, the other buttons below */
+  #mHome.on{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr auto;grid-template-areas:". modes" "title modes" "resumes modes" ". modes" "btns btns";padding-bottom:0}
+  #mHome h1{grid-area:title;justify-self:center;margin:0 0 4px} #mHome h1 .ch1{font-size:40px} #mHome h1 .ch2{font-size:18px;letter-spacing:1.6px} #mHome .spacer{display:none}
+  #modes{grid-area:modes;justify-self:center;width:min(400px,calc(100% - 24px));gap:6px;margin:6px 0 0} .mbtn{padding:7px 16px} .mbtn b{font-size:17px} .mbtn span{font-size:12px}
+  #resumes{grid-area:resumes;width:auto;margin:0 12px} #resumes button{font-size:13.5px;padding:8px 12px;margin:4px 0}
+  #mHome .btns{grid-area:btns} #mHome .btns button{font-size:14px;padding:7px 12px;margin:6px 5px 9px}
+  /* engine: the engines on the left, the chosen one's details on the right, the engine itself in between */
   #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
   #chars{grid-area:chars;display:grid;grid-template-columns:repeat(4,auto);gap:4px;align-self:center;max-width:none;margin:4px 8px}
@@ -181,4 +188,14 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:212px;box-sizing:border-box;margin:0 8px}
   #mEngine .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px} #mEngine .who input{flex:1;min-width:0;width:auto;margin:0}
   #mEngine .mfoot button{margin:7px 0 8px;padding:8px 0;font-size:18px}
+  /* track: the tracks (or cups, or the season's races) in two rows, the difficulty and START side by side below them */
+  #mTrack.on{display:grid;grid-template-columns:1fr auto auto 1fr;grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"top top top top" "desc desc desc desc" "view view view view" "cards cards cards cards" ". diffs go .";padding-bottom:0}
+  #mTrack .mtop{grid-area:top;justify-self:center} #mTrack .spacer{grid-area:view;min-height:0}
+  #modeDesc{grid-area:desc;font-size:12px;line-height:1.25;min-height:0;margin:2px 12px 0}
+  #tracks,#cups,#seasonList{grid-area:cards;gap:5px;margin:4px 8px}
+  .tcard{width:min(92px,calc((100% - 35px)/8));padding:2px 3px 3px;font-size:11.5px;line-height:1.12} .tcard svg{width:52px;height:26px;margin-bottom:1px} .tbest{font-size:9.5px;margin-top:0}
+  .sitem{width:min(92px,calc((100% - 35px)/8));box-sizing:border-box;padding:3px 2px;font-size:10.5px} .sitem svg{width:50px;height:26px}
+  .ccard{width:min(206px,calc((100% - 15px)/4));padding:5px 6px;gap:2px} .ccard b{font-size:13.5px} .ccard .minis svg{width:34px;height:18px} .ccard .cnames{font-size:9.5px}
+  #diffs{grid-area:diffs;margin:3px 6px 7px} #diffs .trk{padding:6px 14px;font-size:14px}
+  #mTrack .btns{grid-area:go} #mTrack .btns button{font-size:17px;padding:8px 22px;margin:3px 6px 7px}
 }
