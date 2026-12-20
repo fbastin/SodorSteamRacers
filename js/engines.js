@@ -131,7 +131,8 @@ function makeKanaFacePatch(offset){
   g.computeVertexNormals(); return texCache[k]=g;
 }
 /* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
-   drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks, saddle = saddle tank, bigSplash = single-driver splasher. */
+   drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks (tankLen: short ones, from the cab forward), saddle = saddle tank,
+   pannier = pannier tanks, bigSplash = single-driver splasher, gwr = Great Western fittings and lining. */
 function buildEngine(c){
   const g = new THREE.Group(), b = new THREE.Group(), n = new THREE.Group(); g.add(b); b.add(n);
   const steam = c.type==='steam', L = c.L||0, tl = c.tender||0, rl = gfx==='real';
@@ -147,6 +148,10 @@ function buildEngine(c){
   const stripe = (x,y,len,z,mat=line) => {   // a lining band along a side (x = its outer face), edged in c.lineEdge when there is one
     box(0.02,0.05,len,mat,x,y,z,false);
     if(edgeMat) box(0.016,0.085,len,edgeMat,x-Math.sign(x)*0.003,y,z,false);
+  };
+  const panel = (x,y0,y1,z0,z1) => {   // a lined panel, Great Western style, on a side whose outer face is at x: a band round its edges
+    for(const y of [y0,y1]) stripe(x,y,z1-z0+0.05,(z0+z1)/2);
+    for(const z of [z0,z1]){ box(0.02,y1-y0+0.05,0.05,line,x,(y0+y1)/2,z,false); if(edgeMat) box(0.016,y1-y0+0.085,0.085,edgeMat,x-Math.sign(x)*0.003,(y0+y1)/2,z,false); }
   };
   const cyl = (r1,r2,l,mat,x,y,z,alongZ,ol=true) => { const m=mesh(new THREE.CylinderGeometry(r1,r2,l,28),mat,x,y,z,n); if(alongZ) m.rotation.x=Math.PI/2; return ol?outline(m):m; };
   const ball = (r,mat,x,y,z,ol=true) => { const m=mesh(new THREE.SphereGeometry(r,18,14),mat,x,y,z,n); return ol?outline(m):m; };
@@ -310,7 +315,8 @@ function buildEngine(c){
     const zStart = c.dipBack ? -1.42 : -1.62, zEnd = c.dipFront ? 1.08+L : 1.60+L;
     box(1.56,0.24,3.1+L,E.black,0,0.62,L/2); // main chassis spine
     box(1.64,0.12,zEnd-zStart,darkMat,0,0.78,(zStart+zEnd)/2); // raised running plate
-    box(1.68,0.065,zEnd-zStart+0.04,line,0,0.82,(zStart+zEnd)/2,false);
+    box(1.68,0.065,zEnd-zStart+0.04,c.gwr?E.black:line,0,0.82,(zStart+zEnd)/2,false);
+    if(c.gwr) for(const sx of [-1,1]) stripe(sx*0.825,0.78,zEnd-zStart-0.1,(zStart+zEnd)/2);   // Great Western: a black running plate, lined along its edge
     if(c.dipFront){
       const ramp=mesh(makeRampGeo(0.14,0.22,1.64),darkMat,0,0.66,1.30+L,n); ramp.rotation.y=Math.PI; outline(ramp);
       const rLine=mesh(makeRampGeo(0.06,0.22,1.68),line,0,0.74,1.30+L,n); rLine.rotation.y=Math.PI; rLine.userData.noShadow=true;
@@ -365,15 +371,17 @@ function buildEngine(c){
       if(rl) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
 
       // chimney & cap
-      const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : 0.62);
+      const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : c.gwr ? 0.68 : 0.62);
       const chY = by + bR + chH*0.42;
       cyl(c.saddle?0.16:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
-      cyl(0.24, 0.18, 0.11, c.dome?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
+      if(c.gwr) cyl(0.235, 0.20, 0.2, E.copper, 0, chY+chH*0.5-0.02, funnelZ, false, false);   // the Great Western copper cap
+      else cyl(0.24, 0.18, 0.11, c.dome?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
       if(c.saddle) smokeY = 3.0; else smokeY = chY + chH*0.55;
 
       // dome, safety valve & whistle
       ball(0.26, c.dome?E.brass:body, 0, c.saddle?by+0.78:by+bR-0.02, 0.45+L/2);
-      if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,by+bR+0.08,-0.18,false,false);
+      if(c.gwr){ cyl(0.085,0.15,0.42,E.brass,0,by+bR+0.12,-0.18,false); cyl(0.105,0.105,0.04,E.brass,0,by+bR+0.34,-0.18,false,false); }   // the tall brass safety-valve bonnet
+      else if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,by+bR+0.08,-0.18,false,false);
       cyl(0.04,0.04,0.34,E.brass,0.24,by+bR+0.12,-0.28,false,false);
       if(L>0.6) for(const x of [-0.5,0.5]) box(0.12,0.42,0.75,E.black,x*1.45,0.98,1.25+L);
     }
@@ -417,7 +425,7 @@ function buildEngine(c){
 
     // side tanks / saddle tank / cab numbers
     if(c.tanks){
-      const tLen=1.62+L*0.62, tz=0.4+L/2;
+      const tLen=c.tankLen||1.62+L*0.62, tz=c.tankLen?-0.43+tLen/2:0.4+L/2;
       for(const x of [-0.66,0.66]){
         const sx=Math.sign(x);
         box(0.36,0.86,tLen,body,x,1.27,tz);
@@ -431,12 +439,23 @@ function buildEngine(c){
                         : new THREE.MeshToonMaterial({map:t, transparent:true, gradientMap:gradMap});
           const pan = mesh(new THREE.PlaneGeometry(tLen-0.06, 0.80), lm, x+sx*0.184, 1.27, tz, n);
           pan.rotation.y = sx*Math.PI/2; pan.userData.noShadow=true;
+        } else if(c.gwr){
+          panel(x+sx*0.185,0.95,1.59,tz-tLen/2+0.1,tz+tLen/2-0.1);
         } else {
           for(const y of [0.92,1.62]) box(0.02,0.05,tLen-0.1,line,x+sx*0.185,y,tz,false);
         }
       }
       if(c.pattern==='nia'){ num(0.758,1.38,-0.95,Math.PI/2,0.54); num(-0.758,1.38,-0.95,-Math.PI/2,0.54); }
       else { num(0.848,1.27,tz,Math.PI/2,0.6); num(-0.848,1.27,tz,-Math.PI/2,0.6); }
+    } else if(c.pannier){
+      // Great Western pannier tanks: hung on the boiler sides with rounded tops, clear of the running plate, so the boiler shows beneath them
+      const z0=-0.43, z1=1.16+L, pz=(z0+z1)/2, pLen=z1-z0;
+      for(const sx of [-1,1]){
+        box(0.40,0.58,pLen,body,sx*0.54,1.47,pz);
+        const top=cyl(0.2,0.2,pLen,body,sx*0.54,1.76,pz,true); top.scale.set(1,1,0.45);
+        panel(sx*0.748,1.25,1.69,z0+0.1,z1-0.1);
+      }
+      num(0.75,1.47,pz,Math.PI/2,0.5); num(-0.75,1.47,pz,-Math.PI/2,0.5);
     } else if(c.saddle){
       cyl(0.73,0.73,1.02,body,0,1.44,0.22,true);
       for(const z of [-0.25,0.69]) cyl(0.745,0.745,0.06,line,0,1.44,z,true,false);
@@ -579,7 +598,7 @@ function buildEngine(c){
         const jw=mesh(WG.hub, E.black, x+sx*0.03, R, -1.35, n); jw.rotation.z=Math.PI/2; jw.scale.set(1,1.6,1.6);
       }
     }
-    if(steam && !c.tanks && !c.saddle && !c.casing){   // the casing comes down over the wheels itself
+    if(steam && !c.tanks && !c.saddle && !c.pannier && !c.casing){   // the casing comes down over the wheels itself; a pannier engine's wheels stay under its running plate
       if(c.bigSplash){
         const sg=makeArchGeo(R+0.13, 0.28);
         const s=mesh(sg, body, sx*0.68, R, drv[0], n); outline(s);

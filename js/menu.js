@@ -92,6 +92,8 @@ const ENGINE_INFO = {
   Rosie:  { cat:'tank',   bio:'Energetic lavender-pink #37 tank engine with freckles, brass dome, and top headlamp. Snappy acceleration and agile handling.', whistle:'High bubbly two-chime whistle · Octave peep' },
   Rebecca:{ cat:'tender', bio:'Cheerful sunshine-yellow #22 Pacific in a Bulleid air-smoothed casing, with red lining and white-rimmed wheels. Big-engine speed, with livelier acceleration and handling than Gordon or Henry.', whistle:'Bright major-third chime · Hip, hip, hooray triple toot' },
   Lady:   { cat:'tank',   bio:'Graceful red-violet tank engine from the magic railroad, with gold lining, a gold smokebox and her name in gold on her tanks. Light, quick off the mark and nimble, trailing golden smoke.', whistle:'Sweet three-note chime with a sparkle of bells · Short & long call' },
+  Duck:   { cat:'tank',   bio:'Proud green #8 Great Western pannier tank, with a copper-capped chimney, a tall brass safety-valve bonnet and orange-and-black lining. Steady and sure, with a good turn of speed for a tank engine.', whistle:'Clear Great Western whistle · Long & short call' },
+  Oliver: { cat:'tank',   bio:'Plucky green #11 Great Western tank engine with short side tanks, a copper-capped chimney and a trailing wheel under his roomy cab. Light, lively off the mark and nimble in the bends.', whistle:'Swooping Great Western whistle · Short & long call' },
 };
 const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};

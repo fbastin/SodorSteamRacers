@@ -21,6 +21,9 @@ const CHARS = [
   {name:'Rosie',  num:'37', color:0xe372ab, type:'steam', tanks:true,  scale:0.96, speed:27.2, acc:17,   turn:2.15, line:0xc8253d, trim:0xf0c420, dome:true, safetyV:true, boilerR:0.57, L:-0.05, drv:[-0.85,0,0.85], cyl:true, lampPos:'top', wheelCol:0x25262e, wheelRim:0xe372ab, numOut:'#181920', kind:'Tank engine 0-6-0'},
   {name:'Rebecca',num:'22', color:0xffc21f, type:'steam', scale:1.03, speed:29.0, acc:12.5, turn:1.78, line:0xd62f2c, lineEdge:0xffffff, casing:true, tender:2.1, L:1.0, drv:[-0.7,0.25,1.2], drvR:0.44, lead:[1.92,2.32], trail:[-1.3], cyl:true, lampPos:'footC', wheelCol:0x25262e, wheelRim:0xffffff, numFill:'#d62f2c', numOut:'#ffffff', kind:'Streamlined engine 4-6-2'},
   {name:'Lady',   num:'',   color:0x9b2d72, type:'steam', tanks:true,  scale:0.93, speed:27.3, acc:16.5, turn:2.20, line:0xf2c84b, dark:0x34143a, gilt:true, dome:true, safetyV:true, boilerR:0.55, L:-0.15, drv:[-0.7,0.55], cyl:true, lampPos:'twin', pattern:'lady', smoke:0xffefb8, kind:'Tank engine 0-4-0'},
+  // gwr: Great Western fittings (copper-capped chimney, brass safety-valve bonnet, lined panels) · pannier: tanks hung on the boiler sides · tankLen: short side tanks running forward from the cab
+  {name:'Duck',   num:'8',  color:0x23843c, type:'steam', pannier:true, gwr:true, scale:0.98, speed:28.3, acc:13.5, turn:1.86, line:0xf29a1f, lineEdge:0x1b1b20, boilerR:0.58, L:0.15, drv:[-0.95,0.1,1.15], lampPos:'footC', numOut:'#b3261e', kind:'Pannier tank 0-6-0'},
+  {name:'Oliver', num:'11', color:0x2e7d32, type:'steam', tanks:true, tankLen:1.15, gwr:true, scale:0.96, speed:27.6, acc:16,   turn:2.08, line:0xf29a1f, lineEdge:0x1b1b20, boilerR:0.56, drv:[0.05,1.05], drvR:0.44, trail:[-1.25], lampPos:'top', numOut:'#b3261e', kind:'Tank engine 0-4-2'},
 ];
 const TRACKS = [
   {name:'Sodor Meadows', sky:0x8fd0ff, top:0x2a78d8, ground:0x5fae45, hill:0x4b9438, tree:0x2f7d32, rocks:0.05, mount:0x7d8fa8, dust:0x9c8a5a, verge:0x8a7a52,

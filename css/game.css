@@ -146,8 +146,8 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo .sw{width:44px;height:44px;line-height:44px;font-size:18px;margin:0;text-align:center;flex:none}
 #engInfo b{display:block;font-size:22px} #engInfo .kind{font-size:12px;margin:0}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
-#chars{max-width:680px}   /* the fourteen engines in two rows of seven */
-#chars .card{width:78px;padding:5px 3px} #chars .card .sw{width:28px;height:28px;line-height:28px;font-size:13px}
+#chars{max-width:740px}   /* the sixteen engines in two rows of eight */
+#chars .card{width:73px;padding:5px 3px} #chars .card .sw{width:28px;height:28px;line-height:28px;font-size:13px}
 #chars .card b{font-size:13.5px}
 .mfoot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 12px}
 .mfoot button{margin:8px 0 14px}

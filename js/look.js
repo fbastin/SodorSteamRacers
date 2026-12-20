@@ -31,12 +31,12 @@ const pbr = (c,rough,metal,extra) => new THREE.MeshStandardMaterial(Object.assig
 const paint = c => new THREE.MeshPhysicalMaterial({color:C(c), roughness:0.42, metalness:0.1, clearcoat:0.9, clearcoatRoughness:0.18, envMapIntensity:0.55});
 const toon = c => gfx==='toon' ? new THREE.MeshToonMaterial({color:C(c), gradientMap:gradMap}) : paint(c);   // body colour in the current style
 const toonM = c => new THREE.MeshToonMaterial({color:C(c), gradientMap:gradMap});
-const E_T = { black:toonM(0x2a2b33), red:toonM(0xe53935), grey:toonM(0x9a9ca6), steel:toonM(0xd5d9e2), iron:toonM(0x454852), brass:toonM(0xf2b82e), coal:toonM(0x15151a),
+const E_T = { black:toonM(0x2a2b33), red:toonM(0xe53935), grey:toonM(0x9a9ca6), steel:toonM(0xd5d9e2), iron:toonM(0x454852), brass:toonM(0xf2b82e), copper:toonM(0xe0773a), coal:toonM(0x15151a),
   glass:new THREE.MeshBasicMaterial({color:C(0x1c2a3a)}), kanaGlass:new THREE.MeshBasicMaterial({color:C(0x271444)}), lamp:M.lamp,
   pupil:new THREE.MeshBasicMaterial({color:C(0x111218), depthWrite:false}),
   shine:new THREE.MeshBasicMaterial({color:C(0xffffff), depthWrite:false}),
   ol:new THREE.MeshBasicMaterial({color:C(0x10131a), side:THREE.BackSide}) };
-const E_R = { black:pbr(0x1d1e24,0.5,0.35), red:paint(0xd62f2c), grey:pbr(0x8a8c95,0.55,0.3), steel:pbr(0xd4d8e0,0.30,0.68), iron:pbr(0x484b54,0.46,0.55), brass:pbr(0xe2a52c,0.28,0.85), coal:pbr(0x0c0c0f,0.95,0),
+const E_R = { black:pbr(0x1d1e24,0.5,0.35), red:paint(0xd62f2c), grey:pbr(0x8a8c95,0.55,0.3), steel:pbr(0xd4d8e0,0.30,0.68), iron:pbr(0x484b54,0.46,0.55), brass:pbr(0xe2a52c,0.28,0.85), copper:pbr(0xc0663a,0.3,0.85), coal:pbr(0x0c0c0f,0.95,0),
   glass:pbr(0x0b1219,0.06,0.85,{envMapIntensity:0.9}), kanaGlass:pbr(0x21103c,0.08,0.75,{envMapIntensity:0.9}), lamp:E_T.lamp, pupil:E_T.pupil, shine:E_T.shine, ol:E_T.ol };
 let E = gfx==='toon' ? E_T : E_R;
 function applyTone(){   // filmic tone mapping in the realistic style; shared materials must be recompiled when it changes
