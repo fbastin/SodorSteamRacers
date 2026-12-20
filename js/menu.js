@@ -188,11 +188,11 @@ $('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTr
 try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
-addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; if(e.target!==$('musicBtn')) initAudio(); navReset(); });
+addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; padInUse=false; if(e.target!==$('musicBtn')) initAudio(); navReset(); });
 addEventListener('keydown',e=>{
   const tag=e.target&&e.target.tagName, arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
   if(tag==='INPUT'&&e.target.type!=='range'){ if(e.code==='Enter') e.target.blur(); return; }
-  initAudio(); touchMode=false;
+  initAudio(); touchMode=false; padInUse=false;
   if(e.code==='KeyM'&&!e.repeat){ toggleMusic(); return; }
   if(openOverlay()){   // a page over the menu: the arrows go from line to line, Enter presses, Escape closes
     if(arrow){ e.preventDefault(); navMove(...arrow); }
@@ -218,7 +218,12 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
 if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='race'&&!paused) setPaused(true); });
-addEventListener('gamepadconnected',()=>{ touchMode=false; if(state==='race') toast('🎮 Controller connected',1.5); });
+addEventListener('gamepadconnected',()=>{ touchMode=false; if(state==='race'){ if(paused) $('pWhy').textContent='🎮 Controller connected'; else toast('🎮 Controller connected',1.5); } });
+addEventListener('gamepaddisconnected',()=>{   // the controller in use gone during a race (flat battery, cable out): pause until it is back or the keyboard takes over
+  padPrev=[];
+  if(state==='race'){ if(padInUse) setPaused(true,'🎮 Controller disconnected'); if(!paused) toast('🎮 Controller disconnected',2); }
+  padInUse=false;
+});
 document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();

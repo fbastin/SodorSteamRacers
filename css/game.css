@@ -96,6 +96,7 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #fps{position:fixed;right:14px;top:232px;z-index:20;padding:3px 7px;border-radius:7px;background:rgba(0,0,30,.55);color:#fff;font:bold 12px/1.2 ui-monospace,Menlo,Consolas,monospace;pointer-events:none}
 @media (max-width:760px){ #fps{right:10px;top:166px} }
 #pause{background:rgba(10,20,60,.62)}
+#pWhy{font-size:18px;font-weight:bold;color:#ffd53d} #pWhy:empty{display:none}   /* why the race paused by itself (the controller gone) */
 #howto{justify-content:flex-start;padding:8px 0 16px}
 #howto table{font-size:15px} #howto td{padding:3px 10px} #howto td:first-child{white-space:nowrap;font-weight:bold} #howto .tri{font-size:.8em;margin-right:2px}
 #speed{right:20px;bottom:36px;font-size:34px} #speed small{font-size:15px;font-weight:normal}

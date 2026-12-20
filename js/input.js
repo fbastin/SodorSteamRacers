@@ -3,7 +3,7 @@
 /* ---------- input: keyboard, controller and touch ---------- */
 const input = {steer:0, gas:0, brake:0, drift:false, look:false};
 const touch = {left:false, right:false, drift:false, brake:false};
-let touchMode = false, padPrev = [];
+let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
 const OVERLAYS = ['hof','opts','howto','gallery'];
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
@@ -32,7 +32,7 @@ function pollPad(){   // controller buttons that act once per press (menus, item
   const ax=gp.axes[0]||0, ay=gp.axes[1]||0, pax=padPrev.ax||0, pay=padPrev.ay||0;
   const left=ed(14)||(ax<-0.6&&pax>=-0.6), right=ed(15)||(ax>0.6&&pax<=0.6), up=ed(12)||(ay<-0.6&&pay>=-0.6), down=ed(13)||(ay>0.6&&pay<=0.6);
   const arrows=()=>{ if(left) navMove(-1,0); if(right) navMove(1,0); if(up) navMove(0,-1); if(down) navMove(0,1); };
-  if(b.some(Boolean)){ touchMode=false; initAudio(); }
+  if(b.some(Boolean)){ touchMode=false; padInUse=true; initAudio(); }
   if(openOverlay()){ arrows(); if(ed(0)) navEnter(); else if(ed(1)||ed(9)) closeOverlay(); }   // A presses what the cursor is on, B or Start close the page
   else if(state==='menu'){
     arrows();
@@ -156,10 +156,10 @@ function navShow(scroll){   // the ring on the element the cursor is on (on the 
   el.classList.add('cur'); if(scroll&&el.scrollIntoView) el.scrollIntoView({block:'nearest'});
 }
 function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
-function setPaused(v){
+function setPaused(v,why){   // why: a line under PAUSED when the game pauses by itself
   if(v&&(state!=='race'||$('results').style.display==='flex'||(player&&player.finished))) return;
   paused=!!v; $('pause').style.display=paused?'flex':'none';
-  if(paused){ $('pNote').textContent = champ() ? 'Quitting keeps your '+(mode==='cup'?'cup':'season')+' saved at the start of this race.' : ''; syncClouds(); }
+  if(paused){ $('pWhy').textContent = why||''; $('pNote').textContent = champ() ? 'Quitting keeps your '+(mode==='cup'?'cup':'season')+' saved at the start of this race.' : ''; syncClouds(); }
   syncMusicGain(); engineSoundUpdate(); navShow(false);
 }
 

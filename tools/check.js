@@ -2,7 +2,8 @@
 // With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
 // Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
 // Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
-// automatic quality, opens the menus in a window the size of a phone held sideways and plays every whistle.
+// automatic quality, opens the menus in a window the size of a phone held sideways, checks that a race pauses when
+// the controller in use disconnects and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
@@ -220,6 +221,21 @@ const CHECKS = [
     delete navigator.getGamepads; mode = mode0; toMenu();
     return { ok: !missed.length, info: missed.length ? 'out of reach: ' + missed.join(', ') :
       'the arrows and Enter reach the buttons below the modes, the options, the Hall of Fame, the difficulty and the pause buttons; A and B open and close a page' };
+  }],
+
+  ['A race pauses when the controller in use disconnects', () => {
+    const pad = { connected: true, index: 0, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    const plug = on => Object.defineProperty(navigator, 'getGamepads', { value: () => on ? [pad] : [], configurable: true });
+    const unplug = () => { plug(false); const e = new Event('gamepaddisconnected'); e.gamepad = pad; dispatchEvent(e); };
+    const press = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };
+    const mode0 = mode; mode = 'single'; launchRace();
+    plug(true); press(0); unplug(); const inUse = paused, why = $('pWhy').textContent;   // A to go: the controller is in use
+    setPaused(false); plug(true); press(0);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowUp' }));   // then the keyboard takes over
+    unplug(); const idle = paused; setPaused(true); const byHand = $('pWhy').textContent;
+    delete navigator.getGamepads; mode = mode0; toMenu();
+    return { ok: inUse && why.includes('Controller disconnected') && !idle && !byHand,
+      info: `${inUse ? 'paused' : 'NOT PAUSED'} ${why ? 'with "' + why + '"' : 'WITHOUT A WORD'} when the controller in use disconnects, ${idle ? 'PAUSED' : 'not paused'} once the keyboard has taken over${byHand ? ', and the message STAYS on a pause by hand' : ''}` };
   }],
 
   ['Every whistle sounds', async () => {
