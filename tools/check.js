@@ -46,8 +46,11 @@ const CHECKS = [
   ['A full race finishes', () => {
     mode = 'single'; selChar = 0; selTrack = 3; launchRace(); player.ai = true;
     for (let n = 0; karts.some(k => !k.finished) && n < 30 * 400; n++) update(1 / 30);
-    const left = karts.filter(k => !k.finished).map(k => k.c.name);
-    return { ok: !left.length, info: left.length ? 'not finished: ' + left.join(', ') : `${TRACKS[3].name}: ` + finishOrder.map(k => k.c.name).join(', ') };
+    for (let n = 0; finishDelay > 0 && n < 30 * 5; n++) update(1 / 30);   // the results come 3 s after the player's finish
+    const left = karts.filter(k => !k.finished).map(k => k.c.name), res = $('results'); res.scrollTop = 0;
+    const shown = res.style.display === 'flex', fits = res.scrollHeight <= res.clientHeight && res.firstElementChild.getBoundingClientRect().top >= 0;
+    return { ok: !left.length && shown && fits, info: (left.length ? 'not finished: ' + left.join(', ') : `${TRACKS[3].name}: ` + finishOrder.map(k => k.c.name).join(', ')) +
+      (!shown ? ' · no results' : fits ? ' · the results fit a phone held sideways' : ' · the results do not fit a phone held sideways') };
   }],
 
   ['Season and cup saves are kept and continue', () => {
@@ -171,12 +174,19 @@ const CHECKS = [
     selChar = 1; const engRows = down('#chars .card', () => selChar);
     mode = 'single'; setStep('track'); selTrack = 1; const trkRows = down('#tracks .trk', () => selTrack);
     mode = mode0; toMenu();
+    const cut = [], over = (id, fit) => {   // a page over the menu: never cut off at the top, out of reach; the options also fit
+      const el = $(id); el.scrollTop = 0; const top = el.getBoundingClientRect().top;
+      if ([...el.children].some(c => c.getBoundingClientRect().top < top - 0.5)) cut.push(id);
+      if (fit && el.scrollHeight > el.clientHeight) scrolls.push(id); el.style.display = 'none';
+    };
+    $('opts').style.display = 'flex'; over('opts', true); $('howto').style.display = 'flex'; over('howto'); showHof(1, 'races'); over('hof');
     showGallery();
     const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/png')).length;
-    $('gallery').style.display = 'none';
+    over('gallery');
     const opts = ['gfx', 'qual', 'fxo', 'autoq', 'fpsc'].map(id => document.querySelectorAll('#' + id + ' .trk').length);
-    return { ok: cards === CHARS.length && !scrolls.length && engRows && trkRows && imgs === CHARS.length && opts.every(n => n >= 2),
-      info: `${cards} engine cards, ${scrolls.length ? 'scrolling on a phone held sideways: ' + scrolls.join(', ') : 'every screen fits a phone held sideways'}, ` +
+    return { ok: cards === CHARS.length && !scrolls.length && !cut.length && engRows && trkRows && imgs === CHARS.length && opts.every(n => n >= 2),
+      info: `${cards} engine cards, ${scrolls.length ? 'scrolling on a phone held sideways: ' + scrolls.join(', ') : 'every screen and the options fit a phone held sideways'}, ` +
+        (cut.length ? 'top cut off: ' + cut.join(', ') + ', ' : '') +
         `up and down ${engRows && trkRows ? 'go row by row' : 'miss the row below on the ' + (engRows ? 'track' : 'engine') + ' screen'}, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
   }],
 
