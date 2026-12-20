@@ -1,5 +1,5 @@
 /* Sodor Steam Racers · page layout: menus, race display, touch controls */
-html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff;user-select:none;line-height:1.15}   /* a set line height: the browser's own ("normal") follows the font, a fifth taller in Firefox with some */
 canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;pointer-events:none;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);font-weight:bold}
 #pos{left:24px;bottom:16px;font-size:84px;line-height:1;color:#ffd53d}
@@ -211,6 +211,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   /* the pages over the menu and the race: smaller titles and tighter rows, the options in two columns */
   #hof h1,#opts h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
   #hof>button,#opts>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}
+  #resTitle{margin:4px 0 0} #results button{margin:4px 8px 6px}   /* room for a season's two tables */
   #hof h2,#opts h2,#results h2{font-size:12px;min-height:0;margin:3px 14px}
   #optList{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:16px}
   .opt{justify-content:flex-start;gap:6px;margin:2px 0} .opt>span{min-width:80px;width:auto;text-align:right;font-size:12.5px} .opt .row{gap:5px} .opt .trk{padding:4px 8px;font-size:12.5px}
@@ -218,16 +219,22 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #hof .row{margin:4px 12px} #hofKinds .trk{padding:4px 12px;font-size:13px} #hofTracks .trk{padding:4px 8px;font-size:12px}
   #hof table,#results table{font-size:13.5px;margin:2px 6px} #hof td,#results td{padding:1px 8px} #hof h3,#results h3{font-size:14.5px;margin:2px 0 0} #hof .tables,#results .tables{gap:16px}
 }
+@media (min-width:761px) and (max-height:420px){ #fps{right:196px;top:66px} }   /* the frame counter below the pause button: lower down, it covered ITEM */
 @media (max-height:380px){   /* a phone held sideways, under the browser's bars: the right column fits above the touch buttons */
+  .touch #pos{font-size:58px} .touch #pos small{font-size:24px} .touch #lap{font-size:20px;top:10px;left:14px} .touch #time{top:38px;left:14px;font-size:16px} .touch #info{top:62px;left:14px;font-size:11px}   /* a narrow screen's smaller text: the place clear of four lines of information */
+  #lights{gap:8px;padding:7px 10px} #lights i{width:20px;height:20px}   /* smaller start lights, clear of the speed */
   .touch #map{width:110px;height:110px;top:10px;right:10px} .touch #tPause{right:128px;top:10px} #fps{right:188px;top:62px}
   .touch #musicBtn{right:188px;top:10px;padding:9px 11px;font-size:17px} .touch #musicBtn .mlabel{display:none}   /* only its note, in the top row beside the pause button */
 }
 @media (max-width:520px){   /* a phone held upright: the Hall of Fame's tables fit without their dates */
   #tPause{right:10px;top:166px} #fps{top:226px}   /* the pause button below the music button: between the map and the item box it covered the item */
+  #lights{top:calc(30% + 76px)}   /* the start lights below GO!, mid-screen: at the top they covered the map and the information */
+  #info{top:90px}   /* the information below the item box: after a lap, its second line ran under the box */
   #soundHint{top:5px;padding:4px 10px;font-size:13px} #mHome:has(#soundHint:not([hidden])) h1{margin-top:38px}   /* the title below the note */
   #hof table{font-size:14px;margin:6px 0} #hof td{padding:3px 6px} #hof td.dim{font-size:12px} #hof td.dim:last-child{display:none}
 }
 @media (max-width:520px) and (max-height:380px){   /* narrow and low, as in a phone's split screen: the pause and music buttons in a row below the map */
-  .touch #tPause{right:65px;top:124px} .touch #musicBtn{right:10px;top:128px} #fps{right:122px;top:128px}
+  .touch #tPause{right:65px;top:124px} .touch #musicBtn{right:10px;top:128px} #fps{right:122px;top:128px} .touch #info{top:90px}
+  #lights{top:86px;left:max(50%,228px);gap:6px;padding:5px 8px} #lights i{width:16px;height:16px}   /* small start lights at the top, between the information and the map */
 }
 @media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */

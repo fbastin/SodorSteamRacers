@@ -7,9 +7,9 @@
 // pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
-// upright or sideways, the race buttons, the map and the item box do not overlap, that a thumb slides from one
-// touch button to the other of its pair, that a paused race is drawn only a few times a second, that the full screen
-// button goes in and out of full screen, and plays every whistle.
+// upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
+// other of its pair, that a paused race is drawn only a few times a second, that the full screen button goes in
+// and out of full screen, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
@@ -84,6 +84,7 @@ const CHECKS = [
     clearSeason('season'); clearSeason('cup');
     mode = 'season'; selChar = CHARS.length - 1; diff = 1; newSeason();
     if (!race()) fails.push('the season race did not end');
+    else { const r = $('results'); r.scrollTop = 0; if (r.scrollHeight > r.clientHeight) fails.push(`its results scroll ${r.scrollHeight - r.clientHeight} px on a phone held sideways`); }   // two tables: the race and the standings
     const s = loadSeason('season');
     if (!s || s.round !== 1 || s.selChar !== selChar) fails.push('season save: ' + JSON.stringify(s && { round: s.round, selChar: s.selChar }));
     else if (sum(s.pts) !== sum(POINTS)) fails.push(`season points add up to ${sum(s.pts)}, not ${sum(POINTS)}`);
@@ -102,7 +103,7 @@ const CHECKS = [
     if (loadSeason('cup')) fails.push('the cup save was not cleared after its last race');
     if (cupBest(0, diff) !== 1) fails.push(`trophy: best place ${cupBest(0, diff)} instead of 1`);
     clearSeason('season'); localStorage.removeItem(TROPHY_KEY);
-    return { ok: !fails.length, info: fails.length ? fails.join('; ') : 'a season race saved and continued, a cup saved apart, the last cup race gives a gold trophy' };
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : 'a season race saved and continued (its results fit a phone held sideways), a cup saved apart, the last cup race gives a gold trophy' };
   }],
 
   ['Hall of Fame times and ghosts are kept', () => {
@@ -369,29 +370,43 @@ const CHECKS = [
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'M, P, R, H and C go by the letter typed (French, Dvorak, Cyrillic keyboards), and the help writes ZQSD for a French keyboard' };
   }],
 
-  ['On a phone, upright or sideways, the race buttons, the map and the item box do not overlap', inNode(async page => {
+  ['On a phone, upright or sideways, nothing on the race display overlaps', inNode(async page => {
     const size = page.viewportSize(), bad = [];
+    const SIZES = [[320, 568], [360, 780], [375, 667], [390, 844], [430, 932],   // upright
+      [568, 290], [640, 304], [780, 340], [800, 304], [844, 350], [915, 380],   // sideways, under the browser's bars
+      [568, 320], [844, 390], [400, 340], [450, 360]];   // sideways, and a split screen
     try {
-      for (const [w, h] of [[320, 568], [360, 780], [390, 844], [430, 932], [568, 290], [640, 304], [780, 340], [800, 304], [844, 350], [915, 380], [400, 340], [450, 360]]) {   // upright, sideways under the browser's bars, a split screen
-        await page.setViewportSize({ width: w, height: h });
-        const over = await page.evaluate(() => {   // a race on a touch screen, with the frame counter on
+      for (const m of ['single', 'trial']) for (const when of ['countdown', 'race']) {
+        await page.evaluate(([m, when]) => {   // on a touch screen, with the frame counter on, as after a lap: the race with two lines of information, the time trial (no place) with four
           touchMode = true; $('fps').hidden = false; $('fps').textContent = '60 fps';
-          if (state !== 'race') { toMenu(); mode = 'single'; launchRace(); for (let i = 0; i < 60 * 5; i++) update(1 / 60); }
-          dispatchEvent(new Event('resize'));
-          const rs = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'speed', 'tWhistle', 'tItem', 'tDrift', 'tBrake'].map(id => [id, $(id).getBoundingClientRect()]), out = [];
-          for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
-            const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-            if (dx > 0 && dy > 0) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
+          if (when === 'countdown') {
+            toMenu(); mode = m; selChar = 0; selTrack = 0; launchRace(); lastLap = bestLap = 39.61;
+            if (m === 'trial') { window.__rec = getRecCached; getRecCached = () => ({ total: 118.42, lap: 38.95 }); ghost = { t: 118.42, ci: 1, d: [0, 0, 0, 0, 0, 0], laps: [] }; }
           }
-          return out;
-        });
-        if (over.length) bad.push(`${w}x${h}: ${over.join(', ')}`);
+          for (let i = 0; i < 60 * (when === 'countdown' ? 2.2 : 4); i++) update(1 / 60);
+        }, [m, when]);
+        for (const [w, h] of SIZES) {
+          await page.setViewportSize({ width: w, height: h });
+          const over = await page.evaluate(() => {
+            dispatchEvent(new Event('resize'));
+            posPopT = 0; $('pos').style.transform = '';   // the place as it stands, not in the short pop that shows it changed
+            const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight'];
+            const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length).map(([id, el]) => [id, el.getBoundingClientRect()]), out = [];
+            for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+              const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+              if (dx > 0.5 && dy > 0.5) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
+            }
+            return out;
+          });
+          if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'countdown' ? 'countdown, ' : ''}${w}x${h}: ${over.join(', ')}`);
+        }
+        await page.setViewportSize(size);
       }
     } finally {
       await page.setViewportSize(size);
-      await page.evaluate(() => { touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
+      await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) and in a split screen (400x340, 450x360), the touch buttons, the pause and music buttons, the map, the item box, the speed and the frame counter do not overlap' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, and in a split screen, during the countdown and the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the information, the place, the speed and the frame counter do not overlap' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
