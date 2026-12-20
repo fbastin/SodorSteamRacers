@@ -110,6 +110,7 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #touch{display:none}
 .touch #touch{display:block}
 .touch #help{display:none}
+.touch #musicBtn .key{display:none}   /* the M key means nothing on a touch screen */
 .touch #pos{bottom:98px}
 .touch #speed{bottom:162px;right:164px}
 .touch #drift{bottom:98px}

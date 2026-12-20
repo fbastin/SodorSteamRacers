@@ -37,7 +37,7 @@ function syncMusicGain(){
     musicGain.gain.setTargetAtTime(active ? settings.musicVol : 0, t, 0.015); BUS.recVol.gain.setTargetAtTime(active ? settings.musicVol : 0, t, 0.015);
     BUS.amb.gain.setTargetAtTime(paused ? 0 : (state==='menu' ? 0.6 : 0.85), t, 0.25);
   }
-  if($('musicBtn')) $('musicBtn').textContent = musicOn ? '🎵 Music: On (M)' : '🔇 Music: Off (M)';
+  if($('musicBtn')) $('musicBtn').innerHTML = (musicOn ? '🎵 Music: On' : '🔇 Music: Off') + '<span class="key"> (M)</span>';
 }
 function setMusic(v){
   musicOn = v==='on' || v===true;
