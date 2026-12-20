@@ -217,7 +217,14 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
 addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
-if(document.addEventListener) document.addEventListener('visibilitychange',()=>{ if(document.hidden&&state==='race'&&!paused) setPaused(true); });
+let hiddenSuspend=false;   // the sound was stopped because the page was hidden, so it comes back with the page
+if(document.addEventListener) document.addEventListener('visibilitychange',()=>{   // a hidden page pauses the race and makes no sound (the menu's music, the results)
+  if(document.hidden&&state==='race'&&!paused) setPaused(true);
+  if(!AC||audioClock!==null) return;
+  const quiet=p=>{ if(p&&p.catch) p.catch(()=>{}); };
+  if(document.hidden&&AC.state==='running'){ hiddenSuspend=true; quiet(AC.suspend()); }
+  else if(!document.hidden&&hiddenSuspend){ hiddenSuspend=false; quiet(AC.resume()); }
+});
 addEventListener('gamepadconnected',()=>{ touchMode=false; if(state==='race'){ if(paused) $('pWhy').textContent='🎮 Controller connected'; else toast('🎮 Controller connected',1.5); } });
 addEventListener('gamepaddisconnected',()=>{   // the controller in use gone during a race (flat battery, cable out): pause until it is back or the keyboard takes over
   padPrev=[];

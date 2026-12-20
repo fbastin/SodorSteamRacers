@@ -3,7 +3,7 @@
 // Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
 // Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
 // automatic quality, opens the menus in a window the size of a phone held sideways, checks that a race pauses when
-// the controller in use disconnects and plays every whistle.
+// the controller in use disconnects or the page is hidden (which also stops the sound) and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
@@ -236,6 +236,19 @@ const CHECKS = [
     delete navigator.getGamepads; mode = mode0; toMenu();
     return { ok: inUse && why.includes('Controller disconnected') && !idle && !byHand,
       info: `${inUse ? 'paused' : 'NOT PAUSED'} ${why ? 'with "' + why + '"' : 'WITHOUT A WORD'} when the controller in use disconnects, ${idle ? 'PAUSED' : 'not paused'} once the keyboard has taken over${byHand ? ', and the message STAYS on a pause by hand' : ''}` };
+  }],
+
+  ['A hidden page pauses the race and makes no sound', async () => {
+    initAudio(); toMenu();
+    const hide = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+    const sound = async want => { for (let i = 0; i < 40 && AC.state !== want; i++) await new Promise(r => setTimeout(r, 50)); return AC.state; };
+    const menu = [await sound('running')]; hide(true); menu.push(await sound('suspended')); hide(false); menu.push(await sound('running'));
+    const mode0 = mode; mode = 'single'; launchRace(); hide(true); const racePaused = paused;
+    const race = [await sound('suspended')]; hide(false); race.push(await sound('running'));
+    delete document.hidden; mode = mode0; toMenu();
+    const ok = menu.join() === 'running,suspended,running' && racePaused && race.join() === 'suspended,running';
+    return { ok, info: ok ? 'the sound stops while the page is hidden and comes back with it, on the menu and in a race, which pauses' :
+      `the sound on the menu ${menu.join(' > ')}; a race ${racePaused ? 'paused' : 'NOT PAUSED'}, its sound ${race.join(' > ')}` };
   }],
 
   ['Every whistle sounds', async () => {
