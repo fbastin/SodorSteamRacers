@@ -8,7 +8,8 @@
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
 // upright or sideways, the race buttons, the map and the item box do not overlap, that a thumb slides from one
-// touch button to the other of its pair, and plays every whistle.
+// touch button to the other of its pair, that a paused race is drawn only a few times a second, and plays every
+// whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
@@ -427,6 +428,21 @@ const CHECKS = [
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb slides from ◀ to ▶ and back, and from DRIFT to BRAKE, with two thumbs at once; off the buttons it keeps its own, over ITEM and WHISTLE it uses neither, and lifted it lets go' };
   })],
+
+  ['A paused race is drawn only a few times a second', () => {
+    const real = renderView; let n = 0; renderView = () => { n++; };   // counted, not drawn
+    const t0 = performance.now(); let f = 0;
+    const frames = k => { n = 0; for (let i = 0; i < k; i++) frame(t0 + 1000 / 60 * ++f); return n; };   // the game's own loop, 60 frames a second
+    try {
+      mode = 'single'; selChar = 0; selTrack = 0; launchRace(); while (countdown > 0) update(1 / 30);
+      const racing = frames(60); setPaused(true);
+      const paused = frames(120); dispatchEvent(new Event('resize'));
+      const resized = frames(1); setPaused(false);
+      const resumed = frames(60);
+      const ok = racing === 60 && paused >= 8 && paused <= 12 && resized === 1 && resumed === 60;
+      return { ok, info: `racing: drawn ${racing} times in 60 frames · paused: ${paused} times in 2 s · after a resize: ${resized ? 'at once' : 'not at once'} · resumed: ${resumed} times in 60 frames` };
+    } finally { renderView = real; toMenu(); }
+  }],
 
   ['Every whistle sounds', async () => {
     const quiet = [];
