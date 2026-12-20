@@ -2,7 +2,7 @@
 'use strict';
 /* ---------- input: keyboard, controller and touch ---------- */
 const input = {steer:0, gas:0, brake:0, drift:false, look:false};
-const touch = {left:false, right:false, drift:false, brake:false};
+const touch = {left:false, right:false, drift:false, brake:false}, touchHeld = new Map();   // touchHeld: the button each finger holds
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
 const OVERLAYS = ['ask','hof','opts','howto','gallery'];   // a question first: it can be asked over another page
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');

@@ -226,7 +226,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; if(keys.look===e.code) keys.look=false; });
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; touchHeld.clear(); for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
 let hiddenSuspend=false;   // the sound was stopped because the page was hidden, so it comes back with the page
 if(document.addEventListener) document.addEventListener('visibilitychange',()=>{   // a hidden page pauses the race and makes no sound (the menu's music, the results)
   if(document.hidden&&state==='race'&&!paused) setPaused(true);
@@ -246,12 +246,17 @@ function syncSoundHint(){   // browsers start the sound after a key, a click or 
   const blocked=padInUse&&!!AC&&AC.state!=='running'&&audioClock===null&&!hiddenSuspend&&!(ua&&ua.hasBeenActive);
   if(h&&h.hidden===blocked) h.hidden=!blocked;
 }
+const PAIR={left:'right', right:'left', drift:'brake', brake:'drift'};   // a finger slides from one button of a pair to the other
+function syncTouch(){ for(const k in touch) touch[k]=false; for(const k of touchHeld.values()) touch[k]=true; }
 document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();
-    if(k==='item') playerItem(); else if(k==='whistle') playerWhistle(); else if(k==='pause') setPaused(!paused); else touch[k]=true;
+    if(k==='item') playerItem(); else if(k==='whistle') playerWhistle(); else if(k==='pause') setPaused(!paused); else { touchHeld.set(e.pointerId,k); syncTouch(); }
     try{ el.setPointerCapture(e.pointerId); }catch(_){} };
-  el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{ if(k in touch) touch[k]=false; };
+  el.onpointermove=e=>{ const held=touchHeld.get(e.pointerId); if(!held) return;   // on the other button of its pair, the finger holds that one; off both, it keeps its own
+    const over=document.elementFromPoint(e.clientX,e.clientY), to=over&&over.closest('#touch .tb');
+    if(to&&to.dataset.k===PAIR[held]){ touchHeld.set(e.pointerId,PAIR[held]); syncTouch(); } };
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{ if(touchHeld.delete(e.pointerId)) syncTouch(); };
 });
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
 $('howBtn').onclick=()=>{ showKeyLetters(); $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };

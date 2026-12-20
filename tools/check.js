@@ -7,7 +7,8 @@
 // pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
-// upright or sideways, the race buttons, the map and the item box do not overlap, and plays every whistle.
+// upright or sideways, the race buttons, the map and the item box do not overlap, that a thumb slides from one
+// touch button to the other of its pair, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
@@ -390,6 +391,41 @@ const CHECKS = [
       await page.evaluate(() => { touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) and in a split screen (400x340, 450x360), the touch buttons, the pause and music buttons, the map, the item box, the speed and the frame counter do not overlap' };
+  })],
+
+  ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
+    const cdp = await page.context().newCDPSession(page), bad = [];
+    const fingers = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y: p.y })) });
+    const settle = () => page.evaluate(() => new Promise(r => setTimeout(r, 60)));   // the browser hands moves over with its next frame
+    const down = async (id, p) => { fingers[id] = p; await send('touchStart'); await settle(); }, move = (id, p) => { fingers[id] = p; return send('touchMove'); };
+    const up = async id => { const p = fingers[id]; delete fingers[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id: +id, x: p.x, y: p.y }] }); await settle(); };   // lifts the finger it names
+    const slide = async (id, to) => { const from = fingers[id]; for (let i = 1; i <= 6; i++) await move(id, { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }); await settle(); };
+    const held = () => page.evaluate(() => Object.keys(touch).filter(k => touch[k]).join('+') || 'nothing');
+    const expect = async (when, want) => { const got = await held(); if (got !== want) bad.push(`${when}: ${got} held, not ${want}`); };
+    try {
+      const at = await page.evaluate(() => {   // a race on a touch screen; the item and the whistle only count their presses
+        toMenu(); touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 30; i++) update(1 / 30);
+        window.__real = { playerItem, playerWhistle }; window.__used = []; playerItem = () => __used.push('item'); playerWhistle = () => __used.push('whistle');
+        const c = id => { const r = $(id).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        return { L: c('tLeft'), R: c('tRight'), D: c('tDrift'), B: c('tBrake'), I: c('tItem'), W: c('tWhistle'), mid: { x: innerWidth / 2, y: innerHeight / 2 } };
+      });
+      await down(1, at.L); await expect('a thumb on ◀', 'left');
+      await slide(1, at.R); await expect('slid onto ▶', 'right');
+      await slide(1, at.mid); await expect('slid off both', 'right');
+      await slide(1, at.L); await expect('back onto ◀', 'left');
+      await down(2, at.D); await expect('a second thumb on DRIFT', 'left+drift');
+      await slide(2, at.B); await expect('the second slid onto BRAKE', 'left+brake');
+      await slide(1, at.R); await expect('the first slid onto ▶', 'right+brake');
+      await slide(2, at.I); await slide(2, at.W); await expect('the second slid over ITEM and WHISTLE', 'right+brake');
+      await up(2); await expect('the second lifted', 'right');
+      await up(1); await expect('both lifted', 'nothing');
+      const used = await page.evaluate(() => __used.join(', ')); if (used) bad.push(`sliding over them used: ${used}`);
+    } finally {
+      for (const id of Object.keys(fingers)) await up(id);
+      await page.evaluate(() => { if (window.__real) ({ playerItem, playerWhistle } = __real); touchMode = false; toMenu(); });
+      await cdp.detach();
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb slides from ◀ to ▶ and back, and from DRIFT to BRAKE, with two thumbs at once; off the buttons it keeps its own, over ITEM and WHISTLE it uses neither, and lifted it lets go' };
   })],
 
   ['Every whistle sounds', async () => {
