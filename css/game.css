@@ -218,6 +218,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #hof table,#results table{font-size:13.5px;margin:2px 6px} #hof td,#results td{padding:1px 8px} #hof h3,#results h3{font-size:14.5px;margin:2px 0 0} #hof .tables,#results .tables{gap:16px}
 }
 @media (max-width:520px){   /* a phone held upright: the Hall of Fame's tables fit without their dates */
+  #tPause{right:10px;top:166px} #fps{top:226px}   /* the pause button below the music button: between the map and the item box it covered the item */
   #soundHint{top:5px;padding:4px 10px;font-size:13px} #mHome:has(#soundHint:not([hidden])) h1{margin-top:38px}   /* the title below the note */
   #hof table{font-size:14px;margin:6px 0} #hof td{padding:3px 6px} #hof td.dim{font-size:12px} #hof td.dim:last-child{display:none}
 }

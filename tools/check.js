@@ -6,11 +6,11 @@
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that a race
 // pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
-// its questions in a page of its own, that the letter keys follow the keyboard (a French one too), and plays every
-// whistle.
+// its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone
+// held upright the race buttons leave the item box clear, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run, GAME } = require('./lib');
-const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here, with a browser of its own, rather than in the game's page
+const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
 
 const CHECKS = [
   ['The game loads', () => ({ ok: CHARS.length > 0 && TRACKS.length > 0, info: `${CHARS.length} engines, ${TRACKS.length} tracks` })],
@@ -367,6 +367,31 @@ const CHECKS = [
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'M, P, R, H and C go by the letter typed (French, Dvorak, Cyrillic keyboards), and the help writes ZQSD for a French keyboard' };
   }],
 
+  ['On a phone held upright the race buttons leave the item box clear', inNode(async page => {
+    const size = page.viewportSize(), bad = [];
+    try {
+      for (const [w, h] of [[320, 568], [360, 780], [390, 844], [430, 932]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const over = await page.evaluate(() => {   // a race on a touch screen, with the frame counter on
+          touchMode = true; $('fps').hidden = false; $('fps').textContent = '60 fps';
+          if (state !== 'race') { toMenu(); mode = 'single'; launchRace(); for (let i = 0; i < 60 * 5; i++) update(1 / 60); }
+          dispatchEvent(new Event('resize'));
+          const rs = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time'].map(id => [id, $(id).getBoundingClientRect()]), out = [];
+          for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+            const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (dx > 0 && dy > 0) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
+          }
+          return out;
+        });
+        if (over.length) bad.push(`${w}x${h}: ${over.join(', ')}`);
+      }
+    } finally {
+      await page.setViewportSize(size);
+      await page.evaluate(() => { touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'from 320 to 430 px wide the item box, the pause button, the map, the music button and the frame counter do not overlap' };
+  })],
+
   ['Every whistle sounds', async () => {
     const quiet = [];
     for (const c of CHARS) {
@@ -394,7 +419,7 @@ run(async () => {
   let failed = 0;
   for (const [name, fn] of chosen) {
     const t = Date.now(); let ok = false, info = '';
-    try { ({ ok, info } = fn.inNode ? await fn() : await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
+    try { ({ ok, info } = fn.inNode ? await fn(page) : await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
     const errs = errors.splice(0);
     if (errs.length) { ok = false; info += (info ? ' · ' : '') + 'page errors: ' + errs.slice(0, 3).join(' / '); }
     if (!ok) failed++;
