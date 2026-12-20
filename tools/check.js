@@ -4,8 +4,8 @@
 // Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
 // automatic quality, opens the menus in a window the size of a phone held sideways, goes through them with the
 // keyboard and a controller, checks that a race pauses when the controller in use disconnects or the page is
-// hidden (which also stops the sound), that a controller player is told how to turn the sound on, and plays
-// every whistle.
+// hidden (which also stops the sound), that a controller player is told how to turn the sound on, that the
+// track screen answers at once, and plays every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
@@ -272,6 +272,21 @@ const CHECKS = [
     delete navigator.getGamepads;
     return { ok: !whilePlaying && held && !afterKey && back === 'running',
       info: `the note ${held ? 'shows' : 'does NOT show'} while the browser holds the sound back from a controller${whilePlaying ? ', and SHOWS while the sound plays' : ''}, ${afterKey ? 'STAYS' : 'goes'} after a key press, and the sound is then ${back}` };
+  }],
+
+  ['The track screen answers at once and builds its scenery once the choice rests', async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
+    toMenu(); mode = 'single'; setStep('track'); await wait(400);
+    const t0 = selTrack, before = T.def, build0 = buildWorld; let builds = 0;
+    buildWorld = function () { builds++; return build0.apply(this, arguments); };
+    key('ArrowRight'); key('ArrowRight'); key('ArrowRight');
+    const moved = selTrack !== t0, atOnce = builds, sameScenery = T.def === before;
+    await wait(500);
+    const later = builds - atOnce, follows = T.def === TRACKS[selTrack];
+    buildWorld = build0; selTrack = t0; toMenu();
+    return { ok: moved && atOnce === 0 && sameScenery && later === 1 && follows,
+      info: `three quick presses ${moved ? 'move the choice' : 'do NOT move the choice'} and build the scenery ${atOnce} time(s) at once; a moment later it is built ${later} time(s), ${follows ? 'for the chosen track' : 'for ANOTHER track'}` };
   }],
 
   ['Every whistle sounds', async () => {

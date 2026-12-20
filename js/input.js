@@ -46,7 +46,12 @@ function pollPad(){   // controller buttons that act once per press (menus, item
 }
 function playerItem(){ if(state==='race'&&countdown<=0&&!paused&&player&&!player.finished&&player.spin<=0) useItem(player); }
 function playerReset(){ if(state==='race'&&countdown<=0&&!paused&&player&&!player.finished&&player.spin<=0){ resetKart(player); sfx.reset(); } }
-function showMenuTrack(){ const ti=menuTrack(); if(!T||T.def!==TRACKS[ti]){ buildWorld(ti); previewEngine=null; showPreview(); } }
+let menuTrackTimer=0;
+function showMenuTrack(){   // the scenery behind the menu follows the chosen track or cup once the choice rests: building it takes a moment
+                            // (most of a second on a phone), so the menu answers first, and running through the tracks builds only the last
+  clearTimeout(menuTrackTimer);
+  menuTrackTimer=setTimeout(()=>{ const ti=menuTrack(); if(state==='menu'&&(!T||T.def!==TRACKS[ti])){ buildWorld(ti); previewEngine=null; showPreview(); } },250);
+}
 /* the menu screens: home (mode and saved games), engine, then track or cup */
 let menuStep='home';
 const STEP_IDS={home:'mHome', engine:'mEngine', track:'mTrack'};
