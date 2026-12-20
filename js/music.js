@@ -206,6 +206,7 @@ function initAudio(){
   if(AC){ if(AC.state === 'suspended' && audioClock===null) AC.resume(); syncMusicGain(); return; }
   try{
     AC = new (window.AudioContext || window.webkitAudioContext)();
+    AC.onstatechange = () => syncSoundHint();
     setupMixer(); decodeMenuRec();
     musicNextT = tnow() + 0.05;
     if(!musicTimer) musicTimer = setInterval(tickMusic, 40);

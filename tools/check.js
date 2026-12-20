@@ -4,7 +4,8 @@
 // Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
 // automatic quality, opens the menus in a window the size of a phone held sideways, goes through them with the
 // keyboard and a controller, checks that a race pauses when the controller in use disconnects or the page is
-// hidden (which also stops the sound) and plays every whistle.
+// hidden (which also stops the sound), that a controller player is told how to turn the sound on, and plays
+// every whistle.
 // Exits with code 1 when a check fails.
 const { openGame, run } = require('./lib');
 
@@ -250,6 +251,27 @@ const CHECKS = [
     const ok = menu.join() === 'running,suspended,running' && racePaused && race.join() === 'suspended,running';
     return { ok, info: ok ? 'the sound stops while the page is hidden and comes back with it, on the menu and in a race, which pauses' :
       `the sound on the menu ${menu.join(' > ')}; a race ${racePaused ? 'paused' : 'NOT PAUSED'}, its sound ${race.join(' > ')}` };
+  }],
+
+  ['A controller player is told how to turn the sound on', async () => {
+    initAudio(); toMenu(); setStep('home');
+    const note = $('soundHint'); if (!note) return { ok: false, info: 'no note on the home screen' };
+    const pad = { connected: true, index: 0, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true });
+    const press = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };   // Y: does nothing on the home screen
+    const shown = () => !note.hidden && note.getClientRects().length > 0, wait = ms => new Promise(r => setTimeout(r, ms));
+    const sound = async want => { for (let i = 0; i < 40 && AC.state !== want; i++) await wait(50); return AC.state; };
+    await sound('running'); press(3); const whilePlaying = shown();
+    // as in a browser nobody has typed on or clicked yet: it holds the sound back, whatever the controller does
+    Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: false, isActive: false }, configurable: true });
+    await AC.suspend(); AC.resume = () => new Promise(() => {});
+    press(3); await wait(200); const held = shown();
+    delete AC.resume; delete navigator.userActivation;
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' })); dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft' }));
+    const afterKey = shown(), back = await sound('running');
+    delete navigator.getGamepads;
+    return { ok: !whilePlaying && held && !afterKey && back === 'running',
+      info: `the note ${held ? 'shows' : 'does NOT show'} while the browser holds the sound back from a controller${whilePlaying ? ', and SHOWS while the sound plays' : ''}, ${afterKey ? 'STAYS' : 'goes'} after a key press, and the sound is then ${back}` };
   }],
 
   ['Every whistle sounds', async () => {

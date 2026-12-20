@@ -138,6 +138,7 @@ input[type=range]{width:190px;accent-color:#ffd53d}
 #mHome h1 .ctext{max-width:none}
 #mHome h1 .ch1{display:block;font-size:52px;line-height:.94;letter-spacing:3px}
 #mHome h1 .ch2{display:block;font-size:24px;line-height:1.06;letter-spacing:2px;margin-top:2px}
+#soundHint{position:fixed;top:10px;left:12px;z-index:3;padding:6px 12px;border-radius:12px;background:rgba(0,0,30,.8);border:2px solid #ffd53d;font-size:14px;font-weight:bold}   /* a controller cannot start the sound */
 #modes{display:flex;flex-direction:column;gap:9px;width:min(460px,92vw);margin-top:2.5vh}
 .mbtn{display:flex;flex-direction:column;padding:11px 20px;border-radius:14px;background:rgba(0,0,30,.74);border:3px solid transparent;cursor:pointer}
 .mbtn b{font-size:21px} .mbtn span{font-size:13.5px;opacity:.8;margin-top:1px}
@@ -184,6 +185,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #modes{grid-area:modes;justify-self:center;width:min(400px,calc(100% - 24px));gap:6px;margin:6px 0 0} .mbtn{padding:7px 16px} .mbtn b{font-size:17px} .mbtn span{font-size:12px}
   #resumes{grid-area:resumes;width:auto;margin:0 12px} #resumes button{font-size:13.5px;padding:8px 12px;margin:4px 0}
   #mHome .btns{grid-area:btns} #mHome .btns button{font-size:14px;padding:7px 12px;margin:6px 5px 9px}
+  #soundHint{top:5px;padding:4px 10px;font-size:13px}
   /* engine: the engines on the left, the chosen one's details on the right, the engine itself in between */
   #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
@@ -215,6 +217,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #hof table,#results table{font-size:13.5px;margin:2px 6px} #hof td,#results td{padding:1px 8px} #hof h3,#results h3{font-size:14.5px;margin:2px 0 0} #hof .tables,#results .tables{gap:16px}
 }
 @media (max-width:520px){   /* a phone held upright: the Hall of Fame's tables fit without their dates */
+  #soundHint{top:5px;padding:4px 10px;font-size:13px} #mHome:has(#soundHint:not([hidden])) h1{margin-top:38px}   /* the title below the note */
   #hof table{font-size:14px;margin:6px 0} #hof td{padding:3px 6px} #hof td.dim{font-size:12px} #hof td.dim:last-child{display:none}
 }
 @media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */

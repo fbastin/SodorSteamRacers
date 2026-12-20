@@ -188,11 +188,11 @@ $('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTr
 try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
-addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; padInUse=false; if(e.target!==$('musicBtn')) initAudio(); navReset(); });
+addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') touchMode=true; padInUse=false; if(e.target!==$('musicBtn')) initAudio(); navReset(); syncSoundHint(); });
 addEventListener('keydown',e=>{
   const tag=e.target&&e.target.tagName, arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];
   if(tag==='INPUT'&&e.target.type!=='range'){ if(e.code==='Enter') e.target.blur(); return; }
-  initAudio(); touchMode=false; padInUse=false;
+  initAudio(); touchMode=false; padInUse=false; syncSoundHint();
   if(e.code==='KeyM'&&!e.repeat){ toggleMusic(); return; }
   if(openOverlay()){   // a page over the menu: the arrows go from line to line, Enter presses, Escape closes
     if(arrow){ e.preventDefault(); navMove(...arrow); }
@@ -229,8 +229,13 @@ addEventListener('gamepadconnected',()=>{ touchMode=false; if(state==='race'){ i
 addEventListener('gamepaddisconnected',()=>{   // the controller in use gone during a race (flat battery, cable out): pause until it is back or the keyboard takes over
   padPrev=[];
   if(state==='race'){ if(padInUse) setPaused(true,'🎮 Controller disconnected'); if(!paused) toast('🎮 Controller disconnected',2); }
-  padInUse=false;
+  padInUse=false; syncSoundHint();
 });
+function syncSoundHint(){   // browsers start the sound after a key, a click or a touch, never a controller: the home screen says so to someone playing with one
+  const ua=navigator.userActivation, h=$('soundHint');
+  const blocked=padInUse&&!!AC&&AC.state!=='running'&&audioClock===null&&!hiddenSuspend&&!(ua&&ua.hasBeenActive);
+  if(h&&h.hidden===blocked) h.hidden=!blocked;
+}
 document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();

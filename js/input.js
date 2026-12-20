@@ -32,7 +32,7 @@ function pollPad(){   // controller buttons that act once per press (menus, item
   const ax=gp.axes[0]||0, ay=gp.axes[1]||0, pax=padPrev.ax||0, pay=padPrev.ay||0;
   const left=ed(14)||(ax<-0.6&&pax>=-0.6), right=ed(15)||(ax>0.6&&pax<=0.6), up=ed(12)||(ay<-0.6&&pay>=-0.6), down=ed(13)||(ay>0.6&&pay<=0.6);
   const arrows=()=>{ if(left) navMove(-1,0); if(right) navMove(1,0); if(up) navMove(0,-1); if(down) navMove(0,1); };
-  if(b.some(Boolean)){ touchMode=false; padInUse=true; initAudio(); }
+  if(b.some(Boolean)){ touchMode=false; padInUse=true; initAudio(); syncSoundHint(); }
   if(openOverlay()){ arrows(); if(ed(0)) navEnter(); else if(ed(1)||ed(9)) closeOverlay(); }   // A presses what the cursor is on, B or Start close the page
   else if(state==='menu'){
     arrows();
