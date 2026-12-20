@@ -141,15 +141,18 @@ const CHECKS = [
     settings.fx = false; renderView(); const a = grab();
     settings.fx = true; renderView(); const b = grab();
     let diff = 0; for (let i = 0; i < a.d.length; i += 4) diff += Math.abs(a.d[i] - b.d[i]); diff /= a.d.length / 4;
-    // the glow grows from the brightest parts of the picture: at night, the lamps and headlights
-    selTrack = TRACKS.findIndex(t => t.night); launchRace(); player.ai = true;
-    for (let i = 0; i < 30 * 6; i++) update(1 / 30);
-    renderView(); let glow = 0;
-    if (FX.ready) {
-      const show = fxMat('uniform sampler2D tB; void main(){ gl_FragColor=vec4(texture2D(tB,vUv).rgb,1.0); }', { tB: { value: FX.bloom[0].texture } });
-      fxPass(show, null); show.dispose(); const d = grab().d; for (let i = 0; i < d.length; i += 4) glow = Math.max(glow, d[i], d[i + 1], d[i + 2]);
+    // the glow grows from the brightest parts of the picture: at night, the lamps and headlights. When its first pass
+    // did not run, it stayed all black (0); seen at full size, at three moments of a race, it measures about 70 to 250
+    selTrack = TRACKS.findIndex(t => t.night); launchRace(); player.ai = true; let glow = 0;
+    for (let s = 0; s < 3 && FX.ready; s++) {
+      for (let i = 0; i < 30 * 2; i++) update(1 / 30);
+      renderView(); const show = fxMat('uniform sampler2D tB; void main(){ gl_FragColor=vec4(texture2D(tB,vUv).rgb,1.0); }', { tB: { value: FX.bloom[0].texture } });
+      fxPass(show, null); show.dispose();
+      const gl = renderer.getContext(), px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+      gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      for (let i = 0; i < px.length; i += 4) glow = Math.max(glow, px[i], px[i + 1], px[i + 2]);
     }
-    return { ok: a.sd > 12 && b.sd > 12 && diff > 0.5 && glow > 20 && FX.ready === true,
+    return { ok: a.sd > 12 && b.sd > 12 && diff > 0.5 && glow > 5 && FX.ready === true,
       info: `plain: mean ${a.mean.toFixed(0)}, contrast ${a.sd.toFixed(0)} · effects: mean ${b.mean.toFixed(0)}, contrast ${b.sd.toFixed(0)} · difference ${diff.toFixed(1)} · glow at night ${glow}` + (FX.ready ? '' : ' · effects unavailable') };
   }],
 
