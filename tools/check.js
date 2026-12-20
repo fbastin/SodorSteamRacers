@@ -1,16 +1,31 @@
 // One command to see that the game still works: npm run check
 // With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
-// Builds every engine and track, drives every engine, runs a full race, checks the saves (season, cup, trophies,
-// Hall of Fame, ghosts, damaged and older saves), renders with and without effects (the glow included), tests the
-// automatic quality, opens the menus in a window the size of a phone held sideways, goes through them with the
-// keyboard and a controller, checks that a race pauses when the controller in use disconnects or the page is
-// hidden (which also stops the sound), that a controller player is told how to turn the sound on, that the
-// track screen answers at once, that the game asks its questions in a page of its own, and plays every whistle.
+// Checks that a browser without WebGL is told what to do, builds every engine and track, drives every engine,
+// runs a full race, checks the saves (season, cup, trophies, Hall of Fame, ghosts, damaged and older saves),
+// renders with and without effects (the glow included), tests the automatic quality, opens the menus in a window
+// the size of a phone held sideways, goes through them with the keyboard and a controller, checks that a race
+// pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
+// controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
+// its questions in a page of its own, and plays every whistle.
 // Exits with code 1 when a check fails.
-const { openGame, run } = require('./lib');
+const { openGame, run, GAME } = require('./lib');
+const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here, with a browser of its own, rather than in the game's page
 
 const CHECKS = [
   ['The game loads', () => ({ ok: CHARS.length > 0 && TRACKS.length > 0, info: `${CHARS.length} engines, ${TRACKS.length} tracks` })],
+
+  ['Without 3D graphics the page says what to do', inNode(async () => {
+    const { chromium } = require('playwright');
+    const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, args: ['--disable-3d-apis'] });   // a browser with WebGL turned off
+    try {
+      const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+      await page.goto(GAME, { waitUntil: 'commit' });
+      await page.waitForFunction(() => document.body && /WebGL/.test(document.body.innerText), null, { timeout: 10000 }).catch(() => {});
+      const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').trim());
+      const ok = /needs 3D graphics \(WebGL\)/.test(text) && /hardware acceleration/.test(text);
+      return { ok, info: ok ? 'a browser without WebGL is told how to turn it on' : `a browser without WebGL shows "${text.slice(0, 80) || 'nothing'}"` };
+    } finally { await browser.close(); }
+  })],
 
   ['Every engine builds, in both graphics styles', () => {
     const bad = []; let meshes = 0;
@@ -347,7 +362,7 @@ run(async () => {
   let failed = 0;
   for (const [name, fn] of chosen) {
     const t = Date.now(); let ok = false, info = '';
-    try { ({ ok, info } = await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
+    try { ({ ok, info } = fn.inNode ? await fn() : await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
     const errs = errors.splice(0);
     if (errs.length) { ok = false; info += (info ? ' · ' : '') + 'page errors: ' + errs.slice(0, 3).join(' / '); }
     if (!ok) failed++;

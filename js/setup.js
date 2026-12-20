@@ -1,7 +1,11 @@
 // Sodor Steam Racers · renderer, scene, camera and lights; saved settings and quality levels
 'use strict';
 /* ---------- three setup ---------- */
-const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('gl'), antialias:true});
+const renderer = (()=>{ try{ return new THREE.WebGLRenderer({canvas:document.getElementById('gl'), antialias:true}); }
+  catch(e){   // no 3D in this browser (turned off, or a graphics card it does not trust): say so rather than leave a blank page
+    if(window.THREE) document.body.innerHTML = '<div style="padding:40px;font-size:20px;max-width:760px"><p>This game needs 3D graphics (WebGL), which this browser has turned off or cannot use here.</p>'
+      + '<p>Turn on hardware acceleration in the browser\'s settings (Chrome: Settings › System · Edge: Settings › System and performance · Firefox: Settings › General › Performance), restart the browser and reload this page. Updating the graphics driver, or another browser, can also help.</p></div>';
+    throw e; } })();
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
