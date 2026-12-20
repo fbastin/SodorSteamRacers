@@ -155,11 +155,20 @@ const CHECKS = [
   ['Menus, options and the gallery open', () => {
     toMenu(); setStep('engine');
     const cards = document.querySelectorAll('#chars .card').length;
+    const down = (sel, get) => {   // the down arrow goes to the card straight below, the up arrow comes back
+      const box = () => document.querySelectorAll(sel)[get()].getBoundingClientRect(), i = get(), a = box();
+      menuNav(0, 1); const b = box(); menuNav(0, -1);
+      return b.top > a.top && Math.abs(b.left - a.left) < a.width / 2 && get() === i;
+    };
+    const mode0 = mode; selChar = 1; const engRows = down('#chars .card', () => selChar);
+    mode = 'single'; setStep('track'); selTrack = 1; const trkRows = down('#tracks .trk', () => selTrack);
+    mode = mode0; toMenu();
     showGallery();
     const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/png')).length;
     $('gallery').style.display = 'none';
     const opts = ['gfx', 'qual', 'fxo', 'autoq', 'fpsc'].map(id => document.querySelectorAll('#' + id + ' .trk').length);
-    return { ok: cards === CHARS.length && imgs === CHARS.length && opts.every(n => n >= 2), info: `${cards} engine cards, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
+    return { ok: cards === CHARS.length && engRows && trkRows && imgs === CHARS.length && opts.every(n => n >= 2),
+      info: `${cards} engine cards, up and down ${engRows && trkRows ? 'go row by row' : 'miss the row below on the ' + (engRows ? 'track' : 'engine') + ' screen'}, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
   }],
 
   ['Every whistle sounds', async () => {

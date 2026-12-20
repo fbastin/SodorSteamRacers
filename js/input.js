@@ -55,13 +55,21 @@ function setStep(st){
   if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
   if(window.refreshMenu) refreshMenu(); $('menu').scrollTop=0;
 }
-function menuNav(dx,dy){
+function rowStep(sel,i,dy){   // the card in the row above or below card i (dy -1 or 1), the nearest across; the rows wrap round
+  const r=[...document.querySelectorAll(sel)].map(e=>e.getBoundingClientRect()), n=r.length, top=b=>Math.round(b.top), mid=b=>b.left+b.width/2;
+  const rows=[...new Set(r.map(top))].sort((a,b)=>a-b);
+  if(rows.length<2) return ((i+dy)%n+n)%n;   // all in one row: the next card
+  const t=rows[(rows.indexOf(top(r[i]))+dy+rows.length)%rows.length];
+  let best=-1; r.forEach((b,k)=>{ if(top(b)===t&&(best<0||Math.abs(mid(b)-mid(r[i]))<Math.abs(mid(r[best])-mid(r[i])))) best=k; });
+  return best;
+}
+function menuNav(dx,dy){   // arrows and controller: left and right go card by card, up and down go row by row, however many cards fit in a row
   const d=dx||dy, wrap=(v,n)=>(v%n+n)%n;
   if(!d) return;
   if(menuStep==='home'){ mode=MODES[wrap(MODES.findIndex(m=>m.id===mode)+d,MODES.length)].id; sfx.click(); showMenuTrack(); }
-  else if(menuStep==='engine'){ selChar=wrap(selChar+d,CHARS.length); showPreview(); sfx.select(CHARS[selChar]); }
-  else if(mode==='cup'){ selCup=wrap(selCup+d,CUPS.length); sfx.click(); showMenuTrack(); }
-  else if(mode!=='season'){ selTrack=wrap(selTrack+(dx||dy*8),TRACKS.length); sfx.click(); showMenuTrack(); }   // the track cards are in rows of eight
+  else if(menuStep==='engine'){ selChar=dy?rowStep('#chars .card',selChar,dy):wrap(selChar+dx,CHARS.length); showPreview(); sfx.select(CHARS[selChar]); }
+  else if(mode==='cup'){ selCup=dy?rowStep('#cups .ccard',selCup,dy):wrap(selCup+dx,CUPS.length); sfx.click(); showMenuTrack(); }
+  else if(mode!=='season'){ selTrack=dy?rowStep('#tracks .trk',selTrack,dy):wrap(selTrack+dx,TRACKS.length); sfx.click(); showMenuTrack(); }
   if(window.refreshMenu) refreshMenu();
 }
 function menuConfirm(){ if(menuStep==='track') beginFromMenu(); else { sfx.click(); setStep(menuStep==='home'?'engine':'track'); } }
