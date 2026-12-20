@@ -170,3 +170,15 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #help{display:none} #tPause{right:128px;top:10px}
   h1{font-size:24px;letter-spacing:1px} h1 .ctext{max-width:calc(100vw - 150px)} .card{width:92px} button{font-size:18px;padding:10px 24px} .opt>span{min-width:0;width:100%;text-align:center}
 }
+@media (orientation:landscape) and (max-height:520px){   /* a phone held sideways, or any low and wide window: the engines on the left, the chosen one's details on the right, the engine itself in between */
+  .mtop{padding-top:5px} .mtop .mtitle{font-size:14.5px}
+  #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
+  #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
+  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(4,auto);gap:4px;align-self:center;max-width:none;margin:4px 8px}
+  #chars .card{width:56px;padding:2px 3px} #chars .card .sw{display:block;width:22px;height:22px;line-height:22px;font-size:11px;margin:0 auto 1px} #chars .card b{font-size:12px;white-space:nowrap}
+  #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:212px;box-sizing:border-box;padding:8px 12px;margin:0 8px 6px}
+  #engInfo .sw{width:36px;height:36px;line-height:36px;font-size:15px} #engInfo b{font-size:18px} #engInfo .kind{font-size:11px} #engInfo .st{width:100%}
+  #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:212px;box-sizing:border-box;margin:0 8px}
+  #mEngine .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px} #mEngine .who input{flex:1;min-width:0;width:auto;margin:0}
+  #mEngine .mfoot button{margin:7px 0 8px;padding:8px 0;font-size:18px}
+}
