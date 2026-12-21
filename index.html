@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Sodor Steam Racers</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- viewport-fit=cover: on an iPhone with a notch or an island, the page fills the screen, the game keeping clear of its edges (css/game.css) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- a phone or a tablet can put the game on its home screen, from where it opens without the browser's bars. The manifest only from
      a server: a page opened from its file cannot read it, and WebKit says so in the console -->
 <script>if(location.protocol!=='file:') document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">');</script>

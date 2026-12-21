@@ -5,13 +5,13 @@
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
 // (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
-// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that a
-// race pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
-// controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
-// its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
-// upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
-// other of its pair, that a paused race is drawn only a few times a second, that the full screen button goes in
-// and out of full screen, and plays every whistle.
+// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that on
+// an iPhone it fills the screen and keeps clear of its edges, that a race pauses when the controller in use
+// disconnects or the page is hidden (which also stops the sound), that a controller player is told how to turn the
+// sound on, that the track screen answers at once, that the game asks its questions in a page of its own, that the
+// letter keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race
+// display overlaps, that a thumb slides from one touch button to the other of its pair, that a paused race is drawn
+// only a few times a second, that the full screen button goes in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -20,30 +20,50 @@ const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs
 
 // Both resume buttons, written as the game writes them (menu.js)
 const RESUMES = [['resume', '▶ CONTINUE SEASON · Race\u00a03/16 · Thomas · 24\u00a0pts\u00a0(2nd)'], ['resumeCup', '▶ CONTINUE ISLAND CUP · Race\u00a02/4 · Percy · 10\u00a0pts\u00a0(3rd)']];
-// The home screen in windows of these sizes, with and without both resume buttons: it may neither scroll nor have its blocks overlap
+// iPhones with a notch or an island, the page filling the screen (viewport-fit=cover): the window's size, the edges of the screen that
+// Safari asks to keep clear (its safe-area insets: the notch or the island and the rounded corners on the sides, the home bar below), in
+// CSS px, and the iPhone. Sideways from the home screen, then in Safari under its bar, then upright from the home screen, below the
+// status bar or under it
+const IPHONES = [
+  [812, 375, { l: 50, r: 50, b: 21 }, '13 mini'], [844, 390, { l: 47, r: 47, b: 21 }, '13'], [852, 393, { l: 59, r: 59, b: 21 }, '15'],
+  [874, 402, { l: 62, r: 62, b: 21 }, '16 Pro'], [932, 430, { l: 59, r: 59, b: 21 }, '15 Pro Max'], [956, 440, { l: 62, r: 62, b: 21 }, '16 Pro Max'],
+  [844, 350, { l: 47, r: 47, b: 21 }, '13 in Safari'],
+  [390, 797, { b: 34 }, '13 upright'], [430, 878, { b: 34 }, '15 Pro Max upright'], [390, 844, { t: 47, b: 34 }, '13 upright, under the status bar'],
+];
+// Gives the page the edges of a screen to keep clear, as an iPhone's Safari does through env(safe-area-inset-*), or none
+const edges = (page, e) => page.evaluate(e => {
+  const s = document.documentElement.style;
+  for (const [k, v] of [['t', '--sat'], ['r', '--sar'], ['b', '--sab'], ['l', '--sal']]) if (e && e[k]) s.setProperty(v, e[k] + 'px'); else s.removeProperty(v);
+}, e || null);
+const safeBox = (w, h, e = {}) => ({ l: e.l || 0, t: e.t || 0, r: w - (e.r || 0), b: h - (e.b || 0) });   // where the game may draw its buttons and text
+const sizeName = (w, h, name) => name ? `iPhone ${name} (${w}x${h})` : `${w}x${h}`;
+
+// The home screen in windows of these sizes, with and without both resume buttons: it may neither scroll nor have its blocks overlap,
+// nor go past the window's edges, or past those an iPhone keeps clear (a size's third item, as in IPHONES)
 async function homeFits(page, sizes) {
   const bad = [];
   try {
     await page.evaluate(() => toMenu());
-    for (const [w, h] of sizes) {
-      await page.setViewportSize({ width: w, height: h });
+    for (const [w, h, e, name] of sizes) {
+      await page.setViewportSize({ width: w, height: h }); await edges(page, e);
       for (const resumes of [false, true]) {
-        const r = await page.evaluate(([resumes, texts]) => {
+        const r = await page.evaluate(([resumes, texts, safe]) => {
           dispatchEvent(new Event('resize')); refreshMenu(); setStep('home');   // refreshMenu shows the resume buttons of the saved games: none here
           if (resumes) for (const [id, text] of texts) { $(id).style.display = 'block'; $(id).textContent = text; }
           const m = $('menu'), boxes = ['#mHome h1', '#modes', '#resumes', '#mHome .btns'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.height > 0), hits = [];
           for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
             const [sa, a] = boxes[i], [sb, b] = boxes[j];
-            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(`${sa} and ${sb}`);
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(`${sa} and ${sb} overlap`);
           }
+          for (const [s, b] of boxes) { const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top, b.bottom - safe.b); if (past > 0.5) hits.push(`${s} ${Math.round(past)} px past the edge`); }
           return { over: m.scrollHeight - m.clientHeight, hits };
-        }, [resumes, RESUMES]);
-        if (r.over > 0 || r.hits.length) bad.push(`${w}x${h}${resumes ? ' with both resume buttons' : ''}: ${[r.over > 0 ? `scrolls ${r.over} px` : '', ...r.hits.map(x => x + ' overlap')].filter(Boolean).join(', ')}`);
+        }, [resumes, RESUMES, safeBox(w, h, e)]);
+        if (r.over > 0 || r.hits.length) bad.push(`${sizeName(w, h, name)}${resumes ? ' with both resume buttons' : ''}: ${[r.over > 0 ? `scrolls ${r.over} px` : '', ...r.hits].filter(Boolean).join(', ')}`);
       }
     }
-  } finally { await page.setViewportSize({ width: 640, height: 360 }); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); }); }
+  } finally { await edges(page, null); await page.setViewportSize({ width: 640, height: 360 }); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); }); }
   return { ok: !bad.length, info: bad.length ? bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : '') :
-    `${sizes.map(s => s.join('x')).join(', ')}, with and without both resume buttons: no scrolling, nothing overlaps` };
+    `${sizes.map(([w, h]) => w + 'x' + h).join(', ')}, with and without both resume buttons: no scrolling, nothing overlaps` };
 }
 
 const CHECKS = [
@@ -299,6 +319,66 @@ const CHECKS = [
       `${file}: "${m.short_name}", ${m.display}; ${icons.map(([s, z]) => `${s.split('/').pop()} ${z}`).join(', ')}: each a PNG of its size, without transparency` };
   })],
 
+  ['On an iPhone, the game fills the screen and keeps clear of its edges', inNode(async page => {
+    // the page fills an iPhone's screen (viewport-fit=cover): the 3D view goes behind its notch or island and its home bar, the menus and
+    // the pages stay within the edges it keeps clear. The race display has its own check, with the same iPhones, in the phone check
+    const size = page.viewportSize(), bad = [];
+    try {
+      const home = await homeFits(page, IPHONES);
+      if (!home.ok) bad.push('the home screen: ' + home.info);
+      await page.evaluate(() => { showHof(1, 'races'); showGallery(); $('hof').style.display = $('gallery').style.display = 'none'; });   // built once
+      for (const [w, h, e, name] of IPHONES) {
+        await page.setViewportSize({ width: w, height: h }); await edges(page, e);
+        const out = await page.evaluate(([safe, sideways]) => {
+          dispatchEvent(new Event('resize'));
+          const out = [], gl = $('gl').getBoundingClientRect();
+          if (gl.left > 0.5 || gl.top > 0.5 || gl.right < innerWidth - 0.5 || gl.bottom < innerHeight - 0.5) out.push('the 3D view does not cover the screen');
+          const within = (root, name, fit) => {   // what a screen shows: within the sides, below the top edge and, when it must fit, without scrolling
+            root.scrollTop = 0; let worst = 0, who = '';
+            for (const el of root.querySelectorAll('*')) {
+              if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue;   // a drawing's parts: the drawing is enough
+              const b = el.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
+              const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top);
+              if (past > worst) { worst = past; who = el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''); }
+            }
+            if (worst > 0.5) out.push(`${name}: ${who} ${Math.round(worst)} px past the edge`);
+            if (fit && root.scrollHeight > root.clientHeight) out.push(`${name} scrolls ${root.scrollHeight - root.clientHeight} px`);
+          };
+          const mode0 = mode;
+          for (const m of MODES.map(m => m.id)) { mode = m; setStep('engine'); within($('menu'), `the engine screen (${m})`, sideways); setStep('track'); within($('menu'), `the track screen (${m})`, sideways); }
+          mode = mode0; setStep('home');
+          $('askText').textContent = 'Clear the Hall of Fame and the ghosts?';
+          for (const id of ['opts', 'howto', 'hof', 'gallery', 'pause', 'ask', 'results']) {
+            const el = $(id); el.style.display = 'flex'; syncClouds(); within(el, '#' + id, sideways && id === 'opts'); el.style.display = 'none';
+          }
+          return out;
+        }, [safeBox(w, h, e), w > h]);
+        for (const x of out) bad.push(`${sizeName(w, h, name)}: ${x}`);
+      }
+      if (BROWSER === 'chromium') {   // Chromium can give the page an iPhone's edges itself, as Safari does: the page must take them up
+        const cdp = await page.context().newCDPSession(page);
+        try {
+          await page.setViewportSize({ width: 844, height: 390 }); await edges(page, null);
+          await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 47, right: 47, bottom: 21 } });
+          const got = await page.evaluate(() => {
+            dispatchEvent(new Event('resize')); const g = $('game'), shown = g.style.display; g.style.display = 'block';
+            const m = getComputedStyle($('menu')), b = g.getBoundingClientRect(); g.style.display = shown;
+            return { menu: [m.paddingTop, m.paddingRight, m.paddingBottom, m.paddingLeft].join(' '), game: [b.left, b.top, b.right, b.bottom].map(Math.round).join(' ') };
+          });
+          if (got.menu !== '0px 47px 21px 47px' || got.game !== '47 0 797 369')
+            bad.push(`with an iPhone 13's edges from Chromium itself, the menu keeps ${got.menu} clear (not 0px 47px 21px 47px) and the race display spans ${got.game} (not 47 0 797 369)`);
+        } finally { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} }); await cdp.detach(); }   // detaching alone keeps the edges
+      }
+    } finally {
+      await edges(page, null); await page.setViewportSize(size);
+      await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); });
+    }
+    return { ok: !bad.length, info: bad.length ? bad.slice(0, 5).join('; ') + (bad.length > 5 ? ` and ${bad.length - 5} more` : '') :
+      `${IPHONES.length} iPhones, sideways and upright: the 3D view covers the screen; the home screen (with and without both resume buttons), the engine and track screens of every mode, ` +
+      'the options, the help, the Hall of Fame, the gallery, the pause, a question and the results stay within the edges the iPhone keeps clear; sideways, the menu screens and the options fit without scrolling' +
+      (BROWSER === 'chromium' ? '; given an iPhone 13\'s edges by Chromium itself, the page keeps them clear' : '') };
+  })],
+
   ['The keyboard and a controller reach every page', () => {
     toMenu(); const mode0 = mode, cam0 = settings.cam, diff0 = diff, trk0 = selTrack, missed = [];
     const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
@@ -462,7 +542,7 @@ const CHECKS = [
     const SIZES = [[320, 568], [360, 780], [375, 667], [390, 844], [430, 932],   // upright
       [568, 290], [640, 304], [780, 340], [800, 304], [844, 350], [915, 380],   // sideways, under the browser's bars
       [568, 320], [844, 390], [400, 340], [450, 360],   // sideways, and a split screen
-      [750, 390], [734, 393], [814, 430]];   // sideways, opened from an iPhone's home screen: no browser's bars, the page within the screen's safe area
+      ...IPHONES];   // iPhones, the page filling the screen: within the edges it keeps clear
     try {
       for (const m of ['single', 'trial']) for (const when of ['countdown', 'go', 'race']) {
         await page.evaluate(([m, when]) => {   // on a touch screen, with the frame counter on, as after a lap: the race with two lines of information, the time trial (no place) with four
@@ -474,9 +554,9 @@ const CHECKS = [
           if (when === 'go') for (let i = 0; i < 60 * 3 && $('msg').textContent !== 'GO!'; i++) update(1 / 60);   // GO!, with the lights green
           else for (let i = 0; i < 60 * (when === 'countdown' ? 2.2 : 4); i++) update(1 / 60);
         }, [m, when]);
-        for (const [w, h] of SIZES) {
-          await page.setViewportSize({ width: w, height: h });
-          const over = await page.evaluate(when => {
+        for (const [w, h, e, name] of SIZES) {
+          await page.setViewportSize({ width: w, height: h }); await edges(page, e);
+          const over = await page.evaluate(([when, safe]) => {
             dispatchEvent(new Event('resize'));
             if (when === 'go') $('msg').textContent = 'GO!';   // the game takes it away after 0.9 s, and the sizes take longer
             posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
@@ -490,18 +570,19 @@ const CHECKS = [
               const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
               if (dx > 0.5 && dy > 0.5) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
             }
+            for (const [n, b] of rs) { const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top, b.bottom - safe.b); if (past > 0.5) out.push(`${n} ${Math.round(past)} px past the edge`); }
             posPopT = 0; hud(0);
             return out;
-          }, when);
-          if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'race' ? '' : when === 'go' ? 'GO!, ' : 'countdown, '}${w}x${h}: ${over.join(', ')}`);
+          }, [when, safeBox(w, h, e)]);
+          if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'race' ? '' : when === 'go' ? 'GO!, ' : 'countdown, '}${sizeName(w, h, name)}: ${over.join(', ')}`);
         }
         await page.setViewportSize(size);
       }
     } finally {
-      await page.setViewportSize(size);
+      await edges(page, null); await page.setViewportSize(size);
       await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, opened from an iPhone\'s home screen, and in a split screen, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, in a split screen, and on ten iPhones filling their screens, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap, and stay within the window, on an iPhone within the edges it keeps clear' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
