@@ -5,13 +5,14 @@
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
 // (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
-// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that on
-// an iPhone it fills the screen and keeps clear of its edges, that a race pauses when the controller in use
-// disconnects or the page is hidden (which also stops the sound), that a controller player is told how to turn the
-// sound on, that the track screen answers at once, that the game asks its questions in a page of its own, that the
-// letter keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race
-// display overlaps, that a thumb slides from one touch button to the other of its pair, that a paused race is drawn
-// only a few times a second, that the full screen button goes in and out of full screen, and plays every whistle.
+// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that it
+// opens without a network once opened online, that on an iPhone it fills the screen and keeps clear of its edges,
+// that a race pauses when the controller in use disconnects or the page is hidden (which also stops the sound),
+// that a controller player is told how to turn the sound on, that the track screen answers at once, that the game
+// asks its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a
+// phone, upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to
+// the other of its pair, that a paused race is drawn only a few times a second, that the full screen button goes
+// in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -317,6 +318,56 @@ const CHECKS = [
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') :
       `${file}: "${m.short_name}", ${m.display}; ${icons.map(([s, z]) => `${s.split('/').pop()} ${z}`).join(', ')}: each a PNG of its size, without transparency` };
+  })],
+
+  ['The game opens without a network, once opened online', inNode(async page => {
+    // served as GitHub serves it, the page starts sw.js, which keeps a copy of every file the game loads. With the server stopped, as
+    // without a network, the game must open from that copy; back online, a changed page must arrive at once, not the copy
+    const http = require('http'), root = path.dirname(require('url').fileURLToPath(GAME)), at = '/game/';   // the page checked (GAME_FILE)
+    const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    const serve = (port, change) => new Promise(ok => {
+      const s = http.createServer((req, res) => {
+        let f = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+        if (!f.startsWith(at)) { res.writeHead(404); return res.end(); }
+        f = f.slice(at.length); if (f === '' || f.endsWith('/')) f += 'index.html';
+        const file = path.join(root, f);
+        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+        let body = fs.readFileSync(file); if (change && f === 'index.html') body = change(String(body));
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(body);
+      });
+      s.listen(port, '127.0.0.1', () => ok(s));
+    });
+    const stop = s => new Promise(ok => { s.close(ok); s.closeAllConnections(); });
+    let server = await serve(0);
+    const port = server.address().port, url = `http://127.0.0.1:${port}${at}`, errors = [], loaded = new Set();
+    const browser = await launchBrowser();   // a browser of its own: a second page in the game's, once closed, leaves Firefox refusing it full screen
+    try {
+      const ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+      await ctx.addInitScript(() => localStorage.setItem('ssr_settings', JSON.stringify({ quality: 'low' })));
+      const p = await ctx.newPage();
+      p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+      p.on('request', r => { if (r.url().startsWith(url)) loaded.add(r.url().split('?')[0]); });
+      const home = timeout => p.waitForFunction(() => typeof CHARS !== 'undefined' && typeof PERF !== 'undefined' && $('mHome').classList.contains('on'), null, { timeout })
+        .then(() => p.evaluate(() => { window.requestAnimationFrame = () => 0; }));   // then the game loop stops, as in the other checks
+      await p.goto(url, { waitUntil: 'commit' }); await home(120000);
+      const sw = await p.evaluate(async () => {
+        if (!('serviceWorker' in navigator)) return null;
+        for (let i = 0; i < 300 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));   // up to 30 s: a page without sw.js never gets one
+        const kept = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) kept.push(r.url);
+        return { controlled: !!navigator.serviceWorker.controller, kept };
+      });
+      if (!sw) return { ok: false, info: `${BROWSER_NAME} offers no service workers to the page` };
+      if (!sw.controlled) return { ok: false, info: 'served over HTTP, the page did not come under sw.js: no copy is kept' };
+      const used = [...loaded].filter(u => !u.endsWith('/sw.js')), missing = used.filter(u => !sw.kept.includes(u)).map(u => u.slice(url.length) || './');
+      if (missing.length) return { ok: false, info: `the game loads files that sw.js does not keep (add them to its FILES): ${missing.join(', ')}` };
+      await stop(server); errors.length = 0;
+      try { await p.reload({ waitUntil: 'commit' }); await home(30000); } catch (e) { return { ok: false, info: `with the server stopped, the game does not open: ${e.message.split('\n')[0]}` }; }
+      if (errors.length) return { ok: false, info: `with the server stopped, the game opens with errors: ${errors.join(' / ')}` };
+      server = await serve(port, html => html.replace('<head>', '<head><meta name="changed" content="yes">'));
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      if (!await p.evaluate(() => !!document.querySelector('meta[name=changed]'))) return { ok: false, info: 'back online, the page came from the copy, not from the server where it changed' };
+      return { ok: true, info: `served over HTTP, sw.js kept the ${used.length} files the game loaded (${sw.kept.length} in all); with the server stopped, the game opened from that copy without an error; back online, a changed page arrived at once` };
+    } finally { await browser.close(); if (server.listening) await stop(server); }
   })],
 
   ['On an iPhone, the game fills the screen and keeps clear of its edges', inNode(async page => {
