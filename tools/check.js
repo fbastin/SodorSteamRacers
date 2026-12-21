@@ -4,8 +4,9 @@
 // runs a full race, checks the saves (season, cup, trophies, Hall of Fame, ghosts, damaged and older saves),
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
 // (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
-// the size of a phone held sideways, goes through them with the keyboard and a controller, checks that a race
-// pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
+// the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
+// screen fits a laptop's window, that a race pauses when the controller in use disconnects or the page is hidden
+// (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
 // upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
@@ -227,6 +228,32 @@ const CHECKS = [
         (cut.length ? 'top cut off: ' + cut.join(', ') + ', ' : '') +
         `up and down ${engRows && trkRows ? 'go row by row' : 'miss the row below on the ' + (engRows ? 'track' : 'engine') + ' screen'}, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
   }],
+
+  ['The home screen fits a laptop\'s window', inNode(async page => {
+    // a browser window on a laptop or a tablet held sideways, the screen less the browser's bars and the taskbar. In one column the
+    // home screen needed about 720 px, 835 with both resume buttons: its bottom row of buttons went out of sight
+    const sizes = [[1280, 577], [1366, 625], [1280, 689], [1536, 721], [1440, 789], [1470, 845], [1024, 700], [800, 600]], bad = [];
+    try {
+      for (const [w, h] of sizes) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const resumes of [false, true]) {
+          const r = await page.evaluate(resumes => {
+            dispatchEvent(new Event('resize')); toMenu(); setStep('home');
+            if (resumes) for (const [id, text] of [['resume', 'SEASON · Race 3/16 · Thomas · 24 pts (2nd)'], ['resumeCup', 'ISLAND CUP · Race 2/4 · Percy · 10 pts (3rd)']]) { $(id).style.display = 'block'; $(id).textContent = '▶ CONTINUE ' + text; }
+            const m = $('menu'), boxes = ['#mHome h1', '#modes', '#resumes', '#mHome .btns'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.height > 0), hits = [];
+            for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+              const [sa, a] = boxes[i], [sb, b] = boxes[j];
+              if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(`${sa} and ${sb}`);
+            }
+            return { over: m.scrollHeight - m.clientHeight, hits };
+          }, resumes);
+          if (r.over > 0 || r.hits.length) bad.push(`${w}x${h}${resumes ? ' with both resume buttons' : ''}: ${[r.over > 0 ? `scrolls ${r.over} px` : '', ...r.hits.map(x => x + ' overlap')].filter(Boolean).join(', ')}`);
+        }
+      }
+    } finally { await page.setViewportSize({ width: 640, height: 360 }); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); }); }
+    return { ok: !bad.length, info: bad.length ? bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : '') :
+      `${sizes.map(s => s.join('x')).join(', ')}, with and without both resume buttons: no scrolling, nothing overlaps` };
+  })],
 
   ['The keyboard and a controller reach every page', () => {
     toMenu(); const mode0 = mode, cam0 = settings.cam, diff0 = diff, trk0 = selTrack, missed = [];
