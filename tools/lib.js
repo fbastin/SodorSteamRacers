@@ -7,8 +7,8 @@ const playwright = require('playwright');
 const GAME = pathToFileURL(path.resolve(process.env.GAME_FILE || path.join(__dirname, '..', 'index.html'))).href;
 const OUT = path.resolve(__dirname, 'out');
 
-// GAME_BROWSER: chromium (the default, and what GitHub runs), firefox, or webkit, Safari's engine, the one that honours a shader's
-// precision as Safari on an iPhone does. Not BROWSER, which other programs read to open links.
+// GAME_BROWSER: chromium (the default), firefox, or webkit, Safari's engine, the one that honours a shader's precision as Safari on
+// an iPhone does. GitHub runs the check in all three. Not BROWSER, which other programs read to open links.
 const BROWSER = (process.env.GAME_BROWSER || 'chromium').trim().toLowerCase();
 const BROWSER_NAME = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' }[BROWSER];
 const LAUNCH = {   // each lets the sound start without a click, as the tools need

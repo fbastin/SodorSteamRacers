@@ -60,7 +60,7 @@ The code is plain JavaScript in `js/`, one file per part of the game, loaded in 
 | `state.js`, `input.js`, `race.js` | Seasons, cups and saves; controls; racing, items, computer drivers, physics |
 | `hud.js`, `menu.js`, `main.js` | Race display and results; menus, gallery, options; game loop and start-up |
 
-The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about three minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push. Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
+The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) tells in about three minutes whether every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push, in Chromium, Firefox and WebKit (Safari's engine). Other commands render engine portraits, simulate races for balance, capture the effects before and after, and record whistles. See [tools/README.md](tools/README.md).
 
 ## Disclaimer
 
