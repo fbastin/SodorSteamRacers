@@ -18,7 +18,7 @@ function buildMenu(){
     '<div class="cnames">'+c.tracks.map(ti=>TRACKS[ti].name).join(' · ')+'</div><div class="ctro" id="ctro'+i+'"></div><div class="csave" id="csave'+i+'"></div></div>').join('');
   $('gfx').innerHTML='<div class="trk" data-i="real">Realistic</div><div class="trk" data-i="toon">Cartoon</div>';
   $('music').innerHTML='<div class="trk" data-i="on">🎵 On</div><div class="trk" data-i="off">🔇 Off</div>';
-  for(const id of ['fxo','autoq','fpsc']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
+  for(const id of ['fxo','autoq','fpsc','swap']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   $('qual').innerHTML=['low','medium','high'].map(q=>'<div class="trk" data-i="'+q+'">'+q[0].toUpperCase()+q.slice(1)+'</div>').join('');
   $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
   $('steer').innerHTML='<div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
@@ -37,9 +37,12 @@ function buildMenu(){
     document.querySelectorAll('#gfx .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===gfx));
     document.querySelectorAll('#music .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===musicOn));
     document.querySelectorAll('#qual .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.quality));
-    for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
+    for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow'],['swap','swap']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
     document.querySelectorAll('#camd .trk').forEach(e=>e.classList.toggle('sel',+e.dataset.i===settings.cam));
     document.querySelectorAll('#steer .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.steer));
+    $('tctlNote').textContent=(settings.steer==='sides' ? 'Either half of the screen steers, the last thumb down deciding, and DRIFT keeps the turn of the thumb that moves onto it.'
+      : 'A thumb near ◀ ▶ steers too, for the one on its side.')+' The buttons show where a race has them.';
+    if($('tctl').style.display==='flex') $('game').className=touchClass()+' preview';   // the buttons follow the choice
     TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
     $('tracks').style.display = champ() ? 'none' : 'flex';
     $('cups').style.display = mode==='cup' ? 'flex' : 'none';
@@ -74,6 +77,7 @@ function buildMenu(){
   pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('camd','.trk',i=>{ settings.cam=+i; saveSettings(); });
   pick('steer','.trk',i=>{ settings.steer=i; saveSettings(); });
+  pick('swap','.trk',i=>{ settings.swap=i==='on'; saveSettings(); });
   pick('fxo','.trk',i=>{ settings.fx=i==='on'; saveSettings(); });
   pick('autoq','.trk',i=>{ settings.autoQ=i==='on'; PERF.stuck=false; saveSettings(); });
   pick('fpsc','.trk',i=>{ settings.fpsShow=i==='on'; $('fps').hidden=!settings.fpsShow; saveSettings(); });
@@ -290,6 +294,10 @@ document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   //
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{ if(touchHeld.delete(e.pointerId)) syncTouch(); };
 });
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };
+/* the touch controls page, from the options: meanwhile the race display shows its touch buttons, where a race has them */
+function showTouchCtl(){ initAudio(); const g=$('game'); g.dataset.was=g.style.display; g.style.display='block'; g.className=touchClass()+' preview'; $('tctl').style.display='flex'; syncClouds(); }
+function closeTouchCtl(){ const g=$('game'); $('tctl').style.display='none'; g.classList.remove('preview'); g.style.display=g.dataset.was||''; }
+$('tctlBtn').onclick=showTouchCtl; $('tctlClose').onclick=closeTouchCtl;
 $('howBtn').onclick=()=>{ showKeyLetters(); $('howto').style.display='flex'; syncClouds(); }; $('howClose').onclick=()=>{ $('howto').style.display='none'; };
 $('pResume').onclick=()=>setPaused(false); $('pRestart').onclick=()=>{ setPaused(false); launchRace(); }; $('pQuit').onclick=()=>toMenu();
 /* full screen, from the home screen and the pause page, where the browser allows it (not on an iPhone) */

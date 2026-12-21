@@ -46,9 +46,9 @@ table{border-collapse:collapse;font-size:19px;margin:8px}
 td{padding:4px 14px}
 tr.me{background:#ffd53d;color:#123;font-weight:bold}
 #game{display:none;position:fixed;inset:var(--sat) var(--sar) var(--sab) var(--sal);pointer-events:none}   /* the race display and the touch buttons, within the edges of the screen */
-#hof,#opts,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#hof,#opts,#tctl,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 #hof::before,#hof::after,#opts::before,#opts::after,#pause::before,#pause::after,#ask::before,#ask::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
-#hof>*,#opts>*,#howto>*,#pause>*,#gallery>*,#ask>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
+#hof>*,#opts>*,#tctl>*,#howto>*,#pause>*,#gallery>*,#ask>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
 #hof .row{margin:14px 12px}
 #gallery{justify-content:flex-start;padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal))}
 #galTop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;max-width:1240px;margin:4px 0 6px}
@@ -124,10 +124,20 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #tPause{right:196px;top:14px;width:46px;height:46px;font-size:15px}
 #tPad{position:absolute;pointer-events:auto;touch-action:none;left:calc(-1*var(--sal));bottom:calc(-1*var(--sab));width:calc(var(--sal) + 250px);max-width:50vw;height:calc(var(--sab) + 160px)}   /* under ◀ ▶, and larger: a thumb near them steers, for the one on its side, to the screen's edges */
 #tLeft,#tRight{pointer-events:none} .tb.on{background:rgba(255,255,255,.42)}   /* held */
-.sides #tPad,.sides #tLeft,.sides #tRight{display:none}   /* Touch steering on Screen sides: either half of the 3D view steers */
+.sides #tPad,.sides #tLeft,.sides #tRight{display:none}   /* Steering on Screen sides: either half of the 3D view steers */
+/* Swap sides: ◀ ▶ on the right, for a right thumb that steers, and the other buttons on the left; the place above those (lower down, above ◀ ▶),
+   the speed where it was */
+.swap #tLeft{left:auto;right:92px} .swap #tRight{left:auto;right:14px} .swap #tPad{left:auto;right:calc(-1*var(--sar));width:calc(var(--sar) + 250px)}
+.swap #tBrake,.swap #tItem{right:auto;left:14px} .swap #tDrift,.swap #tWhistle{right:auto;left:86px}
+.touch.swap #pos{bottom:162px}
+/* the touch controls page shows the buttons where a race has them, over the page and as a picture: its own buttons take the touches. The page
+   is opaque, over the options, and starts from the top, its note between the buttons on a phone held sideways (below), to keep clear of them */
+#game.preview{z-index:6} #game.preview>.hud,#game.preview #tPause{display:none!important} #game.preview #touch *{pointer-events:none}
+#tctl{background:#0a143c}
+.preview #tPad{background:rgba(255,255,255,.08);border-top-right-radius:28px} .preview.swap #tPad{border-top-right-radius:0;border-top-left-radius:28px}   /* where a thumb steers */
 .btns{display:flex;flex-wrap:wrap;justify-content:center}
 button.alt{font-size:16px;padding:11px 18px}
-#optList{display:flex;flex-direction:column;align-items:center}
+#optList,#tctlList{display:flex;flex-direction:column;align-items:center}
 .opt{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:6px 12px}
 .opt>span{min-width:130px;text-align:right;font-weight:bold}
 .opt .row{margin:0}
@@ -181,6 +191,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #engInfo{flex-wrap:wrap;justify-content:center;gap:6px 12px;padding:8px 12px} #engInfo .st{width:100%}
   #help{display:none} #tPause{right:128px;top:10px}
   h1{font-size:24px;letter-spacing:1px} h1 .ctext{max-width:calc(100vw - 150px)} .card{width:92px} button{font-size:18px;padding:10px 24px} .opt>span{min-width:0;width:100%;text-align:center}
+  #tctl .opt>span{width:auto}   /* beside its choices when they fit: the touch controls stay above the buttons they show */
 }
 @media (orientation:landscape) and (min-height:521px) and (max-height:860px){   /* a laptop's or a tablet's window, wide but not tall: the home screen in two columns, as on a phone held sideways (below), so its bottom row stays in sight. In one column it needed about 720 px, 835 with both resume buttons */
   #mHome.on{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr auto;grid-template-areas:". modes" "title modes" "resumes modes" ". modes" "btns btns";padding-bottom:0}
@@ -230,13 +241,14 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #diffs{grid-area:diffs;margin:3px 6px 7px} #diffs .trk{padding:6px 14px;font-size:14px}
   #mTrack .btns{grid-area:go} #mTrack .btns button{font-size:17px;padding:8px 22px;margin:3px 6px 7px}
   /* the pages over the menu and the race: smaller titles and tighter rows, the options in two columns */
-  #hof h1,#opts h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
-  #hof>button,#opts>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}
+  #hof h1,#opts h1,#tctl h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
+  #hof>button,#opts>button,#tctl>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}
   #resTitle{margin:4px 0 0} #results button{margin:4px 8px 6px}   /* room for a season's two tables */
-  #hof h2,#opts h2,#results h2{font-size:12px;min-height:0;margin:3px 14px}
+  #hof h2,#opts h2,#tctl h2,#results h2{font-size:12px;min-height:0;margin:3px 14px}
+  #tctl h2{max-width:calc(100% - 340px)}   /* between the touch buttons' two groups, each up to 166 px wide */
   #optList{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:16px}
   .opt{justify-content:flex-start;gap:6px;margin:2px 0} .opt>span{min-width:80px;width:auto;text-align:right;font-size:12.5px} .opt .row{gap:5px} .opt .trk{padding:4px 8px;font-size:12.5px}
-  #opts input[type=range]{width:90px} #clearRec{font-size:12px;padding:6px 8px;margin:0}
+  #opts input[type=range]{width:90px} #clearRec,#tctlBtn{font-size:12px;padding:6px 8px;margin:0}
   #hof .row{margin:4px 12px} #hofKinds .trk{padding:4px 12px;font-size:13px} #hofTracks .trk{padding:4px 8px;font-size:12px}
   #hof table,#results table{font-size:13.5px;margin:2px 6px} #hof td,#results td{padding:1px 8px} #hof h3,#results h3{font-size:14.5px;margin:2px 0 0} #hof .tables,#results .tables{gap:16px}
 }
@@ -248,6 +260,9 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   .touch #map{width:110px;height:110px;top:10px;right:10px} .touch #tPause{right:128px;top:10px} #fps{right:188px;top:62px}
   .touch #musicBtn{right:188px;top:10px;padding:9px 11px;font-size:17px} .touch #musicBtn .mlabel{display:none}   /* only its note, in the top row beside the pause button */
 }
+@media (max-height:420px){ .touch.swap #pos{left:auto;right:24px;bottom:96px;transform-origin:right bottom} }   /* sideways, swapped: no room for the place between the information and
+   DRIFT and BRAKE's group, above ◀ ▶ instead */
+@media (max-height:340px){ .touch.swap #pos{font-size:50px;bottom:92px} .touch.swap #pos small{font-size:21px} }   /* the lowest: smaller, below the map or the pause button */
 @media (max-width:520px){   /* a phone held upright: the Hall of Fame's tables, there and in a time trial's results, fit without their dates */
   #tPause{right:10px;top:166px} #fps{top:226px}   /* the pause button below the music button: between the map and the item box it covered the item */
   #lights{top:calc(30% + 76px)}   /* the start lights below GO!, mid-screen: at the top they covered the map and the information */
@@ -264,6 +279,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 @media (orientation:landscape) and (max-height:520px) and (max-width:760px){ #msg.cd{top:144px} }   /* the lights 86 to 140 px down */
 @media (orientation:landscape) and (max-height:420px){ #msg.cd{top:166px} }   /* the smaller lights, 118 to 162 px down */
 @media (orientation:landscape) and (max-height:420px) and (max-width:760px){ #msg.cd{top:134px} }   /* the smaller lights, 86 to 130 px down */
-@media (max-width:520px) and (max-height:380px){ #msg.cd{top:calc(100% - 160px);right:75px} }   /* narrow and low: below the speed, which stands under the lights, and left of the touch buttons */
-@media (max-width:340px){ .touch #speed{bottom:184px} }   /* the narrowest phone held upright: the place, growing for a moment when it changes, reached the speed */
+@media (max-width:520px) and (max-height:380px){ #msg.cd{top:calc(100% - 160px);right:75px} .swap #msg.cd{right:0;left:75px} }   /* narrow and low: below the speed, which stands under the lights, and beside the touch buttons */
+@media (max-width:340px){ .touch #speed{bottom:184px} .touch.swap #speed{bottom:98px;right:20px} }   /* the narrowest phone held upright: the place, growing for a moment
+   when it changes, reached the speed (swapped, the speed above ◀ ▶) */
 @media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */

@@ -114,13 +114,23 @@
   <div class="opt"><span>Auto quality</span><div class="row" id="autoq"></div></div>
   <div class="opt"><span>FPS counter</span><div class="row" id="fpsc"></div></div>
   <div class="opt"><span>Camera</span><div class="row" id="camd"></div></div>
-  <div class="opt"><span>Touch steering</span><div class="row" id="steer"></div></div>
+  <div class="opt"><span>Touch controls</span><button id="tctlBtn" class="alt">CHOOSE THE LAYOUT</button></div>
   <div class="opt"><span>Music</span><div class="row" id="music"></div><input type="range" id="mvol" min="0" max="100" aria-label="Music volume"></div>
   <div class="opt"><span>Sound effects</span><input type="range" id="svol" min="0" max="100" aria-label="Sound effects volume"></div>
   <div class="opt"><span>Records</span><button id="clearRec" class="alt">CLEAR HALL OF FAME &amp; GHOSTS</button></div>
   </div>
   <h2>If the game feels slow, lower the quality or turn the effects off. With Auto quality on, the game does it by itself during a race. Effects: ambient occlusion, glow and colour grading.</h2>
   <button id="optsClose">CLOSE</button>
+</div>
+<!-- the touch buttons' layout, opened from the options: meanwhile the buttons show where a race has them -->
+<div id="tctl">
+  <h1>TOUCH CONTROLS</h1>
+  <div id="tctlList">
+  <div class="opt"><span>Steering</span><div class="row" id="steer"></div></div>
+  <div class="opt"><span>Swap sides</span><div class="row" id="swap"></div></div>
+  </div>
+  <h2 id="tctlNote"></h2>
+  <button id="tctlClose">CLOSE</button>
 </div>
 
 <div id="howto">
@@ -153,9 +163,9 @@
     </table>
     <h3>Touch screen</h3><table>
       <tr><td>◀ ▶</td><td>Steer — the engine accelerates by itself. A thumb near them counts, for the one on its side, and slides from one to the other without lifting</td></tr>
-      <tr><td>Screen sides</td><td>With Touch steering on Screen sides (options): touch the left or the right half of the screen to steer, the last thumb down deciding. DRIFT keeps the turn going, so the thumb that steers can press it</td></tr>
+      <tr><td>Screen sides</td><td>With Steering on Screen sides (Options, Touch controls): touch the left or the right half of the screen to steer, the last thumb down deciding. DRIFT keeps the turn going, so the thumb that steers can press it</td></tr>
       <tr><td>Rocket start</td><td>Hold BRAKE during the countdown, let go just before GO</td></tr>
-      <tr><td>DRIFT · ITEM · WHISTLE · BRAKE</td><td>Buttons on the right</td></tr>
+      <tr><td>DRIFT · ITEM · WHISTLE · BRAKE</td><td>Buttons on the right. Swap sides (Options, Touch controls) puts them on the left, and ◀ ▶ on the right</td></tr>
     </table></div>
     <div><h3>Tips</h3><table>
       <tr><td>🚦 Rocket start</td><td>Accelerate in the half-second before GO, after the third red light (touch screen: let go of BRAKE then). Too early stalls the engine</td></tr>

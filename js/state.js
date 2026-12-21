@@ -98,7 +98,7 @@ function launchRace(){
 }
 function toMenu(){
   menuStep = state==='race'&&!champ() ? 'track' : 'home';
-  state='menu'; season=null; paused=false; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
+  state='menu'; season=null; paused=false; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; if($('tctl').style.display==='flex') closeTouchCtl(); $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
   buildWorld(menuTrack()); previewEngine=null; showPreview(); if(window.refreshMenu) refreshMenu();
 }
 function showPreview(){

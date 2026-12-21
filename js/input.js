@@ -4,7 +4,7 @@
 const input = {steer:0, gas:0, brake:0, drift:false, look:false};
 const touch = {left:false, right:false, drift:false, brake:false}, touchHeld = new Map(), steerHeld = new Map();   // touchHeld: the button each finger holds; steerHeld: the side each steering finger is on (menu.js)
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
-const OVERLAYS = ['ask','hof','opts','howto','gallery'];   // a question first: it can be asked over another page
+const OVERLAYS = ['ask','tctl','hof','opts','howto','gallery'];   // a question first: it can be asked over another page; the touch controls, opened from the options, before them
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
   if(typeof navigator==='undefined'||!navigator.getGamepads) return null;
@@ -92,9 +92,10 @@ function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeas
    or the lines of a page over the menu and of the pause page. On a line of choices (an option, the difficulty, a Hall of Fame track)
    left and right choose at once, as on the menu's cards; on buttons they only move the cursor, and Enter or A presses. The cursor is
    a white ring while the keyboard or a controller is in use, until the next click or touch. */
-const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', hof:'#hofKinds, #hofTracks, #hofClose',
+const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', tctl:'#tctlList .row, #tctlClose', hof:'#hofKinds, #hofTracks, #hofClose',
   gallery:'#galTop, #galGrid, #galClose', howto:'#howClose', ask:'#ask .btns'};
-const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}, ask:{at:'', row:0, col:0}};   // the cursor in the menu or on the pause page, in a page over the menu, and on a question
+// the cursor in the menu or on the pause page, in a page over the menu, in the touch controls (over the options, which keep theirs), and on a question
+const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}, sub:{at:'', row:0, col:0}, ask:{at:'', row:0, col:0}};
 const shownEl = e => !!e && e.getClientRects().length>0;
 function navLines(){   // the lines of the screen shown, top to bottom. main: the menu's cards; pick: choices; slider; keys: buttons
   const all=sel=>[...document.querySelectorAll(sel)].filter(shownEl), ov=openOverlay();
@@ -107,9 +108,10 @@ function navLines(){   // the lines of the screen shown, top to bottom. main: th
   return [{kind:'main'}];
 }
 function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
-  const ov=openOverlay(), s=ov==='ask'?nav.ask:ov?nav.page:nav.menu, at=ov||(state==='menu'?menuStep:paused?'pause':'');
+  const ov=openOverlay(), s=ov==='ask'?nav.ask:ov==='tctl'?nav.sub:ov?nav.page:nav.menu, at=ov||(state==='menu'?menuStep:paused?'pause':'');
   if(!ov) nav.page.at='';   // no page open: the next one opens on its first line, however this one was closed (its own CLOSE button too)
   if(ov!=='ask') nav.ask.at='';   // a question has its own cursor, on CANCEL each time, and the page below keeps its own
+  if(ov!=='tctl') nav.sub.at='';   // so do the touch controls, on their first line each time
   if(s.at!==at){ s.at=at; s.row=0; s.col=0; }
   if(s.row>=lines.length) s.row=0;
   return s;
@@ -153,7 +155,7 @@ function navEnter(){   // Enter or A: press the button the cursor is on; on the 
   else if(state==='menu') menuConfirm();
   navShow(false);
 }
-function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ $(ov).style.display='none'; navShow(false); } }   // closing a question answers no
+function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ if(ov==='tctl') closeTouchCtl(); else $(ov).style.display='none'; navShow(false); } }   // closing a question answers no
 function navShow(scroll){   // the ring on the element the cursor is on (on the menu's cards, the chosen card already shows it)
   document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const lines=navLines(), s=navState(lines), line=lines[s.row];
@@ -161,7 +163,7 @@ function navShow(scroll){   // the ring on the element the cursor is on (on the 
   const el=navItem(line,s); if(!el) return;
   el.classList.add('cur'); if(scroll&&el.scrollIntoView) el.scrollIntoView({block:'nearest'});
 }
-function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page,nav.ask]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
+function navReset(){ document.body.classList.remove('kbd'); for(const s of [nav.menu,nav.page,nav.sub,nav.ask]){ s.row=0; s.col=0; } }   // a click or a touch: no ring, and the keys start again from the top
 function setPaused(v,why){   // why: a line under PAUSED when the game pauses by itself
   if(v&&(state!=='race'||$('results').style.display==='flex'||(player&&player.finished))) return;
   paused=!!v; $('pause').style.display=paused?'flex':'none';

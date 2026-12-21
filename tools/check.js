@@ -11,9 +11,10 @@
 // the page is hidden (which also stops the sound), that a controller player is told how to turn the sound on,
 // that the track screen answers at once, that the game asks its questions in a page of its own, that the letter
 // keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race display
-// overlaps, that a thumb slides from one touch button to the other of its pair, that a thumb near ◀ ▶ steers and
-// that the screen's sides can steer instead, that a paused race is drawn only a few times a second, that the
-// full screen button goes in and out of full screen, and plays every whistle.
+// overlaps (its touch buttons on either side), that a thumb slides from one touch button to the other of its
+// pair, that a thumb near ◀ ▶ steers, that the screen's sides can steer instead, on either side, that the touch
+// controls page shows the buttons where a race has them, that a paused race is drawn only a few times a second,
+// that the full screen button goes in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -269,13 +270,13 @@ const CHECKS = [
       if ([...el.children].some(c => c.getBoundingClientRect().top < top - 0.5)) cut.push(id);
       if (fit && el.scrollHeight > el.clientHeight) scrolls.push(id); el.style.display = 'none';
     };
-    $('opts').style.display = 'flex'; over('opts', true); $('howto').style.display = 'flex'; over('howto'); showHof(1, 'races'); over('hof');
+    $('opts').style.display = 'flex'; over('opts', true); $('tctl').style.display = 'flex'; over('tctl', true); $('howto').style.display = 'flex'; over('howto'); showHof(1, 'races'); over('hof');
     showGallery();
     const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/png')).length;
     over('gallery');
     const opts = ['gfx', 'qual', 'fxo', 'autoq', 'fpsc'].map(id => document.querySelectorAll('#' + id + ' .trk').length);
     return { ok: cards === CHARS.length && !scrolls.length && !cut.length && engRows && trkRows && imgs === CHARS.length && opts.every(n => n >= 2),
-      info: `${cards} engine cards, ${scrolls.length ? 'scrolling on a phone held sideways: ' + scrolls.join(', ') : 'every screen and the options fit a phone held sideways'}, ` +
+      info: `${cards} engine cards, ${scrolls.length ? 'scrolling on a phone held sideways: ' + scrolls.join(', ') : 'every screen, the options and the touch controls fit a phone held sideways'}, ` +
         (cut.length ? 'top cut off: ' + cut.join(', ') + ', ' : '') +
         `up and down ${engRows && trkRows ? 'go row by row' : 'miss the row below on the ' + (engRows ? 'track' : 'engine') + ' screen'}, ${imgs} gallery portraits, option buttons ${opts.join('/')}` };
   }],
@@ -430,8 +431,8 @@ const CHECKS = [
           for (const m of MODES.map(m => m.id)) { mode = m; setStep('engine'); within($('menu'), `the engine screen (${m})`, sideways); setStep('track'); within($('menu'), `the track screen (${m})`, sideways); }
           mode = mode0; setStep('home');
           $('askText').textContent = 'Clear the Hall of Fame and the ghosts?';
-          for (const id of ['opts', 'howto', 'hof', 'gallery', 'pause', 'ask', 'results']) {
-            const el = $(id); el.style.display = 'flex'; syncClouds(); within(el, '#' + id, sideways && id === 'opts'); el.style.display = 'none';
+          for (const id of ['opts', 'tctl', 'howto', 'hof', 'gallery', 'pause', 'ask', 'results']) {
+            const el = $(id); el.style.display = 'flex'; syncClouds(); within(el, '#' + id, sideways && (id === 'opts' || id === 'tctl')); el.style.display = 'none';
           }
           return out;
         }, [safeBox(w, h, e), w > h]);
@@ -457,7 +458,7 @@ const CHECKS = [
     }
     return { ok: !bad.length, info: bad.length ? bad.slice(0, 5).join('; ') + (bad.length > 5 ? ` and ${bad.length - 5} more` : '') :
       `${IPHONES.length} iPhones, sideways and upright: the 3D view covers the screen; the home screen (with and without both resume buttons), the engine and track screens of every mode, ` +
-      'the options, the help, the Hall of Fame, the gallery, the pause, a question and the results stay within the edges the iPhone keeps clear; sideways, the menu screens and the options fit without scrolling' +
+      'the options, the touch controls, the help, the Hall of Fame, the gallery, the pause, a question and the results stay within the edges the iPhone keeps clear; sideways, the menu screens, the options and the touch controls fit without scrolling' +
       (BROWSER === 'chromium' ? '; given an iPhone 13\'s edges by Chromium itself, the page keeps them clear' : '') };
   })],
 
@@ -472,6 +473,13 @@ const CHECKS = [
     want(until(() => key('ArrowDown'), on('#mHome .btns')) && until(() => key('ArrowRight'), () => cur() === $('optsBtn'), 4), 'the buttons below the modes');
     key('Enter'); want($('opts').style.display === 'flex', 'OPTIONS with Enter');
     want(until(() => key('ArrowDown'), on('#camd')) && (key('ArrowRight'), settings.cam !== cam0), 'an option');
+    // down to Touch controls, Enter opens them over the options, an option changes, Escape comes back to the options, the cursor where it was
+    const swap0 = settings.swap;
+    want(until(() => key('ArrowDown'), () => cur() === $('tctlBtn'), 3) && (key('Enter'), $('tctl').style.display === 'flex') &&
+      until(() => key('ArrowDown'), on('#swap'), 3) && (key('ArrowRight'), settings.swap !== swap0), 'the touch controls');
+    key('Escape'); want($('tctl').style.display === 'none' && $('opts').style.display === 'flex' && cur() === $('tctlBtn') && !$('game').classList.contains('preview'),
+      'the way back from the touch controls');
+    if (settings.swap !== swap0) { settings.swap = swap0; saveSettings(); }
     key('Escape'); want($('opts').style.display === 'none' && cur() === $('optsBtn'), 'the way back from the options');
     if (settings.cam !== cam0) { settings.cam = cam0; saveSettings(); }
     want(until(() => key('ArrowLeft'), () => cur() === $('hofBtn'), 4), 'HALL OF FAME');
@@ -490,7 +498,7 @@ const CHECKS = [
     want(until(() => btn(13), on('#mHome .btns')) && (btn(0), !!openOverlay()) && (btn(1), !openOverlay()), 'a page with the A and B buttons');
     delete navigator.getGamepads; mode = mode0; toMenu();
     return { ok: !missed.length, info: missed.length ? 'out of reach: ' + missed.join(', ') :
-      'the arrows and Enter reach the buttons below the modes, the options, the Hall of Fame, the difficulty and the pause buttons; A and B open and close a page' };
+      'the arrows and Enter reach the buttons below the modes, the options and the touch controls over them, the Hall of Fame, the difficulty and the pause buttons; A and B open and close a page' };
   }],
 
   ['A race pauses when the controller in use disconnects', () => {
@@ -641,19 +649,23 @@ const CHECKS = [
           const over = await page.evaluate(([when, safe]) => {
             dispatchEvent(new Event('resize'));
             if (when === 'go') $('msg').textContent = 'GO!';   // the game takes it away after 0.9 s, and the sizes take longer
-            posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
             const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight'].concat(when === 'race' ? [] : ['msg']);
             const box = el => {   // the countdown: as wide as its text, not its line across the screen, and as high as that line, not its font, whose height differs between fonts
               const b = el.getBoundingClientRect(); if (el.id !== 'msg') return b;
               const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(); return { left: t.left, right: t.right, top: b.top, bottom: b.bottom };
             };
-            const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length && (el.id !== 'msg' || el.textContent !== '')).map(([id, el]) => [id, box(el)]), out = [];
-            for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
-              const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-              if (dx > 0.5 && dy > 0.5) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
+            const swap0 = settings.swap, out = [];
+            for (const swap of [false, true]) {   // the touch buttons as they come, then with Swap sides: ◀ ▶ on the right, the other buttons on the left
+              settings.swap = swap; posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
+              const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length && (el.id !== 'msg' || el.textContent !== '')).map(([id, el]) => [id, box(el)]);
+              const say = x => out.push((swap ? 'sides swapped, ' : '') + x);
+              for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
+                const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                if (dx > 0.5 && dy > 0.5) say(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
+              }
+              for (const [n, b] of rs) { const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top, b.bottom - safe.b); if (past > 0.5) say(`${n} ${Math.round(past)} px past the edge`); }
             }
-            for (const [n, b] of rs) { const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top, b.bottom - safe.b); if (past > 0.5) out.push(`${n} ${Math.round(past)} px past the edge`); }
-            posPopT = 0; hud(0);
+            settings.swap = swap0; posPopT = 0; hud(0);
             return out;
           }, [when, safeBox(w, h, e)]);
           if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'race' ? '' : when === 'go' ? 'GO!, ' : 'countdown, '}${sizeName(w, h, name)}: ${over.join(', ')}`);
@@ -664,7 +676,7 @@ const CHECKS = [
       await edges(page, null); await page.setViewportSize(size);
       await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, in a split screen, and on ten iPhones filling their screens, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap, and stay within the window, on an iPhone within the edges it keeps clear' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, in a split screen, and on ten iPhones filling their screens, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four, with the touch buttons as they come and with their sides swapped: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap, and stay within the window, on an iPhone within the edges it keeps clear' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
@@ -704,9 +716,10 @@ const CHECKS = [
   })],
 
   ['A thumb near ◀ ▶ steers, for the one on its side, and the screen\'s sides can steer instead', inNode(async page => {
-    // ◀ ▶ sit on a larger pad parted between them: a thumb need not hit either. With Touch steering on Screen sides, ◀ ▶ go and either
-    // half of the 3D view steers, the last thumb down deciding; DRIFT, on the right, keeps the turn of the thumb that steered and moved
-    // onto it (slid, or lifted up to 0.4 s before), and the other buttons do not steer
+    // ◀ ▶ sit on a larger pad parted between them: a thumb need not hit either. With Steering on Screen sides, ◀ ▶ go and either half
+    // of the 3D view steers, the last thumb down deciding; DRIFT, on the right, keeps the turn of the thumb that steered and moved onto it
+    // (slid, or lifted up to 0.4 s before), and the other buttons do not steer. With Swap sides, the same with ◀ ▶ on the right and DRIFT
+    // on the left
     if (BROWSER !== 'chromium') return { skip: true, info: `only Chromium lets the tools slide a finger; in ${BROWSER_NAME} they can only tap` };
     const cdp = await page.context().newCDPSession(page), bad = [];
     const fingers = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y: p.y })) });
@@ -719,20 +732,27 @@ const CHECKS = [
     const steerAs = s => page.evaluate(s => {   // the choice in the options, as a player makes it
       const b = document.querySelector(`#steer .trk[data-i="${s}"]`); if (!b) return { missing: true }; b.click(); update(1 / 30);
       return { saved: JSON.parse(localStorage.getItem('ssr_settings')).steer, arrows: ['tPad', 'tLeft', 'tRight'].filter(id => $(id) && $(id).getClientRects().length).length }; }, s);
-    let steer0;
+    const swapAs = on => page.evaluate(on => {
+      const b = document.querySelector(`#swap .trk[data-i="${on ? 'on' : 'off'}"]`); if (!b) return { missing: true }; b.click(); update(1 / 30);
+      return { saved: JSON.parse(localStorage.getItem('ssr_settings')).swap }; }, on);
+    const spots = () => {   // where to put a thumb, with the buttons where they are now
+      const box = id => $(id).getBoundingClientRect(), c = id => { const r = box(id); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+      const L = box('tLeft'), R = box('tRight');
+      return { L: c('tLeft'), R: c('tRight'), D: c('tDrift'), I: c('tItem'),
+        belowL: { x: L.x + L.width / 2, y: Math.min(innerHeight - 2, L.bottom + 8) }, belowR: { x: R.x + R.width / 2, y: Math.min(innerHeight - 2, R.bottom + 8) },
+        pastL: { x: L.left - 24, y: L.y + L.height / 2 }, pastR: { x: R.right + 24, y: R.y + R.height / 2 },
+        gap: { x: (L.right + R.left) / 2 - 1, y: L.y + 4 }, mid: { x: innerWidth / 2, y: innerHeight / 2 },
+        left: { x: innerWidth * 0.38, y: innerHeight * 0.85 }, right: { x: innerWidth * 0.62, y: innerHeight * 0.85 } };   // clear of the buttons on either side
+    };
+    let was;
     try {
-      const at = await page.evaluate(() => {   // a race on a touch screen; the item only counts its presses
-        const steer0 = settings.steer; settings.steer = 'buttons';   // as by default
+      was = await page.evaluate(() => {   // a race on a touch screen, with the buttons as they come; the item only counts its presses
+        const was = { steer: settings.steer, swap: settings.swap }; settings.steer = 'buttons'; settings.swap = false;
         toMenu(); touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 30; i++) update(1 / 30);
         window.__real = { playerItem }; window.__used = []; playerItem = () => __used.push('item');
-        const box = id => $(id).getBoundingClientRect(), c = id => { const r = box(id); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-        const L = box('tLeft'), R = box('tRight');
-        return { steer0, L: c('tLeft'), R: c('tRight'), D: c('tDrift'), I: c('tItem'),
-          belowL: { x: L.x + L.width / 2, y: Math.min(innerHeight - 2, L.bottom + 8) }, pastR: { x: R.right + 24, y: R.y + R.height / 2 },
-          gap: { x: (L.right + R.left) / 2 - 1, y: L.y + 4 }, mid: { x: innerWidth / 2, y: innerHeight / 2 },
-          left: { x: innerWidth * 0.2, y: innerHeight * 0.8 }, right: { x: innerWidth * 0.62, y: innerHeight * 0.85 } };
+        return was;
       });
-      steer0 = at.steer0;
+      const at = await page.evaluate(spots);
       // ◀ ▶: near them counts
       await down(1, at.belowL); await expect('a thumb just below ◀', 'left');
       if (!await page.evaluate(() => $('tLeft').classList.contains('on'))) bad.push('◀ does not light up while held');
@@ -761,13 +781,94 @@ const CHECKS = [
         const out = `${input.steer} ${input.drift}`; touchHeld.delete(-1); steerHeld.delete(-2); syncTouch(); return out; });
       if (r !== '-1 true') bad.push(`the game reads the right half and DRIFT as steer and drift ${r}, not -1 true`);
       const back = await steerAs('buttons'); if (back.saved !== 'buttons' || back.arrows !== 3) bad.push(`back on the buttons, ${back.arrows} of the pad, ◀ and ▶ show`);
+      // the sides swapped: ◀ ▶ on the right, DRIFT on the left
+      const sw = await swapAs(true);
+      if (sw.missing) { bad.push('the options have no Swap sides choice'); return { ok: false, info: bad.join('; ') }; }
+      if (sw.saved !== true) bad.push(`choosing Swap sides saved ${sw.saved}`);
+      const at2 = await page.evaluate(spots);
+      if (!(at2.L.x > at.mid.x && at2.D.x < at.mid.x)) bad.push('with the sides swapped, ◀ ▶ are not on the right or DRIFT not on the left');
+      await down(1, at2.belowR); await expect('sides swapped, a thumb just below ▶', 'right');
+      await slide(1, at2.pastL); await expect('sides swapped, slid just past ◀', 'left'); await up(1);
+      await down(1, at2.gap); await expect('sides swapped, a thumb between them, nearer ◀', 'left'); await up(1);
+      await down(2, at2.D); await expect('sides swapped, DRIFT', 'drift'); await up(2);
+      await steerAs('sides');
+      await down(1, at2.left); await expect('sides swapped and the screen\'s sides, a thumb on the left half', 'left');
+      await slide(1, at2.D); await expect('sides swapped and the screen\'s sides, the left half slid onto DRIFT', 'left+drift'); await up(1);
+      await steerAs('buttons'); await swapAs(false);
     } finally {
       for (const id of Object.keys(fingers)) await up(id);
-      await page.evaluate(s => { if (window.__real) ({ playerItem } = __real); if (s) { settings.steer = s; saveSettings(); } touchMode = false; toMenu(); }, steer0);
+      await page.evaluate(was => { if (window.__real) ({ playerItem } = __real); if (was) { Object.assign(settings, was); saveSettings(); } touchMode = false; toMenu(); }, was);
       await cdp.detach();
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb below ◀, just past ▶ or between them steers for the one on its side, and the 3D view does not; with Screen sides (saved), ◀ ▶ go, ' +
-      'either half steers, the last thumb down deciding and a slide across the middle changing side, DRIFT keeps the turn of the thumb slid onto it or let go just before, and ITEM does not steer' };
+      'either half steers, the last thumb down deciding and a slide across the middle changing side, DRIFT keeps the turn of the thumb slid onto it or let go just before, and ITEM does not steer; ' +
+      'with the sides swapped (saved), the same with ◀ ▶ on the right and DRIFT on the left' };
+  })],
+
+  ['The touch controls swap the sides and show the buttons where a race has them', inNode(async page => {
+    // Options, Touch controls: Steering, ◀ ▶ or the screen's sides, and Swap sides, ◀ ▶ on the right and the other buttons on the left.
+    // Meanwhile the race display shows its touch buttons over the page, as a picture: where a race has them, clear of the page's own
+    // choices and buttons, which take the touches. On a phone sideways and upright, small and not, and in a laptop's window
+    const size = page.viewportSize(), bad = [];
+    const SIZES = [[844, 390, { l: 47, r: 47, b: 21 }, '13'], [568, 290], [390, 797, { b: 34 }, '13 upright'], [320, 568], [1280, 720]];
+    try {
+      for (const [w, h, e, name] of SIZES) {
+        await page.setViewportSize({ width: w, height: h }); await edges(page, e);
+        const out = await page.evaluate(() => {
+          dispatchEvent(new Event('resize'));
+          const out = [], was = { steer: settings.steer, swap: settings.swap }, mid = innerWidth / 2;
+          const LAYOUTS = [['buttons', false], ['buttons', true], ['sides', false], ['sides', true]];
+          const name = (steer, swap) => (steer === 'sides' ? 'Screen sides' : '◀ ▶') + (swap ? ', sides swapped' : '');
+          const boxes = () => Object.fromEntries(['tLeft', 'tRight', 'tWhistle', 'tItem', 'tDrift', 'tBrake'].filter(id => $(id).getClientRects().length).map(id => [id, $(id).getBoundingClientRect()]));
+          const cx = r => r.left + r.width / 2, meet = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+          const textBox = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };   // a line of text: as wide as its words
+          if (!$('tctlBtn') || !$('swap')) return ['the options have no Touch controls with Swap sides'];
+          toMenu(); $('optsBtn').click(); $('tctlBtn').click();
+          if ($('tctl').style.display !== 'flex' || !$('game').classList.contains('preview')) out.push('Touch controls, in the options, do not open with the buttons shown');
+          const shown = {};
+          for (const [steer, swap] of LAYOUTS) {   // chosen as a player does, by clicking
+            document.querySelector(`#steer .trk[data-i="${steer}"]`).click(); document.querySelector(`#swap .trk[data-i="${swap ? 'on' : 'off'}"]`).click();
+            const b = shown[name(steer, swap)] = boxes(), say = x => out.push(`${name(steer, swap)}: ${x}`);
+            if ((steer === 'sides') === ('tLeft' in b || 'tRight' in b)) say(steer === 'sides' ? '◀ ▶ show' : '◀ ▶ do not show');
+            if ('tLeft' in b && 'tRight' in b) {
+              if (cx(b.tLeft) >= cx(b.tRight)) say('◀ is right of ▶');
+              if ((cx(b.tLeft) > mid) !== swap) say(`◀ ▶ are on the ${swap ? 'left' : 'right'}`);
+            }
+            for (const id of ['tWhistle', 'tItem', 'tDrift', 'tBrake']) if (!(id in b)) say(`#${id} does not show`); else if ((cx(b[id]) < mid) !== swap) say(`#${id} is on the ${swap ? 'right' : 'left'}`);
+            for (const el of document.querySelectorAll('#tctl h1 .ctext, #tctl .opt > span, #tctl .trk, #tctlNote, #tctlClose')) {   // the page's own, clear of them
+              const r = el.id === 'tctlNote' ? textBox(el) : el.getBoundingClientRect();
+              for (const [id, q] of Object.entries(b)) if (meet(r, q)) say(`#${id} covers ${el.id ? '#' + el.id : el.tagName === 'SPAN' ? '"' + el.textContent + '"' : el.textContent.trim()}`);
+            }
+            const hit = document.elementFromPoint(cx(b.tBrake), b.tBrake.top + b.tBrake.height / 2);
+            if (hit && hit.closest('#touch')) say('the buttons shown take touches');
+          }
+          const saved = JSON.parse(localStorage.getItem('ssr_settings'));
+          if (saved.steer !== 'sides' || saved.swap !== true) out.push(`the last choice saved ${saved.steer} and ${saved.swap ? 'swapped' : 'not swapped'}`);
+          $('tctlClose').click();
+          if ($('game').getClientRects().length || $('game').classList.contains('preview')) out.push('the buttons still show once the page is closed');
+          if ($('opts').style.display !== 'flex') out.push('closing the touch controls closed the options too');
+          $('optsClose').click();
+          touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 5; i++) update(1 / 30);   // a race: the same places
+          for (const [steer, swap] of LAYOUTS) {
+            settings.steer = steer; settings.swap = swap; hud(0);
+            const b = boxes(), p = shown[name(steer, swap)], say = x => out.push(`${name(steer, swap)}: ${x}`);
+            if (Object.keys(b).join() !== Object.keys(p).join()) say(`a race shows ${Object.keys(b).join(', ')}, the page ${Object.keys(p).join(', ')}`);
+            else for (const id in b) if (['left', 'top', 'width', 'height'].some(k => Math.abs(b[id][k] - p[id][k]) > 0.5)) say(`#${id} is elsewhere in a race`);
+            const hit = document.elementFromPoint(cx(b.tBrake), b.tBrake.top + b.tBrake.height / 2);
+            if (!hit || !hit.closest('#tBrake')) say('in a race, BRAKE takes no touch');
+          }
+          Object.assign(settings, was); saveSettings(); touchMode = false; toMenu();
+          return out;
+        });
+        for (const x of out) bad.push(`${sizeName(w, h, name)}: ${x}`);
+      }
+    } finally {
+      await edges(page, null); await page.setViewportSize(size); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); });
+    }
+    return { ok: !bad.length, info: bad.length ? bad.slice(0, 6).join('; ') + (bad.length > 6 ? ` and ${bad.length - 6} more` : '') :
+      'from the options, the touch controls show the touch buttons over the page, without taking touches, where a race has them, in all four layouts, on an iPhone 13 sideways and upright, ' +
+      'a small phone sideways and upright, and a laptop\'s window: ◀ ▶ left of the other buttons, or right with the sides swapped, and gone with the screen\'s sides; ' +
+      'the page\'s choices, note and button stay clear of them, the choice is saved, and closing the page takes the buttons away and leaves the options open' };
   })],
 
   ['A paused race is drawn only a few times a second', () => {
