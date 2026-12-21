@@ -5,8 +5,8 @@
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
 // (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
-// screen fits a laptop's window and a phone held upright, that a race pauses when the controller in use
-// disconnects or the page is hidden (which also stops the sound), that a
+// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that a
+// race pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
 // upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
@@ -14,6 +14,7 @@
 // and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
+const fs = require('fs'), path = require('path');
 const { openGame, launchBrowser, run, GAME, BROWSER, BROWSER_NAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
 
@@ -269,6 +270,35 @@ const CHECKS = [
     return homeFits(page, [[320, 568], [360, 560], [375, 548], [375, 629], [390, 664], [430, 739], [360, 780], [412, 839], [390, 797]]);
   })],
 
+  ['The game can go on a phone\'s home screen', inNode(async page => {
+    // the manifest and the icons that the page names: an iPhone shows the apple-touch-icon, Android and computers the manifest's.
+    // Each must be a PNG of its stated size without transparency, which an iPhone fills with black
+    const page0 = require('url').fileURLToPath(GAME), root = path.dirname(page0), html = fs.readFileSync(page0, 'utf8'), bad = [];   // the page checked (GAME_FILE)
+    const named = rel => (html.match(new RegExp(`<link rel="${rel}" href="([^"]+)"`)) || [])[1];
+    const file = named('manifest'), touch = named('apple-touch-icon');
+    if (!file) return { ok: false, info: 'the page names no manifest' };
+    let m; try { m = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')); } catch (e) { return { ok: false, info: `${file}: ${e.message}` }; }
+    for (const k of ['name', 'short_name', 'start_url', 'display', 'background_color', 'theme_color']) if (!m[k]) bad.push(`${file} has no ${k}`);
+    if (m.display !== 'standalone') bad.push(`its display is ${m.display}: an iPhone honours only standalone`);
+    const icons = (m.icons || []).map(i => [i.src, i.sizes]);
+    for (const s of ['192x192', '512x512']) if (!icons.some(([, z]) => z === s)) bad.push(`${file} has no ${s} icon`);
+    if (touch) icons.push([touch, '180x180']); else bad.push('the page names no apple-touch-icon');
+    for (const [src, sizes] of icons) {
+      if (!fs.existsSync(path.join(root, src))) { bad.push(`${src} is missing`); continue; }
+      const r = await page.evaluate(async url => {
+        const img = new Image(); img.src = url; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+        let clear = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) clear++;
+        return { size: c.width + 'x' + c.height, clear };
+      }, 'data:image/png;base64,' + fs.readFileSync(path.join(root, src)).toString('base64'));
+      if (r.size !== sizes) bad.push(`${src} is ${r.size}, not ${sizes}`);
+      if (r.clear) bad.push(`${src} has ${r.clear} see-through pixels`);
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') :
+      `${file}: "${m.short_name}", ${m.display}; ${icons.map(([s, z]) => `${s.split('/').pop()} ${z}`).join(', ')}: each a PNG of its size, without transparency` };
+  })],
+
   ['The keyboard and a controller reach every page', () => {
     toMenu(); const mode0 = mode, cam0 = settings.cam, diff0 = diff, trk0 = selTrack, missed = [];
     const key = code => { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); };
@@ -431,7 +461,8 @@ const CHECKS = [
     const size = page.viewportSize(), bad = [];
     const SIZES = [[320, 568], [360, 780], [375, 667], [390, 844], [430, 932],   // upright
       [568, 290], [640, 304], [780, 340], [800, 304], [844, 350], [915, 380],   // sideways, under the browser's bars
-      [568, 320], [844, 390], [400, 340], [450, 360]];   // sideways, and a split screen
+      [568, 320], [844, 390], [400, 340], [450, 360],   // sideways, and a split screen
+      [750, 390], [734, 393], [814, 430]];   // sideways, opened from an iPhone's home screen: no browser's bars, the page within the screen's safe area
     try {
       for (const m of ['single', 'trial']) for (const when of ['countdown', 'go', 'race']) {
         await page.evaluate(([m, when]) => {   // on a touch screen, with the frame counter on, as after a lap: the race with two lines of information, the time trial (no place) with four
@@ -470,7 +501,7 @@ const CHECKS = [
       await page.setViewportSize(size);
       await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, and in a split screen, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, opened from an iPhone\'s home screen, and in a split screen, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {

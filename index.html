@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <title>Sodor Steam Racers</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- a phone or a tablet can put the game on its home screen, from where it opens without the browser's bars. The manifest only from
+     a server: a page opened from its file cannot read it, and WebKit says so in the console -->
+<script>if(location.protocol!=='file:') document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">');</script>
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Steam Racers">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0d2f78">
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>

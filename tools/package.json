@@ -7,7 +7,8 @@
     "render": "node render.js",
     "sim": "node sim.js",
     "effects": "node effects.js",
-    "whistle": "node whistle.js"
+    "whistle": "node whistle.js",
+    "icons": "node icons.js"
   },
   "devDependencies": {
     "playwright": "1.65.1"

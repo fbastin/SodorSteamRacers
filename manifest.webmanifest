@@ -1,0 +1,15 @@
+{
+  "name": "Sodor Steam Racers",
+  "short_name": "Steam Racers",
+  "description": "A 3D kart-style racing game in the browser, with steam engines as racers (unofficial fan project)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d2f78",
+  "theme_color": "#0d2f78",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
