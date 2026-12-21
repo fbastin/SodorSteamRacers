@@ -21,6 +21,7 @@ function buildMenu(){
   for(const id of ['fxo','autoq','fpsc']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   $('qual').innerHTML=['low','medium','high'].map(q=>'<div class="trk" data-i="'+q+'">'+q[0].toUpperCase()+q.slice(1)+'</div>').join('');
   $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
+  $('steer').innerHTML='<div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
   $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
   const mark=()=>{
     document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
@@ -38,6 +39,7 @@ function buildMenu(){
     document.querySelectorAll('#qual .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.quality));
     for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
     document.querySelectorAll('#camd .trk').forEach(e=>e.classList.toggle('sel',+e.dataset.i===settings.cam));
+    document.querySelectorAll('#steer .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.steer));
     TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
     $('tracks').style.display = champ() ? 'none' : 'flex';
     $('cups').style.display = mode==='cup' ? 'flex' : 'none';
@@ -71,6 +73,7 @@ function buildMenu(){
   pick('music','.trk',i=>{ setMusic(i); });
   pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('camd','.trk',i=>{ settings.cam=+i; saveSettings(); });
+  pick('steer','.trk',i=>{ settings.steer=i; saveSettings(); });
   pick('fxo','.trk',i=>{ settings.fx=i==='on'; saveSettings(); });
   pick('autoq','.trk',i=>{ settings.autoQ=i==='on'; PERF.stuck=false; saveSettings(); });
   pick('fpsc','.trk',i=>{ settings.fpsShow=i==='on'; $('fps').hidden=!settings.fpsShow; saveSettings(); });
@@ -226,7 +229,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; if(keys.look===e.code) keys.look=false; });
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; touchHeld.clear(); for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; touchHeld.clear(); steerHeld.clear(); steerKeep.held=null; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
 let hiddenSuspend=false;   // the sound was stopped because the page was hidden, so it comes back with the page
 if(document.addEventListener) document.addEventListener('visibilitychange',()=>{   // a hidden page pauses the race and makes no sound (the menu's music, the results)
   if(document.hidden&&state==='race'&&!paused) setPaused(true);
@@ -246,16 +249,44 @@ function syncSoundHint(){   // browsers start the sound after a key, a click or 
   const blocked=padInUse&&!!AC&&AC.state!=='running'&&audioClock===null&&!hiddenSuspend&&!(ua&&ua.hasBeenActive);
   if(h&&h.hidden===blocked) h.hidden=!blocked;
 }
-const PAIR={left:'right', right:'left', drift:'brake', brake:'drift'};   // a finger slides from one button of a pair to the other
-function syncTouch(){ for(const k in touch) touch[k]=false; for(const k of touchHeld.values()) touch[k]=true; }
-document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens
+const PAIR={drift:'brake', brake:'drift'};   // a finger slides from one button of a pair to the other
+/* Steering on a touch screen: each finger on a steering surface turns to its side of the surface's middle line, the last one down
+   deciding, and changes side as it slides across the line. The surface is the pad under ◀ ▶, larger than them and parted between
+   the two, so that a thumb need not hit either; or with Touch steering on Screen sides, the race's whole 3D view, parted in the
+   middle. There, DRIFT keeps the turn going (the turn of the last steering thumb, lifted while DRIFT is held or up to 0.4 s before
+   it), so that the thumb that steers can press it: DRIFT is on the right, and drifting needs a turn */
+const sides = () => settings.steer==='sides', steerKeep = {side:null, at:-1e9, held:null};
+function syncTouch(){
+  for(const k in touch) touch[k]=false; for(const k of touchHeld.values()) touch[k]=true;
+  if(!touch.drift) steerKeep.held=null;   // the kept turn goes with DRIFT
+  const side=[...steerHeld.values()].pop()||steerKeep.held; if(side) touch[side]=true;
+  document.querySelectorAll('#touch .tb').forEach(el=>el.classList.toggle('on',!!touch[el.dataset.k]));   // what steers or is held lights up
+}
+function steerLifted(side){ if(sides()&&!steerHeld.size){ steerKeep.side=side; steerKeep.at=performance.now(); if(touch.drift) steerKeep.held=side; } }
+function driftPressed(){ if(sides()&&!steerHeld.size&&performance.now()-steerKeep.at<400) steerKeep.held=steerKeep.side; }
+function steerSurface(el, on, middle){   // on(e): whether this finger steers here; middle(): the x that parts left from right
+  const side=e=>e.clientX<middle()?'left':'right';
+  el.addEventListener('pointerdown',e=>{ if(!on(e)) return; e.preventDefault(); touchMode=true; initAudio();
+    steerHeld.set(e.pointerId,side(e)); try{ el.setPointerCapture(e.pointerId); }catch(_){} syncTouch(); });
+  el.addEventListener('pointermove',e=>{ const s=steerHeld.get(e.pointerId); if(!s) return;
+    const over=sides()&&document.elementFromPoint(e.clientX,e.clientY);
+    if(over&&over.closest('#tDrift')){ steerHeld.delete(e.pointerId); steerLifted(s); touchHeld.set(e.pointerId,'drift'); driftPressed(); syncTouch(); return; }   // slid onto DRIFT: it drifts, turning on
+    if(side(e)!==s){ steerHeld.set(e.pointerId,side(e)); syncTouch(); } });
+  const lift=e=>{ const s=steerHeld.get(e.pointerId);
+    if(s){ steerHeld.delete(e.pointerId); steerLifted(s); syncTouch(); } else if(touchHeld.delete(e.pointerId)) syncTouch(); };   // or a thumb slid onto DRIFT
+  for(const t of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(t,lift);
+}
+steerSurface($('tPad'), ()=>true, ()=>{ const l=$('tLeft').getBoundingClientRect(), r=$('tRight').getBoundingClientRect(); return (l.right+r.left)/2; });
+steerSurface($('gl'), e=>e.pointerType!=='mouse'&&sides()&&state==='race', ()=>innerWidth/2);
+document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens (◀ ▶ only show: the pad takes their touches)
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();
-    if(k==='item') playerItem(); else if(k==='whistle') playerWhistle(); else if(k==='pause') setPaused(!paused); else { touchHeld.set(e.pointerId,k); syncTouch(); }
+    if(k==='item') playerItem(); else if(k==='whistle') playerWhistle(); else if(k==='pause') setPaused(!paused);
+    else { touchHeld.set(e.pointerId,k); if(k==='drift') driftPressed(); syncTouch(); }
     try{ el.setPointerCapture(e.pointerId); }catch(_){} };
   el.onpointermove=e=>{ const held=touchHeld.get(e.pointerId); if(!held) return;   // on the other button of its pair, the finger holds that one; off both, it keeps its own
     const over=document.elementFromPoint(e.clientX,e.clientY), to=over&&over.closest('#touch .tb');
-    if(to&&to.dataset.k===PAIR[held]){ touchHeld.set(e.pointerId,PAIR[held]); syncTouch(); } };
+    if(to&&to.dataset.k===PAIR[held]){ touchHeld.set(e.pointerId,PAIR[held]); if(PAIR[held]==='drift') driftPressed(); syncTouch(); } };
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{ if(touchHeld.delete(e.pointerId)) syncTouch(); };
 });
 $('optsBtn').onclick=()=>{ initAudio(); $('opts').style.display='flex'; syncClouds(); }; $('optsClose').onclick=()=>{ $('opts').style.display='none'; };

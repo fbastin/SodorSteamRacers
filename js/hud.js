@@ -31,7 +31,8 @@ function hud(dt){
   else if(player.item) ih=(player.item==='triple'?flames(player.charges):ITEMS[player.item].icon)+'<span>'+ITEMS[player.item].name+(player.item==='triple'?' ×'+player.charges:'')+'</span>';
   setH('item',ih);
   setS('drift','opacity',player.drift>0?'1':'0'); setS('driftBar','width',clamp(player.drift/TIER_T[3]*100,0,100).toFixed(0)+'%'); setS('driftBar','background',['#ffffff','#4cc9ff','#ffa630','#c77dff'][player.tier]);
-  if(hudC.cls!==touchMode){ hudC.cls=touchMode; $('game').className=touchMode?'touch':''; }
+  const cls=touchMode?(settings.steer==='sides'?'touch sides':'touch'):'';   // sides: Touch steering on Screen sides, without ◀ ▶
+  if(hudC.cls!==cls){ hudC.cls=cls; $('game').className=cls; }
   const g=$('map').getContext('2d'); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
   if(ghostMesh&&ghostMesh.visible){ g.beginPath(); g.arc(mx(ghostMesh.position.x),my(ghostMesh.position.z),5,0,7); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
   for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle='#'+k.c.color.toString(16).padStart(6,'0'); g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }

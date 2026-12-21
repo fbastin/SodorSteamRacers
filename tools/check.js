@@ -11,8 +11,9 @@
 // the page is hidden (which also stops the sound), that a controller player is told how to turn the sound on,
 // that the track screen answers at once, that the game asks its questions in a page of its own, that the letter
 // keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race display
-// overlaps, that a thumb slides from one touch button to the other of its pair, that a paused race is drawn only
-// a few times a second, that the full screen button goes in and out of full screen, and plays every whistle.
+// overlaps, that a thumb slides from one touch button to the other of its pair, that a thumb near ◀ ▶ steers and
+// that the screen's sides can steer instead, that a paused race is drawn only a few times a second, that the
+// full screen button goes in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -700,6 +701,73 @@ const CHECKS = [
       await cdp.detach();
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb slides from ◀ to ▶ and back, and from DRIFT to BRAKE, with two thumbs at once; off the buttons it keeps its own, over ITEM and WHISTLE it uses neither, and lifted it lets go' };
+  })],
+
+  ['A thumb near ◀ ▶ steers, for the one on its side, and the screen\'s sides can steer instead', inNode(async page => {
+    // ◀ ▶ sit on a larger pad parted between them: a thumb need not hit either. With Touch steering on Screen sides, ◀ ▶ go and either
+    // half of the 3D view steers, the last thumb down deciding; DRIFT, on the right, keeps the turn of the thumb that steered and moved
+    // onto it (slid, or lifted up to 0.4 s before), and the other buttons do not steer
+    if (BROWSER !== 'chromium') return { skip: true, info: `only Chromium lets the tools slide a finger; in ${BROWSER_NAME} they can only tap` };
+    const cdp = await page.context().newCDPSession(page), bad = [];
+    const fingers = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y: p.y })) });
+    const settle = () => page.evaluate(() => new Promise(r => setTimeout(r, 60)));
+    const down = async (id, p) => { fingers[id] = p; await send('touchStart'); await settle(); }, move = (id, p) => { fingers[id] = p; return send('touchMove'); };
+    const up = async id => { const p = fingers[id]; delete fingers[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id: +id, x: p.x, y: p.y }] }); await settle(); };
+    const slide = async (id, to) => { const from = fingers[id]; for (let i = 1; i <= 6; i++) await move(id, { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }); await settle(); };
+    const held = () => page.evaluate(() => Object.keys(touch).filter(k => touch[k]).join('+') || 'nothing');
+    const expect = async (when, want) => { const got = await held(); if (got !== want) bad.push(`${when}: ${got} held, not ${want}`); };
+    const steerAs = s => page.evaluate(s => {   // the choice in the options, as a player makes it
+      const b = document.querySelector(`#steer .trk[data-i="${s}"]`); if (!b) return { missing: true }; b.click(); update(1 / 30);
+      return { saved: JSON.parse(localStorage.getItem('ssr_settings')).steer, arrows: ['tPad', 'tLeft', 'tRight'].filter(id => $(id) && $(id).getClientRects().length).length }; }, s);
+    let steer0;
+    try {
+      const at = await page.evaluate(() => {   // a race on a touch screen; the item only counts its presses
+        const steer0 = settings.steer; settings.steer = 'buttons';   // as by default
+        toMenu(); touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 30; i++) update(1 / 30);
+        window.__real = { playerItem }; window.__used = []; playerItem = () => __used.push('item');
+        const box = id => $(id).getBoundingClientRect(), c = id => { const r = box(id); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+        const L = box('tLeft'), R = box('tRight');
+        return { steer0, L: c('tLeft'), R: c('tRight'), D: c('tDrift'), I: c('tItem'),
+          belowL: { x: L.x + L.width / 2, y: Math.min(innerHeight - 2, L.bottom + 8) }, pastR: { x: R.right + 24, y: R.y + R.height / 2 },
+          gap: { x: (L.right + R.left) / 2 - 1, y: L.y + 4 }, mid: { x: innerWidth / 2, y: innerHeight / 2 },
+          left: { x: innerWidth * 0.2, y: innerHeight * 0.8 }, right: { x: innerWidth * 0.62, y: innerHeight * 0.85 } };
+      });
+      steer0 = at.steer0;
+      // ◀ ▶: near them counts
+      await down(1, at.belowL); await expect('a thumb just below ◀', 'left');
+      if (!await page.evaluate(() => $('tLeft').classList.contains('on'))) bad.push('◀ does not light up while held');
+      await slide(1, at.pastR); await expect('slid just past ▶', 'right'); await up(1);
+      await down(1, at.gap); await expect('a thumb between them, nearer ◀', 'left'); await up(1);
+      await down(1, at.mid); await expect('a thumb on the 3D view, with the buttons', 'nothing'); await up(1);
+      await down(1, at.L); await up(1); await down(2, at.D); await expect('DRIFT pressed just after ◀ was let go', 'drift'); await up(2);
+      // the screen's sides
+      const st = await steerAs('sides');
+      if (st.missing) { bad.push('the options have no Touch steering choice'); return { ok: false, info: bad.join('; ') }; }
+      if (st.saved !== 'sides') bad.push(`choosing Screen sides saved ${st.saved}`);
+      if (st.arrows) bad.push(`with the screen's sides, ${st.arrows} of the pad, ◀ and ▶ still show`);
+      await down(1, at.left); await expect('a thumb on the left half', 'left');
+      await down(2, at.right); await expect('a second on the right half', 'right');
+      await up(2); await expect('the second lifted', 'left');
+      await slide(1, at.right); await expect('the first slid across the middle', 'right');
+      await slide(1, at.D); await expect('slid onto DRIFT', 'right+drift');
+      await up(1); await expect('lifted', 'nothing');
+      await down(1, at.right); await up(1); await down(2, at.D); await expect('DRIFT pressed just after the right half was let go', 'right+drift'); await up(2);
+      await down(1, at.left); await down(2, at.D); await expect('the left half, then DRIFT', 'left+drift');
+      await up(1); await expect('the left half let go while DRIFT is held', 'left+drift');
+      await up(2); await expect('DRIFT let go', 'nothing');
+      await down(1, at.right); await down(2, at.I); await up(2); await expect('ITEM pressed while steering', 'right'); await up(1);
+      const used = await page.evaluate(() => __used.join(', ')); if (used !== 'item') bad.push(`ITEM used: ${used || 'nothing'}`);
+      const r = await page.evaluate(() => { touchHeld.set(-1, 'drift'); steerHeld.set(-2, 'right'); syncTouch(); readInput();
+        const out = `${input.steer} ${input.drift}`; touchHeld.delete(-1); steerHeld.delete(-2); syncTouch(); return out; });
+      if (r !== '-1 true') bad.push(`the game reads the right half and DRIFT as steer and drift ${r}, not -1 true`);
+      const back = await steerAs('buttons'); if (back.saved !== 'buttons' || back.arrows !== 3) bad.push(`back on the buttons, ${back.arrows} of the pad, ◀ and ▶ show`);
+    } finally {
+      for (const id of Object.keys(fingers)) await up(id);
+      await page.evaluate(s => { if (window.__real) ({ playerItem } = __real); if (s) { settings.steer = s; saveSettings(); } touchMode = false; toMenu(); }, steer0);
+      await cdp.detach();
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb below ◀, just past ▶ or between them steers for the one on its side, and the 3D view does not; with Screen sides (saved), ◀ ▶ go, ' +
+      'either half steers, the last thumb down deciding and a slide across the middle changing side, DRIFT keeps the turn of the thumb slid onto it or let go just before, and ITEM does not steer' };
   })],
 
   ['A paused race is drawn only a few times a second', () => {

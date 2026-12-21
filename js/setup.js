@@ -25,11 +25,13 @@ const angDiff = (a,b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
 /* ---------- settings: quality, volumes, camera (kept in the browser) ---------- */
 const QUAL = { low:{pr:1, shadow:0, veg:0.35, snow:500}, medium:{pr:1.5, shadow:1024, veg:0.65, snow:900}, high:{pr:2, shadow:2048, veg:1, snow:1400} };
 const touchDevice = typeof navigator!=='undefined' && ((navigator.maxTouchPoints||0)>0 || 'ontouchstart' in window);
-const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice, autoQ:true, fpsShow:false };
+const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice, autoQ:true, fpsShow:false,
+  steer:'buttons' };   // steer: on a touch screen, the ◀ ▶ buttons or the screen's sides
 try{ const s=JSON.parse(localStorage.getItem('ssr_settings'));
   if(s&&typeof s==='object'){ if(QUAL[s.quality]) settings.quality=s.quality;
     for(const k of ['musicVol','sfxVol']) if(typeof s[k]==='number'&&isFinite(s[k])) settings[k]=clamp(s[k],0,1);
     if([0,1,2].includes(s.cam)) settings.cam=s.cam;
+    if(['buttons','sides'].includes(s.steer)) settings.steer=s.steer;
     for(const k of ['fx','autoQ','fpsShow']) if(typeof s[k]==='boolean') settings[k]=s[k]; } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem('ssr_settings', JSON.stringify(settings)); }catch(e){} }
 function applyQuality(){   // pixel density and shadows; vegetation density is read when a track is built

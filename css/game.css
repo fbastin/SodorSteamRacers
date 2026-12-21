@@ -1,7 +1,7 @@
 /* Sodor Steam Racers · page layout: menus, race display, touch controls */
 :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}   /* the edges of the screen that the game keeps clear, the page filling the screen (viewport-fit=cover): on an iPhone, the notch or the island and the rounded corners on the sides, the home bar below. Only the 3D view goes behind them */
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Trebuchet MS",Verdana,sans-serif;color:#fff;user-select:none;line-height:1.15}   /* a set line height: the browser's own ("normal") follows the font, a fifth taller in Firefox with some */
-canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}   /* touched (Touch steering on Screen sides), it steers rather than zoom or scroll the page */
 .hud{position:absolute;pointer-events:none;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);font-weight:bold}
 #pos{left:24px;bottom:16px;font-size:84px;line-height:1;color:#ffd53d}
 #pos small{font-size:36px}
@@ -122,6 +122,9 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #tLeft{left:14px;bottom:16px} #tRight{left:92px;bottom:16px}
 #tBrake{right:14px;bottom:16px} #tDrift{right:86px;bottom:16px} #tItem{right:14px;bottom:86px} #tWhistle{right:86px;bottom:86px;font-size:10px}
 #tPause{right:196px;top:14px;width:46px;height:46px;font-size:15px}
+#tPad{position:absolute;pointer-events:auto;touch-action:none;left:calc(-1*var(--sal));bottom:calc(-1*var(--sab));width:calc(var(--sal) + 250px);max-width:50vw;height:calc(var(--sab) + 160px)}   /* under ◀ ▶, and larger: a thumb near them steers, for the one on its side, to the screen's edges */
+#tLeft,#tRight{pointer-events:none} .tb.on{background:rgba(255,255,255,.42)}   /* held */
+.sides #tPad,.sides #tLeft,.sides #tRight{display:none}   /* Touch steering on Screen sides: either half of the 3D view steers */
 .btns{display:flex;flex-wrap:wrap;justify-content:center}
 button.alt{font-size:16px;padding:11px 18px}
 #optList{display:flex;flex-direction:column;align-items:center}

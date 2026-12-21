@@ -49,7 +49,7 @@
   <div class="hud" id="musicBtn"></div>
   <div class="hud" id="help">Arrows / <span class="wasd">WASD</span>: drive &nbsp;•&nbsp; Shift: drift &nbsp;•&nbsp; Space: item &nbsp;•&nbsp; H: whistle &nbsp;•&nbsp; C: look back &nbsp;•&nbsp; R: back on track &nbsp;•&nbsp; M: music &nbsp;•&nbsp; Esc: pause</div>
   <div id="touch">
-    <div class="tb" id="tLeft" data-k="left">◀</div><div class="tb" id="tRight" data-k="right">▶</div>
+    <div id="tPad"></div><div class="tb" id="tLeft" data-k="left">◀</div><div class="tb" id="tRight" data-k="right">▶</div>
     <div class="tb small" id="tWhistle" data-k="whistle">WHISTLE</div><div class="tb small" id="tItem" data-k="item">ITEM</div><div class="tb small" id="tDrift" data-k="drift">DRIFT</div><div class="tb small" id="tBrake" data-k="brake">BRAKE</div>
     <div class="tb small" id="tPause" data-k="pause">❚❚</div>
   </div>
@@ -114,6 +114,7 @@
   <div class="opt"><span>Auto quality</span><div class="row" id="autoq"></div></div>
   <div class="opt"><span>FPS counter</span><div class="row" id="fpsc"></div></div>
   <div class="opt"><span>Camera</span><div class="row" id="camd"></div></div>
+  <div class="opt"><span>Touch steering</span><div class="row" id="steer"></div></div>
   <div class="opt"><span>Music</span><div class="row" id="music"></div><input type="range" id="mvol" min="0" max="100" aria-label="Music volume"></div>
   <div class="opt"><span>Sound effects</span><input type="range" id="svol" min="0" max="100" aria-label="Sound effects volume"></div>
   <div class="opt"><span>Records</span><button id="clearRec" class="alt">CLEAR HALL OF FAME &amp; GHOSTS</button></div>
@@ -151,7 +152,8 @@
       <tr><td>Menu D-pad, A / B</td><td>As the arrows, Enter / Esc (X: continue a saved game)</td></tr>
     </table>
     <h3>Touch screen</h3><table>
-      <tr><td>◀ ▶</td><td>Steer — the engine accelerates by itself. Slide from one to the other without lifting</td></tr>
+      <tr><td>◀ ▶</td><td>Steer — the engine accelerates by itself. A thumb near them counts, for the one on its side, and slides from one to the other without lifting</td></tr>
+      <tr><td>Screen sides</td><td>With Touch steering on Screen sides (options): touch the left or the right half of the screen to steer, the last thumb down deciding. DRIFT keeps the turn going, so the thumb that steers can press it</td></tr>
       <tr><td>Rocket start</td><td>Hold BRAKE during the countdown, let go just before GO</td></tr>
       <tr><td>DRIFT · ITEM · WHISTLE · BRAKE</td><td>Buttons on the right</td></tr>
     </table></div>
