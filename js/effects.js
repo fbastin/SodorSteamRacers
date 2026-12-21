@@ -8,7 +8,9 @@
 const FX = { ready:null, w:0, h:0 };
 const FX_VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
 // Pixel (i,j) of the half-size occlusion image stands for depth texel (2i,2j): sampling between two depth texels would pick either at random.
-const FX_DEPTH = `uniform sampler2D tDepth; uniform mat4 uInvProj; uniform float uNear, uFar; uniform vec2 uFull, uHalf;
+// The depth is read through a highp sampler. One declared without a precision is lowp, which Safari on an iPhone reads as a 16-bit
+// float: so coarse that every flat surface near the camera seemed hidden and turned dark (three.js r128 sets only float and int precision).
+const FX_DEPTH = `uniform highp sampler2D tDepth; uniform mat4 uInvProj; uniform float uNear, uFar; uniform vec2 uFull, uHalf;
   vec3 viewPos(vec2 uv){ float d=texture2D(tDepth,uv).x; vec4 p=uInvProj*vec4(vec3(uv,d)*2.0-1.0,1.0); return p.xyz/p.w; }
   float viewZ(vec2 uv){ float d=texture2D(tDepth,uv).x; return (uNear*uFar)/((uFar-uNear)*d-uFar); }
   vec2 depthUV(vec2 hp){ return (floor(hp)*2.0+0.5)/uFull; }
@@ -108,11 +110,11 @@ function fxPass(mat, target, clear=true){ FX.quad.material=mat; renderer.setRend
 const _fxV = new THREE.Vector2();
 /* soft smoke: with the effects on, a puff fades out where it meets the ground, an engine or the camera instead of being cut off.
    The puffs are drawn after the solid scene, whose depth is then in FX.scene.depthTexture (drawing goes to the multisampled buffer,
-   so that texture can be read meanwhile). */
+   so that texture can be read meanwhile). Its sampler is highp, as in FX_DEPTH. */
 const SOFT = { tSoftDepth:{value:null}, uSoftRes:{value:new THREE.Vector2(1,1)}, uSoftNear:{value:0.3}, uSoftFar:{value:1100}, uSoftOn:{value:0} };
 function softBeforeCompile(sh){
   Object.assign(sh.uniforms, SOFT);
-  sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform sampler2D tSoftDepth; uniform vec2 uSoftRes; uniform float uSoftNear, uSoftFar, uSoftOn;
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform ${renderer.capabilities.precision==='highp'?'highp ':''}sampler2D tSoftDepth; uniform vec2 uSoftRes; uniform float uSoftNear, uSoftFar, uSoftOn;
 float softFade(){
   if(uSoftOn<0.5) return 1.0;
   float zs=(uSoftNear*uSoftFar)/((uSoftFar-uSoftNear)*texture2D(tSoftDepth,gl_FragCoord.xy/uSoftRes).x-uSoftFar);

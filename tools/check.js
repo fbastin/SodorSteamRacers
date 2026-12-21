@@ -2,7 +2,8 @@
 // With words after it (npm run check -- saves ghost), only the checks whose names contain one of them run.
 // Checks that a browser without WebGL is told what to do, builds every engine and track, drives every engine,
 // runs a full race, checks the saves (season, cup, trophies, Hall of Fame, ghosts, damaged and older saves),
-// renders with and without effects (the glow included), tests the automatic quality, opens the menus in a window
+// renders with and without effects (the glow included), checks that the effects read the depth at full precision
+// (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that a race
 // pauses when the controller in use disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
@@ -179,6 +180,20 @@ const CHECKS = [
     }
     return { ok: a.sd > 12 && b.sd > 12 && diff > 0.5 && glow > 5 && FX.ready === true,
       info: `plain: mean ${a.mean.toFixed(0)}, contrast ${a.sd.toFixed(0)} · effects: mean ${b.mean.toFixed(0)}, contrast ${b.sd.toFixed(0)} · difference ${diff.toFixed(1)} · glow at night ${glow}` + (FX.ready ? '' : ' · effects unavailable') };
+  }],
+
+  ['The effects read the depth at full precision', () => {
+    // A sampler declared without a precision is lowp: Safari on an iPhone, and WebKit, then read the depth as a 16-bit float, and
+    // the ambient occlusion darkens every flat surface near the camera. Chrome and Firefox read it whole either way: what this
+    // browser draws cannot show it, so the declarations are checked
+    if (!fxInit()) return { ok: true, info: 'no WebGL 2 here, so no effects' };
+    const reads = [], low = [];
+    for (const [k, m] of Object.entries(FX)) if (m && m.isShaderMaterial)
+      for (const [n, u] of Object.entries(m.uniforms)) if (u.value === FX.scene.depthTexture) { reads.push(k); if (!new RegExp(`uniform highp sampler2D ${n}\\b`).test(m.fragmentShader)) low.push(k); }
+    const soft = { uniforms: {}, fragmentShader: 'void main() {\n#include <alphatest_fragment>\n}' }; softBeforeCompile(soft);
+    if (!/uniform highp sampler2D tSoftDepth\b/.test(soft.fragmentShader)) low.push('the soft smoke');
+    return { ok: reads.length > 0 && !low.length,
+      info: low.length ? `read in low precision: ${low.join(', ')}` : `the ${reads.length} passes of the ambient occlusion (${reads.join(', ')}) and the soft smoke declare it highp` };
   }],
 
   ['Menus, options and the gallery open', () => {
