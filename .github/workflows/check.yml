@@ -18,8 +18,12 @@ jobs:
             install: --only-shell chromium
           - browser: firefox
             install: firefox
+            packages: pulseaudio fonts-noto-core libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+            # without a screen, Firefox has no WebGL, even headless: it gets a virtual one
+            screen: xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24"
           - browser: webkit   # Safari's engine
             install: webkit
+            packages: pulseaudio fonts-noto-core
     defaults:
       run:
         working-directory: tools
@@ -34,15 +38,17 @@ jobs:
         run: npm ci
       - name: Install the headless browser
         run: npx playwright install --with-deps ${{ matrix.install }}
-      - name: Give the browser a sound card that plays into nothing
-        # GitHub's machines have none: Firefox's sound then never starts, and WebKit's plays as on a computer.
-        # Chromium plays into nothing by itself.
-        if: matrix.browser != 'chromium'
+      - name: Give the browser what GitHub's machines lack
+        # A sound card, here one that plays into nothing: without one, Firefox's sound never starts. A font close to the
+        # game's Trebuchet MS, which is missing: Noto Sans, rather than the machines' DejaVu Sans, about a fifth wider, which
+        # neither iPhones nor Android phones have. For Firefox, the software 3D driver of its virtual screen. Chromium brings
+        # its own 3D driver, takes an Arial-like font and plays into nothing by itself.
+        if: matrix.packages
         run: |
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends pulseaudio
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${{ matrix.packages }}
           pulseaudio -n --daemonize=yes --exit-idle-time=-1 --use-pid-file=no -L "module-native-protocol-unix socket=/tmp/pulse.sock auth-anonymous=1" -L "module-null-sink sink_name=silent"
           echo "PULSE_SERVER=unix:/tmp/pulse.sock" >> "$GITHUB_ENV"
       - name: Check that the game still works
-        run: npm run check
+        run: ${{ matrix.screen }} npm run check
         env:
           GAME_BROWSER: ${{ matrix.browser }}
