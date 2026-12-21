@@ -26,14 +26,19 @@ async function launchBrowser({ webgl = true } = {}) {
   return playwright[BROWSER].launch(webgl ? LAUNCH[BROWSER] : NO_WEBGL[BROWSER]);
 }
 
-// settings: what the game finds in its saved options (localStorage); gfx: 'real' or 'toon'
-async function openGame({ width = 1280, height = 720, settings = { quality: 'low' }, gfx = 'real' } = {}) {
+// settings: what the game finds in its saved options (localStorage); gfx: 'real' or 'toon'; seed (1 or more): Math.random then gives
+// the same numbers at every run, from the page's first script on (the same noise, scenery and rivals), and seedRandom(n) starts them again
+async function openGame({ width = 1280, height = 720, settings = { quality: 'low' }, gfx = 'real', seed } = {}) {
   const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(([s, g]) => { localStorage.setItem('ssr_settings', JSON.stringify(s)); localStorage.setItem('ssr_gfx', g); }, [settings, gfx]);
+  if (seed !== undefined) await page.addInitScript(n => {   // Park and Miller's generator
+    window.seedRandom = n => { let x = n % 2147483647; Math.random = () => (x = x * 16807 % 2147483647) / 2147483647; };
+    seedRandom(n);
+  }, seed);
   await page.goto(GAME, { waitUntil: 'commit' });   // the default wait for 'load' does not end in a headless page
   await page.waitForFunction(() => typeof T !== 'undefined' && typeof CHARS !== 'undefined' && typeof PERF !== 'undefined', null, { timeout: 120000 });
   // The tools drive the game themselves: the game loop stops, so it neither draws nor moves anything in between.

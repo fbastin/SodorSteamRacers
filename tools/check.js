@@ -3,16 +3,16 @@
 // Checks that a browser without WebGL is told what to do, builds every engine and track, drives every engine,
 // runs a full race, checks the saves (season, cup, trophies, Hall of Fame, ghosts, damaged and older saves),
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
-// (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
-// the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
-// screen fits a laptop's window and a phone held upright, that the game can go on a phone's home screen, that it
-// opens without a network once opened online, that on an iPhone it fills the screen and keeps clear of its edges,
-// that a race pauses when the controller in use disconnects or the page is hidden (which also stops the sound),
-// that a controller player is told how to turn the sound on, that the track screen answers at once, that the game
-// asks its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a
-// phone, upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to
-// the other of its pair, that a paused race is drawn only a few times a second, that the full screen button goes
-// in and out of full screen, and plays every whistle.
+// (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window the size of a
+// phone held sideways, goes through them with the keyboard and a controller, checks that the home screen fits a
+// laptop's window and a phone held upright, that the game can go on a phone's home screen, that a shared link
+// shows its name, a line and a picture, that it opens without a network once opened online, that on an iPhone it
+// fills the screen and keeps clear of its edges, that a race pauses when the controller in use disconnects or
+// the page is hidden (which also stops the sound), that a controller player is told how to turn the sound on,
+// that the track screen answers at once, that the game asks its questions in a page of its own, that the letter
+// keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race display
+// overlaps, that a thumb slides from one touch button to the other of its pair, that a paused race is drawn only
+// a few times a second, that the full screen button goes in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -318,6 +318,36 @@ const CHECKS = [
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') :
       `${file}: "${m.short_name}", ${m.display}; ${icons.map(([s, z]) => `${s.split('/').pop()} ${z}`).join(', ')}: each a PNG of its size, without transparency` };
+  })],
+
+  ['A shared link shows the game\'s name, a line about it and a picture', inNode(async page => {
+    // what a message, a chat or a social network shows of a link to the game. They read the page's tags without running it and need
+    // whole addresses: the game's, the one README.md gives, and its picture's, a file of the game's own there. The picture must be of its
+    // stated size, 1.91 to 1 as they show it, and at most 300 KB: WhatsApp shows none past 600 KB, and past 300 KB by some accounts
+    const page0 = require('url').fileURLToPath(GAME), root = path.dirname(page0), html = fs.readFileSync(page0, 'utf8'), bad = [];   // the page checked (GAME_FILE)
+    const tag = (attr, key) => (html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)">`)) || [])[1];
+    const og = key => tag('property', 'og:' + key), title = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
+    for (const k of ['type', 'url', 'title', 'description', 'image', 'image:width', 'image:height', 'image:alt']) if (!og(k)) bad.push(`the page has no og:${k}`);
+    if (bad.length) return { ok: false, info: bad.join('; ') };
+    if (og('title') !== title) bad.push(`og:title "${og('title')}" is not the page's title "${title}"`);
+    if (tag('name', 'description') !== og('description')) bad.push('its description is not og:description');
+    if (tag('name', 'twitter:card') !== 'summary_large_image') bad.push('its twitter:card is not summary_large_image, which shows the picture large');
+    const url = og('url'), image = og('image'), readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+    if (!/^https:\/\/[^/]+\/(.+\/)?$/.test(url)) bad.push(`og:url ${url} is not a whole https address of a folder`);
+    if (!readme.includes(`**${url}**`)) bad.push(`og:url ${url} is not the address README.md gives`);
+    const rel = image.startsWith(url) ? image.slice(url.length) : null, file = rel && path.join(root, rel);
+    if (!rel) bad.push(`og:image ${image} is not under og:url ${url}`);
+    else if (!fs.existsSync(file)) bad.push(`${rel}, og:image, is missing`);
+    else {
+      const kb = fs.statSync(file).size / 1024, [w, h] = await page.evaluate(async url => {
+        const img = new Image(); img.src = url; await img.decode(); return [img.naturalWidth, img.naturalHeight];
+      }, 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64'));
+      if (`${w}x${h}` !== `${og('image:width')}x${og('image:height')}`) bad.push(`${rel} is ${w}x${h}, not ${og('image:width')}x${og('image:height')}`);
+      if (Math.abs(w / h - 1.91) > 0.02) bad.push(`${rel} is ${(w / h).toFixed(2)} to 1, not 1.91`);
+      if (kb > 300) bad.push(`${rel} weighs ${Math.round(kb)} KB, over 300`);
+      if (!bad.length) return { ok: true, info: `"${title}", a line of ${og('description').length} characters and ${rel}, ${w}x${h} in ${Math.round(kb)} KB, at ${url}` };
+    }
+    return { ok: false, info: bad.join('; ') };
   })],
 
   ['The game opens without a network, once opened online', inNode(async page => {

@@ -1,6 +1,6 @@
 # Sodor Steam Racers
 
-A 3D kart-style racing game in the browser, where the racers are steam engines. It runs from `index.html`, with its code in `js/`, its page style in `css/game.css`, the 3D library in `vendor/three.min.js`, the recorded menu theme in `music/menu.js` and its icons in `icons/`, which `manifest.webmanifest` names for a phone's home screen; `sw.js` keeps a copy of the game in the browser, to play it without a network (synthesized whistle exports are saved in `whistles/`). No build step and no server: the files are used as they are.
+A 3D kart-style racing game in the browser, where the racers are steam engines. It runs from `index.html`, with its code in `js/`, its page style in `css/game.css`, the 3D library in `vendor/three.min.js`, the recorded menu theme in `music/menu.js` and its icons in `icons/`, which `manifest.webmanifest` names for a phone's home screen, with the picture that a shared link to the game shows; `sw.js` keeps a copy of the game in the browser, to play it without a network (synthesized whistle exports are saved in `whistles/`). No build step and no server: the files are used as they are.
 
 ## Play
 
