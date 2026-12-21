@@ -4,7 +4,7 @@ A 3D kart-style racing game in the browser, where the racers are steam engines. 
 
 ## Play
 
-Open `index.html` in a recent browser, keeping the `js`, `css`, `vendor` and `music` folders next to it. The 3D library (three.js r128) is included in the `vendor` folder, so the game also works offline; if that folder is missing, the library is loaded from a CDN instead. The game can be played with a keyboard, a game controller or a touch screen; the in-game **How to play** screen lists every control.
+Play it in a recent browser at **https://fbastin.github.io/SodorSteamRacers/**, on a computer, a phone or a tablet. To play from a copy of the files instead, open `index.html`, keeping the `js`, `css`, `vendor` and `music` folders next to it (Safari on an iPhone or an iPad cannot open it from the files: use the address above there). The 3D library (three.js r128) is included in the `vendor` folder, so the game also works offline; if that folder is missing, the library is loaded from a CDN instead. The game can be played with a keyboard, a game controller or a touch screen; the in-game **How to play** screen lists every control.
 
 | Keyboard | Controller | Action |
 |---|---|---|
