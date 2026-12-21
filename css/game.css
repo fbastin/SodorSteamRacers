@@ -243,4 +243,10 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   .touch #tPause{right:65px;top:124px} .touch #musicBtn{right:10px;top:128px} #fps{right:122px;top:128px} .touch #info{top:90px}
   #lights{top:86px;left:max(50%,228px);gap:6px;padding:5px 8px} #lights i{width:16px;height:16px}   /* small start lights at the top, between the information and the map */
 }
+@media (orientation:landscape) and (max-height:520px){ #msg.cd{top:186px;font-size:60px} }   /* a phone held sideways: the countdown and GO! below the start lights, here 118 to 182 px down. At 30% of the height they ran behind the lights */
+@media (orientation:landscape) and (max-height:520px) and (max-width:760px){ #msg.cd{top:144px} }   /* the lights 86 to 140 px down */
+@media (orientation:landscape) and (max-height:380px){ #msg.cd{top:166px} }   /* the smaller lights, 118 to 162 px down */
+@media (orientation:landscape) and (max-height:380px) and (max-width:760px){ #msg.cd{top:134px} }   /* the smaller lights, 86 to 130 px down */
+@media (max-width:520px) and (max-height:380px){ #msg.cd{top:calc(100% - 160px);right:75px} }   /* narrow and low: below the speed, which stands under the lights, and left of the touch buttons */
+@media (max-width:340px){ .touch #speed{bottom:184px} }   /* the narrowest phone held upright: the place, growing for a moment when it changes, reached the speed */
 @media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */

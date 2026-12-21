@@ -7,7 +7,8 @@ const padTex = canvasTex(64,128,(g,w,h)=>{ g.fillStyle='rgba(255,120,0,0.32)'; g
   for(let y=6;y<h;y+=32){ g.beginPath(); g.moveTo(10,y+20); g.lineTo(w/2,y); g.lineTo(w-10,y+20); g.stroke(); } });
 padTex.wrapT = THREE.RepeatWrapping;
 function setLights(n){   // railway signal lights: n red lamps lit, 4 = all green, -1 = hidden
-  const el=$('lights'); if(n<0){ el.style.display='none'; return; }
+  const el=$('lights'); $('msg').classList.toggle('cd',n>=0);   // while the lights show, the countdown and GO! keep clear of them (#msg.cd)
+  if(n<0){ el.style.display='none'; return; }
   el.style.display='flex'; el.innerHTML=[0,1,2].map(i=>'<i class="'+(n>=4?'g':(i<n?'r':''))+'"></i>').join('');
   if(n>=4) lightsT=1.1;
 }

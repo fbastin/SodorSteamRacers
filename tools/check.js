@@ -419,29 +419,36 @@ const CHECKS = [
       [568, 290], [640, 304], [780, 340], [800, 304], [844, 350], [915, 380],   // sideways, under the browser's bars
       [568, 320], [844, 390], [400, 340], [450, 360]];   // sideways, and a split screen
     try {
-      for (const m of ['single', 'trial']) for (const when of ['countdown', 'race']) {
+      for (const m of ['single', 'trial']) for (const when of ['countdown', 'go', 'race']) {
         await page.evaluate(([m, when]) => {   // on a touch screen, with the frame counter on, as after a lap: the race with two lines of information, the time trial (no place) with four
           touchMode = true; $('fps').hidden = false; $('fps').textContent = '60 fps';
           if (when === 'countdown') {
             toMenu(); mode = m; selChar = 0; selTrack = 0; launchRace(); lastLap = bestLap = 39.61;
             if (m === 'trial') { window.__rec = getRecCached; getRecCached = () => ({ total: 118.42, lap: 38.95 }); ghost = { t: 118.42, ci: 1, d: [0, 0, 0, 0, 0, 0], laps: [] }; }
           }
-          for (let i = 0; i < 60 * (when === 'countdown' ? 2.2 : 4); i++) update(1 / 60);
+          if (when === 'go') for (let i = 0; i < 60 * 3 && $('msg').textContent !== 'GO!'; i++) update(1 / 60);   // GO!, with the lights green
+          else for (let i = 0; i < 60 * (when === 'countdown' ? 2.2 : 4); i++) update(1 / 60);
         }, [m, when]);
         for (const [w, h] of SIZES) {
           await page.setViewportSize({ width: w, height: h });
-          const over = await page.evaluate(() => {
+          const over = await page.evaluate(when => {
             dispatchEvent(new Event('resize'));
-            posPopT = 0; $('pos').style.transform = '';   // the place as it stands, not in the short pop that shows it changed
-            const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight'];
-            const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length).map(([id, el]) => [id, el.getBoundingClientRect()]), out = [];
+            if (when === 'go') $('msg').textContent = 'GO!';   // the game takes it away after 0.9 s, and the sizes take longer
+            posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
+            const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight'].concat(when === 'race' ? [] : ['msg']);
+            const box = el => {   // the countdown: as wide as its text, not its line across the screen, and as high as that line, not its font, whose height differs between fonts
+              const b = el.getBoundingClientRect(); if (el.id !== 'msg') return b;
+              const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(); return { left: t.left, right: t.right, top: b.top, bottom: b.bottom };
+            };
+            const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length && (el.id !== 'msg' || el.textContent !== '')).map(([id, el]) => [id, box(el)]), out = [];
             for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
               const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
               if (dx > 0.5 && dy > 0.5) out.push(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
             }
+            posPopT = 0; hud(0);
             return out;
-          });
-          if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'countdown' ? 'countdown, ' : ''}${w}x${h}: ${over.join(', ')}`);
+          }, when);
+          if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'race' ? '' : when === 'go' ? 'GO!, ' : 'countdown, '}${w}x${h}: ${over.join(', ')}`);
         }
         await page.setViewportSize(size);
       }
@@ -449,7 +456,7 @@ const CHECKS = [
       await page.setViewportSize(size);
       await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, and in a split screen, during the countdown and the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the information, the place, the speed and the frame counter do not overlap' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, and in a split screen, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
