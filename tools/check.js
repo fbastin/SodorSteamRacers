@@ -11,16 +11,17 @@
 // upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
 // other of its pair, that a paused race is drawn only a few times a second, that the full screen button goes in
 // and out of full screen, and plays every whistle.
+// GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
-const { openGame, run, GAME } = require('./lib');
+const { openGame, launchBrowser, run, GAME, BROWSER, BROWSER_NAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
 
 const CHECKS = [
   ['The game loads', () => ({ ok: CHARS.length > 0 && TRACKS.length > 0, info: `${CHARS.length} engines, ${TRACKS.length} tracks` })],
 
   ['Without 3D graphics the page says what to do', inNode(async () => {
-    const { chromium } = require('playwright');
-    const browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || undefined, args: ['--disable-3d-apis'] });   // a browser with WebGL turned off
+    const browser = await launchBrowser({ webgl: false });   // a browser with WebGL turned off
+    if (!browser) return { skip: true, info: `the tools cannot turn WebGL off in ${BROWSER_NAME}` };
     try {
       const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
       await page.goto(GAME, { waitUntil: 'commit' });
@@ -425,6 +426,7 @@ const CHECKS = [
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
+    if (BROWSER !== 'chromium') return { skip: true, info: `only Chromium lets the tools slide a finger; in ${BROWSER_NAME} they can only tap` };
     const cdp = await page.context().newCDPSession(page), bad = [];
     const fingers = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y: p.y })) });
     const settle = () => page.evaluate(() => new Promise(r => setTimeout(r, 60)));   // the browser hands moves over with its next frame
@@ -526,18 +528,20 @@ run(async () => {
   try { game = await openGame({ width: 640, height: 360, settings: { quality: 'low' } }); }
   catch (e) { console.log('FAIL  The game loads  (' + String(e.message || e).split('\n')[0] + ')'); process.exit(1); }
   const { browser, page, errors } = game;
+  if (BROWSER !== 'chromium') console.log(`In ${BROWSER_NAME} ${browser.version()}\n`);
   const words = process.argv.slice(2).map(w => w.toLowerCase());
   const chosen = CHECKS.filter(([name], i) => i === 0 || !words.length || words.some(w => name.toLowerCase().includes(w)));
-  let failed = 0;
+  let failed = 0, skipped = 0;
   for (const [name, fn] of chosen) {
-    const t = Date.now(); let ok = false, info = '';
-    try { ({ ok, info } = fn.inNode ? await fn(page) : await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
+    const t = Date.now(); let ok = false, skip = false, info = '';   // skip: the check cannot run in this browser
+    try { ({ ok, skip, info } = fn.inNode ? await fn(page) : await page.evaluate(fn)); } catch (e) { info = String(e.message || e).split('\n')[0]; }
     const errs = errors.splice(0);
-    if (errs.length) { ok = false; info += (info ? ' · ' : '') + 'page errors: ' + errs.slice(0, 3).join(' / '); }
-    if (!ok) failed++;
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  (${info})  ${((Date.now() - t) / 1000).toFixed(1)} s`);
+    if (errs.length) { ok = skip = false; info += (info ? ' · ' : '') + 'page errors: ' + errs.slice(0, 3).join(' / '); }
+    if (skip) skipped++; else if (!ok) failed++;
+    console.log(`${skip ? 'SKIP' : ok ? 'PASS' : 'FAIL'}  ${name}  (${info})  ${((Date.now() - t) / 1000).toFixed(1)} s`);
   }
   await browser.close();
-  console.log(`\n${failed ? `${failed} of ${chosen.length} checks failed` : `All ${chosen.length} checks passed`} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  const ran = chosen.length - skipped;
+  console.log(`\n${failed ? `${failed} of ${ran} checks failed` : `All ${ran} checks passed`}${skipped ? `, ${skipped} skipped,` : ''} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exit(failed ? 1 : 0);
 });

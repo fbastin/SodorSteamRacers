@@ -1,18 +1,34 @@
 // Shared by the tools: opens the game in a headless Chromium, with WebGL drawn in software (SwiftShader),
-// so everything runs without a graphics card, here or on GitHub.
+// so everything runs without a graphics card, here or on GitHub. GAME_BROWSER opens it in Firefox or WebKit instead.
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
 
 // GAME_FILE points the tools at another copy of the game's page (it needs js/, css/ and vendor/ beside it), for instance one broken on purpose
 const GAME = pathToFileURL(path.resolve(process.env.GAME_FILE || path.join(__dirname, '..', 'index.html'))).href;
 const OUT = path.resolve(__dirname, 'out');
 
+// GAME_BROWSER: chromium (the default, and what GitHub runs), firefox, or webkit, Safari's engine, the one that honours a shader's
+// precision as Safari on an iPhone does. Not BROWSER, which other programs read to open links.
+const BROWSER = (process.env.GAME_BROWSER || 'chromium').trim().toLowerCase();
+const BROWSER_NAME = { chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit' }[BROWSER];
+const LAUNCH = {   // each lets the sound start without a click, as the tools need
+  chromium: { executablePath: process.env.BROWSER_PATH || undefined,   // BROWSER_PATH: another Chromium
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] },
+  firefox: { firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0, 'webgl.force-enabled': true } },   // WebGL on a software driver too
+  webkit: {},
+};
+const NO_WEBGL = { chromium: { executablePath: process.env.BROWSER_PATH || undefined, args: ['--disable-3d-apis'] }, firefox: { firefoxUserPrefs: { 'webgl.disabled': true } } };
+
+// Starts the chosen browser. With webgl: false it starts it with WebGL turned off, or gives null where that cannot be done (WebKit).
+async function launchBrowser({ webgl = true } = {}) {
+  if (!BROWSER_NAME) throw new Error(`GAME_BROWSER is "${process.env.GAME_BROWSER}": it can be chromium, firefox or webkit`);
+  if (!webgl && !NO_WEBGL[BROWSER]) return null;
+  return playwright[BROWSER].launch(webgl ? LAUNCH[BROWSER] : NO_WEBGL[BROWSER]);
+}
+
 // settings: what the game finds in its saved options (localStorage); gfx: 'real' or 'toon'
 async function openGame({ width = 1280, height = 720, settings = { quality: 'low' }, gfx = 'real' } = {}) {
-  const browser = await chromium.launch({
-    executablePath: process.env.BROWSER_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
-  });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width, height } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -54,4 +70,4 @@ async function engineNames(page, wanted) {
 
 function run(main) { main().catch(e => { console.error(e.message || e); process.exit(1); }); }
 
-module.exports = { openGame, parseArgs, saveDataURL, engineNames, run, GAME, OUT };
+module.exports = { openGame, launchBrowser, parseArgs, saveDataURL, engineNames, run, GAME, OUT, BROWSER, BROWSER_NAME };
