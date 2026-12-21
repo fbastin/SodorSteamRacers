@@ -368,7 +368,9 @@ function setTitle(el,text){
   drawCloud(el);
 }
 function initClouds(){
-  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{ for(const e of es) drawCloud(e.target.parentNode); }):null;
+  // a title whose text changes size: its cloud redrawn just after, as drawn within the observer's call, its new padding could resize the text
+  // again in the same frame, which Safari reports as an error
+  const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{ const els=es.map(e=>e.target.parentNode); setTimeout(()=>{ for(const el of els) drawCloud(el); }); }):null;
   cloudEls=[...document.querySelectorAll('h1, .mtitle')];
   for(const el of cloudEls){
     let txt=el.querySelector('.ctext');
