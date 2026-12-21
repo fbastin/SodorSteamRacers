@@ -54,9 +54,9 @@ function buildMenu(){
     $('resume').style.display = sv ? 'block' : 'none';
     $('resumeCup').style.display = svc ? 'block' : 'none';
     if(svc){ const rank=svc.roster.slice().sort((a,b)=>svc.pts[b]-svc.pts[a]).indexOf(svc.selChar)+1;
-      $('resumeCup').textContent='▶ CONTINUE '+CUPS[svc.cup].name.toUpperCase()+' · Race '+(svc.round+1)+'/'+svc.tracks.length+' · '+CHARS[svc.selChar].name+' · '+svc.pts[svc.selChar]+' pts'+(svc.round>0?' ('+ord(rank)+')':''); }
+      $('resumeCup').textContent='▶ CONTINUE '+CUPS[svc.cup].name.toUpperCase()+' · Race\u00a0'+(svc.round+1)+'/'+svc.tracks.length+' · '+CHARS[svc.selChar].name+' · '+svc.pts[svc.selChar]+'\u00a0pts'+(svc.round>0?'\u00a0('+ord(rank)+')':''); }
     if(sv){ const rank=sv.roster.slice().sort((a,b)=>sv.pts[b]-sv.pts[a]).indexOf(sv.selChar)+1;
-      $('resume').textContent='▶ CONTINUE SEASON · Race '+(sv.round+1)+'/'+TRACKS.length+' · '+CHARS[sv.selChar].name+' · '+sv.pts[sv.selChar]+' pts'+(sv.round>0?' ('+ord(rank)+')':''); }
+      $('resume').textContent='▶ CONTINUE SEASON · Race\u00a0'+(sv.round+1)+'/'+TRACKS.length+' · '+CHARS[sv.selChar].name+' · '+sv.pts[sv.selChar]+'\u00a0pts'+(sv.round>0?'\u00a0('+ord(rank)+')':''); }   // unbreakable spaces: a line breaks only between the parts
   };
   window.refreshMenu=mark;
   const pick=(id,sel,fn)=>{ $(id).onclick=e=>{ const c=e.target.closest(sel); if(!c) return; initAudio(); sfx.click(); fn(c.dataset.i); mark(); }; };

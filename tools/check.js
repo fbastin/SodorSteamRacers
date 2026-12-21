@@ -5,8 +5,8 @@
 // renders with and without effects (the glow included), checks that the effects read the depth at full precision
 // (Safari reads it coarsely otherwise), tests the automatic quality, opens the menus in a window
 // the size of a phone held sideways, goes through them with the keyboard and a controller, checks that the home
-// screen fits a laptop's window, that a race pauses when the controller in use disconnects or the page is hidden
-// (which also stops the sound), that a
+// screen fits a laptop's window and a phone held upright, that a race pauses when the controller in use
+// disconnects or the page is hidden (which also stops the sound), that a
 // controller player is told how to turn the sound on, that the track screen answers at once, that the game asks
 // its questions in a page of its own, that the letter keys follow the keyboard (a French one too), that on a phone,
 // upright or sideways, nothing on the race display overlaps, that a thumb slides from one touch button to the
@@ -16,6 +16,34 @@
 // Exits with code 1 when a check fails.
 const { openGame, launchBrowser, run, GAME, BROWSER, BROWSER_NAME } = require('./lib');
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
+
+// Both resume buttons, written as the game writes them (menu.js)
+const RESUMES = [['resume', '▶ CONTINUE SEASON · Race\u00a03/16 · Thomas · 24\u00a0pts\u00a0(2nd)'], ['resumeCup', '▶ CONTINUE ISLAND CUP · Race\u00a02/4 · Percy · 10\u00a0pts\u00a0(3rd)']];
+// The home screen in windows of these sizes, with and without both resume buttons: it may neither scroll nor have its blocks overlap
+async function homeFits(page, sizes) {
+  const bad = [];
+  try {
+    await page.evaluate(() => toMenu());
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      for (const resumes of [false, true]) {
+        const r = await page.evaluate(([resumes, texts]) => {
+          dispatchEvent(new Event('resize')); refreshMenu(); setStep('home');   // refreshMenu shows the resume buttons of the saved games: none here
+          if (resumes) for (const [id, text] of texts) { $(id).style.display = 'block'; $(id).textContent = text; }
+          const m = $('menu'), boxes = ['#mHome h1', '#modes', '#resumes', '#mHome .btns'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.height > 0), hits = [];
+          for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+            const [sa, a] = boxes[i], [sb, b] = boxes[j];
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(`${sa} and ${sb}`);
+          }
+          return { over: m.scrollHeight - m.clientHeight, hits };
+        }, [resumes, RESUMES]);
+        if (r.over > 0 || r.hits.length) bad.push(`${w}x${h}${resumes ? ' with both resume buttons' : ''}: ${[r.over > 0 ? `scrolls ${r.over} px` : '', ...r.hits.map(x => x + ' overlap')].filter(Boolean).join(', ')}`);
+      }
+    }
+  } finally { await page.setViewportSize({ width: 640, height: 360 }); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); }); }
+  return { ok: !bad.length, info: bad.length ? bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : '') :
+    `${sizes.map(s => s.join('x')).join(', ')}, with and without both resume buttons: no scrolling, nothing overlaps` };
+}
 
 const CHECKS = [
   ['The game loads', () => ({ ok: CHARS.length > 0 && TRACKS.length > 0, info: `${CHARS.length} engines, ${TRACKS.length} tracks` })],
@@ -232,27 +260,13 @@ const CHECKS = [
   ['The home screen fits a laptop\'s window', inNode(async page => {
     // a browser window on a laptop or a tablet held sideways, the screen less the browser's bars and the taskbar. In one column the
     // home screen needed about 720 px, 835 with both resume buttons: its bottom row of buttons went out of sight
-    const sizes = [[1280, 577], [1366, 625], [1280, 689], [1536, 721], [1440, 789], [1470, 845], [1024, 700], [800, 600]], bad = [];
-    try {
-      for (const [w, h] of sizes) {
-        await page.setViewportSize({ width: w, height: h });
-        for (const resumes of [false, true]) {
-          const r = await page.evaluate(resumes => {
-            dispatchEvent(new Event('resize')); toMenu(); setStep('home');
-            if (resumes) for (const [id, text] of [['resume', 'SEASON · Race 3/16 · Thomas · 24 pts (2nd)'], ['resumeCup', 'ISLAND CUP · Race 2/4 · Percy · 10 pts (3rd)']]) { $(id).style.display = 'block'; $(id).textContent = '▶ CONTINUE ' + text; }
-            const m = $('menu'), boxes = ['#mHome h1', '#modes', '#resumes', '#mHome .btns'].map(s => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, b]) => b.height > 0), hits = [];
-            for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-              const [sa, a] = boxes[i], [sb, b] = boxes[j];
-              if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) hits.push(`${sa} and ${sb}`);
-            }
-            return { over: m.scrollHeight - m.clientHeight, hits };
-          }, resumes);
-          if (r.over > 0 || r.hits.length) bad.push(`${w}x${h}${resumes ? ' with both resume buttons' : ''}: ${[r.over > 0 ? `scrolls ${r.over} px` : '', ...r.hits.map(x => x + ' overlap')].filter(Boolean).join(', ')}`);
-        }
-      }
-    } finally { await page.setViewportSize({ width: 640, height: 360 }); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); }); }
-    return { ok: !bad.length, info: bad.length ? bad.slice(0, 4).join('; ') + (bad.length > 4 ? ` and ${bad.length - 4} more` : '') :
-      `${sizes.map(s => s.join('x')).join(', ')}, with and without both resume buttons: no scrolling, nothing overlaps` };
+    return homeFits(page, [[1280, 577], [1366, 625], [1280, 689], [1536, 721], [1440, 789], [1470, 845], [1024, 700], [800, 600]]);
+  })],
+
+  ['The home screen fits a phone held upright', inNode(async page => {
+    // a phone's screen less the bars of Safari or Chrome (an iPhone SE, mini, 13 and Pro Max, small and large Androids), and an iPhone 13
+    // opened from its home screen. The home screen needed about 780 px, 935 with both resume buttons: most phones had to scroll
+    return homeFits(page, [[320, 568], [360, 560], [375, 548], [375, 629], [390, 664], [430, 739], [360, 780], [412, 839], [390, 797]]);
   })],
 
   ['The keyboard and a controller reach every page', () => {
