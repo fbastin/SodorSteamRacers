@@ -21,7 +21,7 @@ function buildMenu(){
   for(const id of ['fxo','autoq','fpsc','swap']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   $('qual').innerHTML=['low','medium','high'].map(q=>'<div class="trk" data-i="'+q+'">'+q[0].toUpperCase()+q.slice(1)+'</div>').join('');
   $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
-  $('steer').innerHTML='<div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
+  $('steer').innerHTML='<div class="trk" data-i="stick">Joystick</div><div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
   $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
   const mark=()=>{
     document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
@@ -40,8 +40,9 @@ function buildMenu(){
     for(const [id,k] of [['fxo','fx'],['autoq','autoQ'],['fpsc','fpsShow'],['swap','swap']]) document.querySelectorAll('#'+id+' .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings[k]));
     document.querySelectorAll('#camd .trk').forEach(e=>e.classList.toggle('sel',+e.dataset.i===settings.cam));
     document.querySelectorAll('#steer .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===settings.steer));
-    $('tctlNote').textContent=(settings.steer==='sides' ? 'Either half of the screen steers, the last thumb down deciding, and DRIFT keeps the turn of the thumb that moves onto it.'
-      : 'A thumb near ◀ ▶ steers too, for the one on its side.')+' The buttons show where a race has them.';
+    $('tctlNote').textContent=({stick:'Push the disc up to accelerate, down to brake, left or right to steer: the further, the more. A thumb near it grabs it.',
+      sides:'Either half of the screen steers, the last thumb down deciding, and DRIFT keeps the turn of the thumb that moves onto it.'}[settings.steer]
+      || 'A thumb near ◀ ▶ steers too, for the one on its side.')+' The buttons show where a race has them.';
     if($('tctl').style.display==='flex') $('game').className=touchClass()+' preview';   // the buttons follow the choice
     TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
     $('tracks').style.display = champ() ? 'none' : 'flex';
@@ -233,7 +234,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; if(keys.look===e.code) keys.look=false; });
-addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; touchHeld.clear(); steerHeld.clear(); steerKeep.held=null; for(const k in touch) touch[k]=false; if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; touchHeld.clear(); steerHeld.clear(); steerKeep.held=null; for(const k in touch) touch[k]=false; stickHeld.clear(); syncStick(); if(state==='race'&&!paused) setPaused(true); });   // pause when the window loses focus
 let hiddenSuspend=false;   // the sound was stopped because the page was hidden, so it comes back with the page
 if(document.addEventListener) document.addEventListener('visibilitychange',()=>{   // a hidden page pauses the race and makes no sound (the menu's music, the results)
   if(document.hidden&&state==='race'&&!paused) setPaused(true);
@@ -280,8 +281,27 @@ function steerSurface(el, on, middle){   // on(e): whether this finger steers he
     if(s){ steerHeld.delete(e.pointerId); steerLifted(s); syncTouch(); } else if(touchHeld.delete(e.pointerId)) syncTouch(); };   // or a thumb slid onto DRIFT
   for(const t of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(t,lift);
 }
-steerSurface($('tPad'), ()=>true, ()=>{ const l=$('tLeft').getBoundingClientRect(), r=$('tRight').getBoundingClientRect(); return (l.right+r.left)/2; });
+steerSurface($('tPad'), ()=>!stickOn(), ()=>{ const l=$('tLeft').getBoundingClientRect(), r=$('tRight').getBoundingClientRect(); return (l.right+r.left)/2; });
 steerSurface($('gl'), e=>e.pointerType!=='mouse'&&sides()&&state==='race', ()=>innerWidth/2);
+/* The joystick, with Steering on Joystick: a thumb on the pad under it, on the disc or near it, grabs the disc, the last one down deciding.
+   The disc follows it within the circle, and the thumb's distance from the middle, across and up or down, steers and opens the gas or the
+   brake (readInput): nothing near the middle, then more and more, all of it from 0.6 of the circle's radius. Across and up are counted
+   apart, so that a thumb past the circle up and to the side steers and accelerates fully at once. Let go, the disc comes back */
+const STICK = {dead:0.12, full:0.6, travel:0.66};   // of the circle's radius: no effect within dead, all of it from full; the disc's middle goes up to travel
+const stickAxis = v => { const a=Math.abs(v); return a<=STICK.dead ? 0 : Math.sign(v)*Math.min(1,(a-STICK.dead)/(STICK.full-STICK.dead)); };
+function syncStick(){
+  const p=[...stickHeld.values()].pop(), el=$('tStick'), r=el.getBoundingClientRect(), R=r.width/2;
+  let dx=0, dy=0; if(p&&R>0){ dx=p.x-(r.left+R); dy=p.y-(r.top+R); }
+  stick.x=R>0?stickAxis(dx/R):0; stick.y=R>0?stickAxis(-dy/R):0;
+  const d=Math.hypot(dx,dy), k=d>STICK.travel*R?STICK.travel*R/d:1;
+  $('tKnob').style.transform=p?'translate('+(dx*k).toFixed(1)+'px,'+(dy*k).toFixed(1)+'px)':'';
+  el.classList.toggle('on',!!p);
+}
+{ const pad=$('tPad');
+  pad.addEventListener('pointerdown',e=>{ if(!stickOn()) return; e.preventDefault(); touchMode=true; initAudio();
+    stickHeld.set(e.pointerId,{x:e.clientX, y:e.clientY}); try{ pad.setPointerCapture(e.pointerId); }catch(_){} syncStick(); });
+  pad.addEventListener('pointermove',e=>{ const p=stickHeld.get(e.pointerId); if(!p) return; p.x=e.clientX; p.y=e.clientY; syncStick(); });
+  for(const t of ['pointerup','pointercancel','lostpointercapture']) pad.addEventListener(t,e=>{ if(stickHeld.delete(e.pointerId)) syncStick(); }); }
 document.querySelectorAll('#touch .tb').forEach(el=>{ const k=el.dataset.k;   // on-screen buttons for touch screens (◀ ▶ only show: the pad takes their touches)
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{ e.preventDefault(); touchMode=true; initAudio();

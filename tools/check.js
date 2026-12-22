@@ -11,10 +11,11 @@
 // the page is hidden (which also stops the sound), that a controller player is told how to turn the sound on,
 // that the track screen answers at once, that the game asks its questions in a page of its own, that the letter
 // keys follow the keyboard (a French one too), that on a phone, upright or sideways, nothing on the race display
-// overlaps (its touch buttons on either side), that a thumb slides from one touch button to the other of its
-// pair, that a thumb near ◀ ▶ steers, that the screen's sides can steer instead, on either side, that the touch
-// controls page shows the buttons where a race has them, that a paused race is drawn only a few times a second,
-// that the full screen button goes in and out of full screen, and plays every whistle.
+// overlaps (the joystick or ◀ ▶, on either side), that a thumb slides from one touch button to the other of its
+// pair, that a thumb near ◀ ▶ steers, that the screen's sides can steer instead, on either side, that the
+// joystick steers, accelerates and brakes as far as it is pushed, under a thumb too, that the touch controls
+// page shows the buttons where a race has them, that a paused race is drawn only a few times a second, that the
+// full screen button goes in and out of full screen, and plays every whistle.
 // GAME_BROWSER=firefox or GAME_BROWSER=webkit runs them in that browser; the checks it cannot run are then skipped.
 // Exits with code 1 when a check fails.
 const fs = require('fs'), path = require('path');
@@ -649,23 +650,25 @@ const CHECKS = [
           const over = await page.evaluate(([when, safe]) => {
             dispatchEvent(new Event('resize'));
             if (when === 'go') $('msg').textContent = 'GO!';   // the game takes it away after 0.9 s, and the sizes take longer
-            const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight'].concat(when === 'race' ? [] : ['msg']);
+            const ids = ['item', 'tPause', 'map', 'musicBtn', 'fps', 'lap', 'time', 'info', 'pos', 'speed', 'lights', 'tWhistle', 'tItem', 'tDrift', 'tBrake', 'tLeft', 'tRight', 'tStick'].concat(when === 'race' ? [] : ['msg']);
             const box = el => {   // the countdown: as wide as its text, not its line across the screen, and as high as that line, not its font, whose height differs between fonts
               const b = el.getBoundingClientRect(); if (el.id !== 'msg') return b;
               const r = document.createRange(); r.selectNodeContents(el); const t = r.getBoundingClientRect(); return { left: t.left, right: t.right, top: b.top, bottom: b.bottom };
             };
-            const swap0 = settings.swap, out = [];
-            for (const swap of [false, true]) {   // the touch buttons as they come, then with Swap sides: ◀ ▶ on the right, the other buttons on the left
-              settings.swap = swap; posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
-              const rs = ids.map(id => [id, $(id)]).filter(([, el]) => getComputedStyle(el).display !== 'none' && el.getClientRects().length && (el.id !== 'msg' || el.textContent !== '')).map(([id, el]) => [id, box(el)]);
-              const say = x => out.push((swap ? 'sides swapped, ' : '') + x);
+            const was = { steer: settings.steer, swap: settings.swap }, out = [];
+            // the joystick, then ◀ ▶ (the screen's sides: the same without them), each as they come, then with Swap sides: on the right, the other buttons on the left
+            for (const [steer, swap] of [['stick', false], ['stick', true], ['buttons', false], ['buttons', true]]) {
+              settings.steer = steer; settings.swap = swap; posPopT = 0.3; hud(0);   // the place at its biggest, in the short pop that shows it changed
+              const rs = ids.map(id => [id, $(id)]).filter(([, el]) => el && getComputedStyle(el).display !== 'none' && el.getClientRects().length && (el.id !== 'msg' || el.textContent !== '')).map(([id, el]) => [id, box(el)]);
+              if (!rs.some(([id]) => id === (steer === 'stick' ? 'tStick' : 'tLeft'))) out.push(`${steer === 'stick' ? 'the joystick' : '◀'} does not show`);
+              const say = x => out.push((steer === 'stick' ? 'joystick, ' : '◀ ▶, ') + (swap ? 'sides swapped, ' : '') + x);
               for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
                 const [n, a] = rs[i], [m, b] = rs[j], dx = Math.min(a.right, b.right) - Math.max(a.left, b.left), dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
                 if (dx > 0.5 && dy > 0.5) say(`${n} and ${m} overlap ${Math.round(dx)}x${Math.round(dy)} px`);
               }
               for (const [n, b] of rs) { const past = Math.max(safe.l - b.left, b.right - safe.r, safe.t - b.top, b.bottom - safe.b); if (past > 0.5) say(`${n} ${Math.round(past)} px past the edge`); }
             }
-            settings.swap = swap0; posPopT = 0; hud(0);
+            Object.assign(settings, was); posPopT = 0; hud(0);
             return out;
           }, [when, safeBox(w, h, e)]);
           if (over.length) bad.push(`${m === 'trial' ? 'time trial' : 'race'}, ${when === 'race' ? '' : when === 'go' ? 'GO!, ' : 'countdown, '}${sizeName(w, h, name)}: ${over.join(', ')}`);
@@ -676,7 +679,7 @@ const CHECKS = [
       await edges(page, null); await page.setViewportSize(size);
       await page.evaluate(() => { if (window.__rec) getRecCached = __rec; touchMode = false; $('fps').hidden = true; toMenu(); dispatchEvent(new Event('resize')); });
     }
-    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, in a split screen, and on ten iPhones filling their screens, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four, with the touch buttons as they come and with their sides swapped: the touch buttons, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap, and stay within the window, on an iPhone within the edges it keeps clear' };
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'upright (320 to 430 px wide), sideways under the browser\'s bars (290 to 380 px high) or not, in a split screen, and on ten iPhones filling their screens, during the countdown, at GO! and in the race, in a race with two lines of information and in a time trial with four, with the joystick or ◀ ▶, on the left or with the sides swapped: the touch buttons and the joystick, the pause and music buttons, the map, the item box, the start lights, the countdown and GO!, the information, the place at its biggest, the speed and the frame counter do not overlap, and stay within the window, on an iPhone within the edges it keeps clear' };
   })],
 
   ['A thumb slides from one touch button to the other of its pair', inNode(async page => {
@@ -690,7 +693,8 @@ const CHECKS = [
     const held = () => page.evaluate(() => Object.keys(touch).filter(k => touch[k]).join('+') || 'nothing');
     const expect = async (when, want) => { const got = await held(); if (got !== want) bad.push(`${when}: ${got} held, not ${want}`); };
     try {
-      const at = await page.evaluate(() => {   // a race on a touch screen; the item and the whistle only count their presses
+      const at = await page.evaluate(() => {   // a race on a touch screen, with ◀ ▶; the item and the whistle only count their presses
+        window.__steer = settings.steer; settings.steer = 'buttons';
         toMenu(); touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 30; i++) update(1 / 30);
         window.__real = { playerItem, playerWhistle }; window.__used = []; playerItem = () => __used.push('item'); playerWhistle = () => __used.push('whistle');
         const c = id => { const r = $(id).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
@@ -709,7 +713,7 @@ const CHECKS = [
       const used = await page.evaluate(() => __used.join(', ')); if (used) bad.push(`sliding over them used: ${used}`);
     } finally {
       for (const id of Object.keys(fingers)) await up(id);
-      await page.evaluate(() => { if (window.__real) ({ playerItem, playerWhistle } = __real); touchMode = false; toMenu(); });
+      await page.evaluate(() => { if (window.__real) ({ playerItem, playerWhistle } = __real); if (window.__steer) settings.steer = __steer; touchMode = false; toMenu(); });
       await cdp.detach();
     }
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a thumb slides from ◀ to ▶ and back, and from DRIFT to BRAKE, with two thumbs at once; off the buttons it keeps its own, over ITEM and WHISTLE it uses neither, and lifted it lets go' };
@@ -805,10 +809,115 @@ const CHECKS = [
       'with the sides swapped (saved), the same with ◀ ▶ on the right and DRIFT on the left' };
   })],
 
+  ['With the joystick, the steering, the gas and the brake go as far as it is pushed', () => {
+    // Steering on Joystick: the disc follows the finger within its circle, and its push across and up or down is read as the steering, the gas
+    // and the brake, nothing near the middle, all of it from 0.6 of the radius; BRAKE wins over the gas, and without the joystick the touch screen
+    // accelerates by itself. In a time trial, alone, the engine kept on its start: part of the gas holds that part of the top speed, let go the
+    // engine coasts to a stop, down it brakes and reverses, and all of it gives the top speed, as the keyboard's
+    if (typeof stick === 'undefined' || !$('tStick')) return { ok: false, info: 'the game has no joystick' };
+    const was = settings.steer, bad = [];
+    const want = (what, got, exp) => { if (got !== exp) bad.push(`${what}: ${got}, not ${exp}`); };
+    try {
+      settings.steer = 'stick'; touchMode = true; mode = 'trial'; selChar = 0; selTrack = 0; launchRace(); update(1 / 30);   // the race display, its joystick shown
+      const s = $('tStick').getBoundingClientRect(), R = s.width / 2, c = { x: s.left + R, y: s.top + R };
+      const disc = (fx, fy) => {   // a finger that far from the middle, in radii (y up): the steering, gas and brake read, and how far the disc went
+        stickHeld.set(-1, { x: c.x + fx * R, y: c.y - fy * R }); syncStick(); readInput();
+        const m = new DOMMatrix(getComputedStyle($('tKnob')).transform), out = [input.steer, input.gas, input.brake].map(v => +v.toFixed(2)).join(' ');
+        stickHeld.delete(-1); syncStick(); return out + ', disc ' + (Math.hypot(m.e, m.f) / R).toFixed(2);
+      };
+      want('a finger in the middle: steering, gas and brake', disc(0, 0), '0 0 0, disc 0.00');
+      want('a finger just off the middle', disc(0.1, -0.1), '0 0 0, disc 0.14');
+      want('a finger a third of the radius right', disc(0.36, 0), '-0.5 0 0, disc 0.36');
+      want('a finger a third of the radius up', disc(0, 0.36), '0 0.5 0, disc 0.36');
+      want('a finger past the circle, up and left', disc(-1.5, 1.5), '1 1 0, disc 0.66');
+      want('a finger past the circle, down', disc(0, -2), '0 0 1, disc 0.66');
+      if ($('tKnob').style.transform !== '') bad.push('the disc stays off the middle once let go');
+      const read = (x, y, brake) => { stick.x = x; stick.y = y; touch.brake = !!brake; readInput(); touch.brake = false; return [input.steer, input.gas, input.brake].map(v => +v.toFixed(2)).join(' '); };
+      want('the disc up, BRAKE held: steering, gas and brake', read(0, 0.8, true), '0 0 1');
+      settings.steer = 'buttons'; want('◀ ▶, nothing held: steering, gas and brake', read(0, 0), '0 1 0'); settings.steer = 'stick';
+      while (countdown > 0) update(1 / 30);
+      const i0 = player.idx, top = player.c.speed;
+      const drive = (y, sec) => {   // the engine kept on the start, the disc pushed up (or down) that far: its speed then, of the top speed
+        stick.x = 0; stick.y = y;
+        for (let i = 0; i < sec * 30; i++) { trackPoint(i0, 0, player); player.h = Math.atan2(T.tx[i0], T.tz[i0]); player.stuckT = 0; update(1 / 30); }
+        return +(player.speed / top).toFixed(2);
+      };
+      want('half the gas for 2 s: the speed, of the top speed', drive(0.5, 2), 0.5);
+      want('then a quarter', drive(0.25, 2), 0.25);
+      want('then let go', drive(0, 1.5), 0);
+      want('then down for 1 s', drive(-1, 1), +(-9 / top).toFixed(2));
+      want('then all the gas for 5 s', drive(1, 5), 1);
+    } finally { stick.x = stick.y = 0; stickHeld.clear(); syncStick(); settings.steer = was; touchMode = false; toMenu(); }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'the disc follows a finger within its circle and is read as steering, gas and brake, nothing near the middle, ' +
+      'half of each a third of the radius out, all of each past the circle; BRAKE wins over the gas, and ◀ ▶ accelerate by themselves; half the gas holds half the top speed, ' +
+      'a quarter a quarter, let go the engine coasts to a stop, down it brakes and reverses, and all the gas gives the top speed' };
+  }],
+
+  ['A thumb on the joystick steers and drives as far as it pushes the disc', inNode(async page => {
+    // Steering on Joystick, chosen in the options: a thumb on the disc, or near it on the pad under it, grabs it; the last thumb down decides,
+    // DRIFT and BRAKE work beside it, and let go, the disc comes back to the middle and the engine coasts. The 3D view does not steer. With
+    // Swap sides, the same on the right
+    if (BROWSER !== 'chromium') return { skip: true, info: `only Chromium lets the tools slide a finger; in ${BROWSER_NAME} they can only tap` };
+    const cdp = await page.context().newCDPSession(page), bad = [];
+    const fingers = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, p]) => ({ id: +id, x: p.x, y: p.y })) });
+    const settle = () => page.evaluate(() => new Promise(r => setTimeout(r, 60)));
+    const down = async (id, p) => { fingers[id] = p; await send('touchStart'); await settle(); }, move = (id, p) => { fingers[id] = p; return send('touchMove'); };
+    const up = async id => { const p = fingers[id]; delete fingers[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id: +id, x: p.x, y: p.y }] }); await settle(); };
+    const slide = async (id, to) => { const from = fingers[id]; for (let i = 1; i <= 6; i++) await move(id, { x: from.x + (to.x - from.x) * i / 6, y: from.y + (to.y - from.y) * i / 6 }); await settle(); };
+    const read = () => page.evaluate(() => { readInput(); return [input.steer, input.gas, input.brake].map(v => Math.round(v * 10) / 10).join(' ') + (input.drift ? ' drift' : ''); });
+    const expect = async (when, want) => { const got = await read(); if (got !== want) bad.push(`${when}: steering, gas and brake ${got}, not ${want}`); };
+    const choose = (id, v) => page.evaluate(([id, v]) => { document.querySelector(`#${id} .trk[data-i="${v}"]`).click(); update(1 / 30); return JSON.parse(localStorage.getItem('ssr_settings'))[id]; }, [id, v]);
+    const spots = () => page.evaluate(() => {   // the joystick's middle and radius, and the buttons beside it
+      const s = $('tStick').getBoundingClientRect(), c = id => { const r = $(id).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+      return { x: s.left + s.width / 2, y: s.top + s.height / 2, R: s.width / 2, D: c('tDrift'), B: c('tBrake'), mid: { x: innerWidth / 2, y: innerHeight * 0.4 } };
+    });
+    if (!await page.evaluate(() => !!$('tStick') && !!document.querySelector('#steer .trk[data-i="stick"]'))) { await cdp.detach(); return { ok: false, info: 'the game has no joystick to choose' }; }
+    let was;
+    try {
+      was = await page.evaluate(() => {   // a race on a touch screen, from the menu
+        const was = { steer: settings.steer, swap: settings.swap }; settings.steer = 'buttons'; settings.swap = false;
+        toMenu(); touchMode = true; mode = 'single'; selChar = 0; selTrack = 0; launchRace(); for (let i = 0; i < 30; i++) update(1 / 30);
+        return was;
+      });
+      if (await choose('steer', 'stick') !== 'stick') bad.push('choosing Joystick does not save it');
+      const j = await spots(), at = (fx, fy) => ({ x: j.x + fx * j.R, y: j.y - fy * j.R });   // in radii from the middle, y up
+      if (!(j.R > 20)) return { ok: false, info: 'the joystick does not show in a race' };
+      await down(1, at(0, 0)); await expect('a thumb on the disc', '0 0 0');
+      if (!await page.evaluate(() => $('tStick').classList.contains('on'))) bad.push('the disc does not light up while held');
+      await slide(1, at(0.36, 0)); await expect('slid a third of the radius right', '-0.5 0 0');
+      await slide(1, at(0, 0.36)); await expect('slid a third of the radius up', '0 0.5 0');
+      await slide(1, at(-1.1, 1.3)); await expect('slid past the circle, up and left', '1 1 0');
+      const disc = await page.evaluate(() => { const s = $('tStick').getBoundingClientRect(), k = $('tKnob').getBoundingClientRect();
+        return Math.hypot(k.x + k.width / 2 - s.x - s.width / 2, k.y + k.height / 2 - s.y - s.height / 2) / (s.width / 2); });
+      if (disc > 0.67) bad.push(`the disc went ${disc.toFixed(2)} of the radius out, past its circle`);
+      await down(2, j.D); await expect('a second thumb on DRIFT', '1 1 0 drift');
+      await down(3, j.B); await expect('a third on BRAKE', '1 0 1 drift'); await up(3); await up(2);
+      await slide(1, at(0, -1)); await expect('slid down', '0 0 1');
+      await up(1); await expect('let go', '0 0 0');
+      if (await page.evaluate(() => $('tStick').classList.contains('on') || $('tKnob').style.transform !== '')) bad.push('the disc does not come back to the middle once let go');
+      await down(1, at(1.25, 0)); await expect('a thumb right of the circle, on the pad', '-1 0 0'); await up(1);
+      await down(1, at(-0.6, 0)); await down(2, at(0.6, 0)); await expect('a thumb left, then another right', '-1 0 0');
+      await up(2); await expect('the second let go', '1 0 0'); await up(1);
+      await down(1, j.mid); await expect('a thumb on the 3D view', '0 0 0'); await up(1);
+      // the sides swapped: on the right
+      if (await choose('swap', 'on') !== true) bad.push('choosing Swap sides does not save it');
+      const k = await spots();
+      if (!(k.x > k.mid.x && k.D.x < k.mid.x)) bad.push('with the sides swapped, the joystick is not on the right or DRIFT not on the left');
+      await down(1, { x: k.x - 0.36 * k.R, y: k.y - 0.36 * k.R }); await expect('sides swapped, a thumb up and left on the disc', '0.5 0.5 0'); await up(1);
+    } finally {
+      for (const id of Object.keys(fingers)) await up(id);
+      await page.evaluate(was => { if (was) { Object.assign(settings, was); saveSettings(); } touchMode = false; toMenu(); }, was);
+      await cdp.detach();
+    }
+    return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'chosen in the options (saved), the joystick takes a thumb on its disc, lit while held: a third of the radius right steers half, ' +
+      'up gives half the gas, past the circle up and left all of both, the disc staying within its circle, and down brakes; DRIFT and BRAKE work beside it; let go, the disc comes back; ' +
+      'a thumb on the pad beside the circle counts, the last thumb down decides, and the 3D view does not steer; with the sides swapped (saved), the same on the right' };
+  })],
+
   ['The touch controls swap the sides and show the buttons where a race has them', inNode(async page => {
-    // Options, Touch controls: Steering, ◀ ▶ or the screen's sides, and Swap sides, ◀ ▶ on the right and the other buttons on the left.
-    // Meanwhile the race display shows its touch buttons over the page, as a picture: where a race has them, clear of the page's own
-    // choices and buttons, which take the touches. On a phone sideways and upright, small and not, and in a laptop's window
+    // Options, Touch controls: Steering, the joystick, ◀ ▶ or the screen's sides, and Swap sides, the joystick or ◀ ▶ on the right and the
+    // other buttons on the left. Meanwhile the race display shows its touch buttons over the page, as a picture: where a race has them, clear
+    // of the page's own choices and buttons, which take the touches. On a phone sideways and upright, small and not, and in a laptop's window
     const size = page.viewportSize(), bad = [];
     const SIZES = [[844, 390, { l: 47, r: 47, b: 21 }, '13'], [568, 290], [390, 797, { b: 34 }, '13 upright'], [320, 568], [1280, 720]];
     try {
@@ -817,23 +926,26 @@ const CHECKS = [
         const out = await page.evaluate(() => {
           dispatchEvent(new Event('resize'));
           const out = [], was = { steer: settings.steer, swap: settings.swap }, mid = innerWidth / 2;
-          const LAYOUTS = [['buttons', false], ['buttons', true], ['sides', false], ['sides', true]];
-          const name = (steer, swap) => (steer === 'sides' ? 'Screen sides' : '◀ ▶') + (swap ? ', sides swapped' : '');
-          const boxes = () => Object.fromEntries(['tLeft', 'tRight', 'tWhistle', 'tItem', 'tDrift', 'tBrake'].filter(id => $(id).getClientRects().length).map(id => [id, $(id).getBoundingClientRect()]));
+          const LAYOUTS = [['stick', false], ['stick', true], ['buttons', false], ['buttons', true], ['sides', false], ['sides', true]];
+          const name = (steer, swap) => ({ stick: 'Joystick', sides: 'Screen sides' }[steer] || '◀ ▶') + (swap ? ', sides swapped' : '');
+          const boxes = () => Object.fromEntries(['tStick', 'tLeft', 'tRight', 'tWhistle', 'tItem', 'tDrift', 'tBrake'].filter(id => $(id).getClientRects().length).map(id => [id, $(id).getBoundingClientRect()]));
           const cx = r => r.left + r.width / 2, meet = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
           const textBox = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };   // a line of text: as wide as its words
           if (!$('tctlBtn') || !$('swap')) return ['the options have no Touch controls with Swap sides'];
+          if (!document.querySelector('#steer .trk[data-i="stick"]') || !$('tStick')) return ['the touch controls have no Joystick'];
           toMenu(); $('optsBtn').click(); $('tctlBtn').click();
           if ($('tctl').style.display !== 'flex' || !$('game').classList.contains('preview')) out.push('Touch controls, in the options, do not open with the buttons shown');
           const shown = {};
           for (const [steer, swap] of LAYOUTS) {   // chosen as a player does, by clicking
             document.querySelector(`#steer .trk[data-i="${steer}"]`).click(); document.querySelector(`#swap .trk[data-i="${swap ? 'on' : 'off'}"]`).click();
             const b = shown[name(steer, swap)] = boxes(), say = x => out.push(`${name(steer, swap)}: ${x}`);
-            if ((steer === 'sides') === ('tLeft' in b || 'tRight' in b)) say(steer === 'sides' ? '◀ ▶ show' : '◀ ▶ do not show');
+            if ((steer === 'buttons') !== ('tLeft' in b && 'tRight' in b)) say(steer === 'buttons' ? '◀ ▶ do not show' : '◀ ▶ show');
+            if ((steer === 'stick') !== ('tStick' in b)) say(steer === 'stick' ? 'the joystick does not show' : 'the joystick shows');
             if ('tLeft' in b && 'tRight' in b) {
               if (cx(b.tLeft) >= cx(b.tRight)) say('◀ is right of ▶');
               if ((cx(b.tLeft) > mid) !== swap) say(`◀ ▶ are on the ${swap ? 'left' : 'right'}`);
             }
+            if ('tStick' in b && (cx(b.tStick) > mid) !== swap) say(`the joystick is on the ${swap ? 'left' : 'right'}`);
             for (const id of ['tWhistle', 'tItem', 'tDrift', 'tBrake']) if (!(id in b)) say(`#${id} does not show`); else if ((cx(b[id]) < mid) !== swap) say(`#${id} is on the ${swap ? 'right' : 'left'}`);
             for (const el of document.querySelectorAll('#tctl h1 .ctext, #tctl .opt > span, #tctl .trk, #tctlNote, #tctlClose')) {   // the page's own, clear of them
               const r = el.id === 'tctlNote' ? textBox(el) : el.getBoundingClientRect();
@@ -866,8 +978,8 @@ const CHECKS = [
       await edges(page, null); await page.setViewportSize(size); await page.evaluate(() => { dispatchEvent(new Event('resize')); toMenu(); });
     }
     return { ok: !bad.length, info: bad.length ? bad.slice(0, 6).join('; ') + (bad.length > 6 ? ` and ${bad.length - 6} more` : '') :
-      'from the options, the touch controls show the touch buttons over the page, without taking touches, where a race has them, in all four layouts, on an iPhone 13 sideways and upright, ' +
-      'a small phone sideways and upright, and a laptop\'s window: ◀ ▶ left of the other buttons, or right with the sides swapped, and gone with the screen\'s sides; ' +
+      'from the options, the touch controls show the touch buttons over the page, without taking touches, where a race has them, in all six layouts, on an iPhone 13 sideways and upright, ' +
+      'a small phone sideways and upright, and a laptop\'s window: the joystick or ◀ ▶ left of the other buttons, or right with the sides swapped, and neither with the screen\'s sides; ' +
       'the page\'s choices, note and button stay clear of them, the choice is saved, and closing the page takes the buttons away and leaves the options open' };
   })],
 

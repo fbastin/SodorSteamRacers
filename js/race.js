@@ -204,9 +204,9 @@ function updateKart(k, dt){
   if(k.spin>0){ k.spin-=dt; k.speed*=Math.max(0,1-2.5*dt); }
   else {
     if(k.boost>0) k.speed=Math.min(maxS,k.speed+c.acc*3*dt);
-    else if(gas&&k.speed<maxS) k.speed=Math.min(maxS,k.speed+c.acc*dt);
-    else if(brake) k.speed=Math.max(-9,k.speed-32*dt);
-    else if(!gas) k.speed-=Math.sign(k.speed)*Math.min(Math.abs(k.speed),7*dt);
+    else if(gas&&k.speed<maxS*gas) k.speed=Math.min(maxS*gas,k.speed+c.acc*dt);   // part of the gas (the touch joystick): up to that part of the top speed
+    else if(brake) k.speed=Math.max(-9,k.speed-32*brake*dt);
+    else if(gas<1) k.speed+=clamp(maxS*gas-k.speed,-7*dt,7*dt);   // coasting, to a stop or down to the speed part of the gas holds
     if(k.speed>maxS) k.speed=Math.max(maxS,k.speed-24*dt);
     // drift: the longer it lasts the stronger the mini-turbo (blue, then orange, then purple sparks)
     const drifting=wantDrift&&Math.abs(steer)>0.3&&k.speed>c.speed*0.5;
@@ -255,8 +255,8 @@ function locate(k){
 function update(dt){
   readInput();
   if(countdown>0){
-    if(!player.ai){   // rocket start: when accelerate is pressed (on a touch screen, which accelerates by itself: when BRAKE is let go); a press held over from the menu does not count
-      const on = touchMode ? !input.brake : !!input.gas;
+    if(!player.ai){   // rocket start: when accelerate is pressed (the joystick pushed up; on a touch screen that accelerates by itself, when BRAKE is let go); a press held over from the menu does not count
+      const on = autoGas() ? !input.brake : input.gas>0;
       if(!on){ startArm=true; startPress=-1; } else if(startArm&&startPress<0) startPress=countdown; }
     countdown-=dt; const n=Math.ceil(countdown-1+0.0001);
     if(n!==lastCount){ lastCount=n; if(n>0){ $('msg').textContent=n; sfx.signal(4-n); setLights(4-n); } else { $('msg').textContent='GO!'; sfx.go(player.c); setLights(4); } }

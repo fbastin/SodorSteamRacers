@@ -125,10 +125,22 @@ button.alt{background:#fff;box-shadow:0 5px 0 #99a}
 #tPad{position:absolute;pointer-events:auto;touch-action:none;left:calc(-1*var(--sal));bottom:calc(-1*var(--sab));width:calc(var(--sal) + 250px);max-width:50vw;height:calc(var(--sab) + 160px)}   /* under ◀ ▶, and larger: a thumb near them steers, for the one on its side, to the screen's edges */
 #tLeft,#tRight{pointer-events:none} .tb.on{background:rgba(255,255,255,.42)}   /* held */
 .sides #tPad,.sides #tLeft,.sides #tRight{display:none}   /* Steering on Screen sides: either half of the 3D view steers */
-/* Swap sides: ◀ ▶ on the right, for a right thumb that steers, and the other buttons on the left; the place above those (lower down, above ◀ ▶),
-   the speed where it was */
+/* Steering on Joystick: a circle as high as the other buttons, instead of ◀ ▶, with marks for its four ways, and its disc. The pad under it
+   takes the thumb, on the disc or near it (menu.js); the disc goes back to the middle when let go */
+#tStick{position:absolute;display:none;left:14px;bottom:16px;width:134px;height:134px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);pointer-events:none}
+.stick #tStick{display:block} .stick #tLeft,.stick #tRight{display:none}
+.stick #tPad{width:calc(var(--sal) + 204px);height:calc(var(--sab) + 176px)}
+#tStick i{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.7}
+#tStick .su{left:60px;top:5px;border-top:0;border-bottom:9px solid #fff} #tStick .sd{left:60px;bottom:5px;border-bottom:0;border-top:9px solid #fff}
+#tStick .sl{top:60px;left:5px;border-left:0;border-right:9px solid #fff} #tStick .sr{top:60px;right:5px;border-right:0;border-left:9px solid #fff}
+#tKnob{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(255,255,255,.4);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#tStick.on #tKnob{background:rgba(255,255,255,.65)} #tStick:not(.on) #tKnob{transition:transform .12s ease-out}
+.touch.stick #pos{bottom:162px}   /* the place above the joystick, as above the other buttons with the sides swapped */
+/* Swap sides: ◀ ▶ or the joystick on the right, for a right thumb that steers, and the other buttons on the left; the place above those (lower
+   down, above ◀ ▶), the speed where it was */
 .swap #tLeft{left:auto;right:92px} .swap #tRight{left:auto;right:14px} .swap #tPad{left:auto;right:calc(-1*var(--sar));width:calc(var(--sar) + 250px)}
 .swap #tBrake,.swap #tItem{right:auto;left:14px} .swap #tDrift,.swap #tWhistle{right:auto;left:86px}
+.swap #tStick{left:auto;right:14px} .swap.stick #tPad{width:calc(var(--sar) + 204px)}
 .touch.swap #pos{bottom:162px}
 /* the touch controls page shows the buttons where a race has them, over the page and as a picture: its own buttons take the touches. The page
    is opaque, over the options, and starts from the top, its note between the buttons on a phone held sideways (below), to keep clear of them */
@@ -263,6 +275,11 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 @media (max-height:420px){ .touch.swap #pos{left:auto;right:24px;bottom:96px;transform-origin:right bottom} }   /* sideways, swapped: no room for the place between the information and
    DRIFT and BRAKE's group, above ◀ ▶ instead */
 @media (max-height:340px){ .touch.swap #pos{font-size:50px;bottom:92px} .touch.swap #pos small{font-size:21px} }   /* the lowest: smaller, below the map or the pause button */
+@media (max-height:420px){ .touch.stick #pos{left:166px;bottom:12px} .touch.stick.swap #pos{left:auto;right:166px;transform-origin:right bottom} }   /* sideways, with the
+   joystick, as high as the other buttons: no room above either, the place beside the joystick instead */
+@media (max-height:340px){ .touch.stick #pos{font-size:50px} .touch.stick #pos small{font-size:21px} }   /* the lowest: smaller, below the countdown */
+@media (max-width:380px){ #tctl .trk{padding:7px 9px;font-size:14px} #tctl .opt .row{gap:5px} }   /* a narrow phone upright: the three ways to steer in one row, the page
+   clear of the buttons it shows on the smallest (320 x 568) */
 @media (max-width:520px){   /* a phone held upright: the Hall of Fame's tables, there and in a time trial's results, fit without their dates */
   #tPause{right:10px;top:166px} #fps{top:226px}   /* the pause button below the music button: between the map and the item box it covered the item */
   #lights{top:calc(30% + 76px)}   /* the start lights below GO!, mid-screen: at the top they covered the map and the information */
@@ -279,7 +296,9 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 @media (orientation:landscape) and (max-height:520px) and (max-width:760px){ #msg.cd{top:144px} }   /* the lights 86 to 140 px down */
 @media (orientation:landscape) and (max-height:420px){ #msg.cd{top:166px} }   /* the smaller lights, 118 to 162 px down */
 @media (orientation:landscape) and (max-height:420px) and (max-width:760px){ #msg.cd{top:134px} }   /* the smaller lights, 86 to 130 px down */
-@media (max-width:520px) and (max-height:380px){ #msg.cd{top:calc(100% - 160px);right:75px} .swap #msg.cd{right:0;left:75px} }   /* narrow and low: below the speed, which stands under the lights, and beside the touch buttons */
-@media (max-width:340px){ .touch #speed{bottom:184px} .touch.swap #speed{bottom:98px;right:20px} }   /* the narrowest phone held upright: the place, growing for a moment
-   when it changes, reached the speed (swapped, the speed above ◀ ▶) */
+@media (max-width:520px) and (max-height:380px){ #msg.cd{top:calc(100% - 160px);right:75px} .swap #msg.cd{right:0;left:75px}   /* narrow and low: below the speed, which stands under the lights, and beside the touch buttons */
+  .stick #msg.cd{left:154px;right:154px;font-size:46px} }   /* with the joystick, as high as the other buttons: smaller, between the two */
+@media (max-width:340px){ .touch #speed{bottom:184px} .touch.swap #speed{bottom:98px;right:20px} .touch.stick #speed{bottom:162px;right:20px} }   /* the narrowest
+   phone held upright: the place, growing for a moment when it changes, reached the speed (swapped, the speed above ◀ ▶; with the joystick, above the
+   buttons on the right or the joystick) */
 @media (pointer:coarse){ .who input{font-size:16px} }   /* on a touch screen: an iPhone zooms the page into any text box with smaller letters */

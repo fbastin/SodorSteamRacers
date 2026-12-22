@@ -14,9 +14,9 @@ function buildMinimap(){ let a=1e9,b=-1e9,c=1e9,d=-1e9; for(let i=0;i<T.N;i++){ 
 }
 const mx=x=>mapT.ox-x*mapT.s, my=z=>mapT.oy-z*mapT.s;
 const hudC={};   // last values written, so the page is only touched when something changes
-/* the race display's classes on a touch screen: sides for Steering on Screen sides, without ◀ ▶; swap for Swap sides, ◀ ▶ on the right
-   and the other buttons on the left (both in Options, Touch controls) */
-const touchClass = () => 'touch'+(settings.steer==='sides'?' sides':'')+(settings.swap?' swap':'');
+/* the race display's classes on a touch screen: stick for Steering on Joystick, the joystick instead of ◀ ▶; sides for Screen sides, without
+   either; swap for Swap sides, the joystick or ◀ ▶ on the right and the other buttons on the left (all in Options, Touch controls) */
+const touchClass = () => 'touch'+({stick:' stick', sides:' sides'}[settings.steer]||'')+(settings.swap?' swap':'');
 function setH(id,v){ if(hudC[id]!==v){ hudC[id]=v; $(id).innerHTML=v; } }
 function setS(id,p,v){ const key=id+'.'+p; if(hudC[key]!==v){ hudC[key]=v; $(id).style[p]=v; } }
 function hud(dt){

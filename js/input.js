@@ -3,7 +3,10 @@
 /* ---------- input: keyboard, controller and touch ---------- */
 const input = {steer:0, gas:0, brake:0, drift:false, look:false};
 const touch = {left:false, right:false, drift:false, brake:false}, touchHeld = new Map(), steerHeld = new Map();   // touchHeld: the button each finger holds; steerHeld: the side each steering finger is on (menu.js)
+const stick = {x:0, y:0}, stickHeld = new Map();   // the joystick (menu.js): how far its disc is pushed, right and up, -1 to 1; stickHeld: where each finger on it is
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
+const stickOn = () => settings.steer==='stick';   // Steering on Joystick (Options, Touch controls)
+const autoGas = () => touchMode && !stickOn();   // a touch screen accelerates by itself, but with the joystick, which has its own gas
 const OVERLAYS = ['ask','tctl','hof','opts','howto','gallery'];   // a question first: it can be asked over another page; the touch controls, opened from the options, before them
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
@@ -15,7 +18,9 @@ const padVal = (gp,i) => { const b=gp.buttons[i]; return b ? (typeof b==='object
 function readInput(){
   let s=(keys.ArrowLeft||keys.KeyA?1:0)-(keys.ArrowRight||keys.KeyD?1:0), g=keys.ArrowUp||keys.KeyW?1:0, b=keys.ArrowDown||keys.KeyS?1:0;
   let d=!!(keys.ShiftLeft||keys.ShiftRight), lk=!!keys.look;
-  if(touchMode){ if(touch.left) s+=1; if(touch.right) s-=1; if(touch.drift) d=true; if(touch.brake) b=1; else g=1; }   // touch: accelerates on its own
+  if(touchMode){ if(touch.drift) d=true;
+    if(stickOn()){ s-=stick.x; if(stick.y>0) g=Math.max(g,stick.y); else b=Math.max(b,-stick.y); if(touch.brake){ b=1; g=0; } }   // the joystick: the gas or the brake as far as it is pushed; BRAKE wins
+    else { if(touch.left) s+=1; if(touch.right) s-=1; if(touch.brake) b=1; else g=1; } }   // ◀ ▶ or the screen's sides: accelerates on its own
   const gp=getPad();
   if(gp){ const ax=gp.axes[0]||0;
     if(Math.abs(ax)>0.15) s-=Math.sign(ax)*(Math.abs(ax)-0.15)/0.85;   // analogue steering with a dead zone
