@@ -44,6 +44,15 @@ function makeRampGeo(h, d, w){
   const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false});
   g.rotateY(-Math.PI/2); g.translate(w/2,0,0); return texCache[k]=g;
 }
+function makeNameplateGeo(r, len, h, sx){   // a curved plate hugging one side (sx = ±1) of a cylinder of radius r, centred at y = z = 0
+  const k='np|'+[r,len,h,sx].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  const NU=4, NV=8, arc=h/r, pos=[], uv=[], idx=[];
+  for(let j=0;j<=NV;j++){ const v=j/NV, a=(v-0.5)*arc, x=sx*r*Math.cos(a), y=r*Math.sin(a);
+    for(let i=0;i<=NU;i++){ const u=i/NU; pos.push(x, y, -sx*(u-0.5)*len); uv.push(u, v); } }
+  for(let j=0;j<NV;j++) for(let i=0;i<NU;i++){ const a=j*(NU+1)+i, b=a+NU+1; idx.push(a,a+1,b+1, a,b+1,b); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+  g.computeVertexNormals(); return texCache[k]=g;
+}
 function getPloughGeo(){   // a wedge snowplough, its back at z = 0: two hollow blades meeting at a prow, leaning back as they rise, closed on top and below
   if(texCache.ploughGeo) return texCache.ploughGeo;
   const NU=12, NV=8, W=0.86, y0=0.10, H=0.66, pos=[], idx=[];
@@ -149,7 +158,8 @@ function makeKanaFacePatch(offset){
 }
 /* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
    drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks (tankLen: short ones, from the cab forward), saddle = saddle tank,
-   pannier = pannier tanks, bigSplash = single-driver splasher, plough = snowplough colour, gwr = Great Western fittings and lining. */
+   pannier = pannier tanks, bigSplash = single-driver splasher, plough = snowplough colour, gwr = Great Western fittings and lining,
+   nameplate = curved red-and-gold plate on both sides of the smokebox. */
 function buildEngine(c){
   const g = new THREE.Group(), b = new THREE.Group(), n = new THREE.Group(); g.add(b); b.add(n);
   const steam = c.type==='steam', L = c.L||0, tl = c.tender||0, rl = gfx==='real';
@@ -383,11 +393,20 @@ function buildEngine(c){
       }
       if(!c.saddle){
         const bandCol = c.trim ? trimMat : line;
-        for(const z of [0.05, 0.55+L*0.5, 0.98+L]) cyl(bR+0.015,bR+0.015,0.05,bandCol,0,by,z,true,false);
+        for(const z of [0.05, 0.55+L*0.5, 0.98+L]){
+          if(edgeMat && !c.gwr) cyl(bR+0.012,bR+0.012,0.085,edgeMat,0,by,z,true,false);
+          cyl(bR+0.015,bR+0.015,0.05,bandCol,0,by,z,true,false);
+        }
       }
       // smokebox + saddle beneath
       box(0.94,0.42,0.46,E.black,0,0.96,1.44+L);
       cyl(bR+0.04,bR+0.04,0.46,giltOr(E.black),0,by,1.44+L,true);
+      if(c.nameplate){
+        const nt = getNameplateTex(c.nameplate, rl);
+        const nm = rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
+                      : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
+        for(const sx of [-1,1]) mesh(makeNameplateGeo(bR+0.052, 0.42, 0.145, sx), nm, 0, by, 1.44+L, n).userData.noShadow=true;
+      }
       face(bR-0.02, by, 1.675+L);
       if(rl) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
 

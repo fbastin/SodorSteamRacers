@@ -99,6 +99,7 @@ const VOICE = {
   Duck:   { pipes:[[1568,1],[1865,0.18]], pat:[[0,0.40],[0.56,0.18]], scoop:0.87, glide:0.09, edge:0.034, hiss:0.022, vib:5.6, vibD:0.004 },
   Oliver: { pipes:[[1760,0.9],[2093,0.16]], pat:[[0,0.14],[0.24,0.56]], scoop:0.84, glide:0.13, edge:0.03, hiss:0.021, vib:5.9, vibD:0.0045 },
   Lachlan:{ pipes:[[659,0.95],[988,0.60]], pat:[[0,0.42],[0.60,0.13],[0.82,0.15]], scoop:0.88, glide:0.09, edge:0.034, hiss:0.028, vib:5.0, vibD:0.004 },
+  Donald: { pipes:[[1319,0.95],[1568,0.24]], pat:[[0,0.34],[0.48,0.38]], scoop:0.87, glide:0.085, edge:0.036, hiss:0.025, vib:5.2, vibD:0.0045 },
   Toby:   { bell:true, pat:[[0,0.22],[0.36,0.22]] },
   Diesel: { horn:[[259,1],[385,0.65]], pat:[[0,0.54]], lp:1150, formant:680, vib:3.6 },
   Kana:   { horn:[[554,1],[740,0.86]], pat:[[0,0.16],[0.25,0.36]], bright:true, lp:3400, vib:4.2 },

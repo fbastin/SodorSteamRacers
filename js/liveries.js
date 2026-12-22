@@ -52,6 +52,17 @@ function getTartanTankTex(real){   // Lachlan: slate tanks, lined in heather, wi
     g.fillStyle='#f2bd1d'; g.fillRect(x0,y0-5,bw,5); g.fillRect(x0,y0+bh,bw,5);
   });
 }
+function getNameplateTex(text, real){   // red-backed brass nameplate with gold lettering (Donald)
+  const k='nameplate|'+text+'|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(256,88,(g,w,h)=>{
+    g.fillStyle = real ? '#a61c22' : '#c6242a'; g.fillRect(0,0,w,h);
+    g.strokeStyle = real ? '#d9a82e' : '#f2c84b'; g.lineWidth=10; g.strokeRect(5,5,w-10,h-10);
+    g.strokeStyle='#4a0c10'; g.lineWidth=2; g.strokeRect(12,12,w-24,h-24);
+    g.font='bold 42px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#3a0a0c'; g.strokeText(text,w/2,h/2+2);
+    g.fillStyle = real ? '#f2c84b' : '#ffe066'; g.fillText(text,w/2,h/2+2);
+  });
+}
 function getTobySideTex(num, real){
   const k='tobySide|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,256,(g,w,h)=>{

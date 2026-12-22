@@ -26,6 +26,8 @@ const CHARS = [
   {name:'Oliver', num:'11', color:0x2e7d32, type:'steam', tanks:true, tankLen:1.15, gwr:true, scale:0.96, speed:27.6, acc:16,   turn:2.08, line:0xf29a1f, lineEdge:0x1b1b20, boilerR:0.56, drv:[0.05,1.05], drvR:0.44, trail:[-1.25], lampPos:'top', numOut:'#b3261e', kind:'Tank engine 0-4-2'},
   // plough: the colour of a wedge snowplough on the front beam. New engines go at the end: the saves name an engine by its place in this list
   {name:'Lachlan',num:'57', color:0x64727f, type:'steam', tanks:true, scale:0.99, speed:28.3, acc:14.5, turn:1.96, line:0xc79be0, boilerR:0.58, L:0.25, drv:[-0.5,0.6], drvR:0.47, lead:[1.5], trail:[-1.35], cyl:true, plough:0xf2bd1d, lampPos:'top', pattern:'tartan', wheelCol:0x2b3038, wheelRim:0xc79be0, numOut:'#181920', kind:'Snowplough tank 2-4-2'},
+  // nameplate: curved red-and-gold nameplate carried on both sides of the smokebox
+  {name:'Donald', num:'9',  color:0x24262e, type:'steam', scale:1.00, speed:28.4, acc:14,   turn:1.88, line:0xd62f2c, lineEdge:0xf2f2ec, tender:1.92, L:0.28, drv:[-0.9,0.05,1.0], drvR:0.44, boilerR:0.59, safetyV:true, splashers:true, nameplate:'DONALD', lampPos:'footC', numOut:'#b3261e', kind:'Tender engine 0-6-0'},
 ];
 const TRACKS = [
   {name:'Sodor Meadows', sky:0x8fd0ff, top:0x2a78d8, ground:0x5fae45, hill:0x4b9438, tree:0x2f7d32, rocks:0.05, mount:0x7d8fa8, dust:0x9c8a5a, verge:0x8a7a52,

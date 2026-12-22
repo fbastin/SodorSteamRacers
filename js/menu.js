@@ -103,6 +103,7 @@ const ENGINE_INFO = {
   Duck:   { cat:'tank',   bio:'Proud green #8 Great Western pannier tank, with a copper-capped chimney, a tall brass safety-valve bonnet and orange-and-black lining. Steady and sure, with a good turn of speed for a tank engine.', whistle:'Clear Great Western whistle · Long & short call' },
   Oliver: { cat:'tank',   bio:'Plucky green #11 Great Western tank engine with short side tanks, a copper-capped chimney and a trailing wheel under his roomy cab. Light, lively off the mark and nimble in the bends.', whistle:'Swooping Great Western whistle · Short & long call' },
   Lachlan:{ cat:'tank',   bio:'Hardy slate-grey #57 tank engine from the Highlands, with a gorse-yellow snowplough and a band of heather tartan along his tanks. An all-rounder who keeps his footing in the bends.', whistle:'Open-fifth Highland whistle · Long call & two pips' },
+  Donald: { cat:'tender', bio:'Sturdy black #9 Scottish 0-6-0 tender engine from the Caledonian Railway, with red-and-white lining, a brass safety valve and red nameplates on his smokebox. Heavy, strong off the mark and steady through the bends.', whistle:'Hearty Scottish steam whistle · Firm double blast' },
 };
 const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};
