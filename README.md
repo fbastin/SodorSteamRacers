@@ -65,10 +65,12 @@ The `tools` folder holds checks and helpers that run the game in a headless brow
 
 ## Disclaimer
 
-This is an unofficial, non-commercial fan project. It is not affiliated with, endorsed by or connected to the owners of *Thomas & Friends*; character names belong to their respective owners.
+This is an unofficial fan project, free to play and with no commercial purpose. It is not affiliated with, endorsed by or connected to the owners of *Thomas & Friends*. The characters, their names and likenesses, Sodor and the related trademarks belong to their respective owners.
 
 ## License
 
-The code is released under the [MIT License](LICENSE). `vendor/three.min.js` is [three.js](https://threejs.org) r128, © three.js authors, also under the MIT License.
+The game's own code is released under the [MIT License](LICENSE). That license covers only what the project's author can license: it gives no right to the *Thomas & Friends* characters, names, likenesses or trademarks, including where the code, the pictures or the icons show them. Anyone who reuses or adapts the game, above all for a commercial purpose, has to replace them or get their owners' permission.
+
+`vendor/three.min.js` is [three.js](https://threejs.org) r128, © three.js authors, also under the MIT License.
 
 The menu theme in `music/menu.js` is AI-generated music: it was made with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT License) through Composer, from a text description of the style (no lyrics, no reference recording), then cut into a seamless loop.
