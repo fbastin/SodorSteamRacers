@@ -44,6 +44,23 @@ function makeRampGeo(h, d, w){
   const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false});
   g.rotateY(-Math.PI/2); g.translate(w/2,0,0); return texCache[k]=g;
 }
+function getPloughGeo(){   // a wedge snowplough, its back at z = 0: two hollow blades meeting at a prow, leaning back as they rise, closed on top and below
+  if(texCache.ploughGeo) return texCache.ploughGeo;
+  const NU=12, NV=8, W=0.86, y0=0.10, H=0.66, pos=[], idx=[];
+  const pt=(u,v)=>{ const a=Math.abs(u); return [u*W, y0+v*(H+0.10*a), 0.10+0.46*(1-a)+0.20*(1-v)*(1-v)]; };   // u across from -1 to 1, v up from 0 to 1
+  for(const s of [-1,1]){ const o=pos.length/3;   // each blade has its own points, so the prow stays sharp
+    for(let j=0;j<=NV;j++) for(let i=0;i<=NU;i++) pos.push(...pt(s<0?i/NU-1:i/NU,j/NV));
+    for(let j=0;j<NV;j++) for(let i=0;i<NU;i++){ const a=o+j*(NU+1)+i, b=a+NU+1; idx.push(a,a+1,b+1, a,b+1,b); }
+    for(const v of [0,1]){ const q=pos.length/3;   // top and bottom
+      for(let i=0;i<=NU;i++){ const p=pt(s<0?i/NU-1:i/NU,v); pos.push(...p, p[0],p[1],0); }
+      for(let i=0;i<NU;i++){ const a=q+i*2; if(v) idx.push(a,a+2,a+3, a,a+3,a+1); else idx.push(a,a+3,a+2, a,a+1,a+3); } }
+    const e=pos.length/3;   // the outer end
+    for(let j=0;j<=NV;j++){ const p=pt(s,j/NV); pos.push(...p, p[0],p[1],0); }
+    for(let j=0;j<NV;j++){ const a=e+j*2; if(s>0) idx.push(a,a+1,a+3, a,a+3,a+2); else idx.push(a,a+3,a+1, a,a+2,a+3); }
+  }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
+  g.computeVertexNormals(); return texCache.ploughGeo=g;
+}
 function kanaNosePt(t, a){
   const z = 0.52 + t*1.82;
   const rx = 0.77 * Math.pow(Math.max(0.01, 1 - t*0.80), 0.52);
@@ -132,7 +149,7 @@ function makeKanaFacePatch(offset){
 }
 /* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
    drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks (tankLen: short ones, from the cab forward), saddle = saddle tank,
-   pannier = pannier tanks, bigSplash = single-driver splasher, gwr = Great Western fittings and lining. */
+   pannier = pannier tanks, bigSplash = single-driver splasher, plough = snowplough colour, gwr = Great Western fittings and lining. */
 function buildEngine(c){
   const g = new THREE.Group(), b = new THREE.Group(), n = new THREE.Group(); g.add(b); b.add(n);
   const steam = c.type==='steam', L = c.L||0, tl = c.tender||0, rl = gfx==='real';
@@ -261,8 +278,8 @@ function buildEngine(c){
     }
   };
 
-  const beam = (z,s,col=E.red) => {
-    box(1.66,0.40,0.14,col,0,0.66,z);
+  const beam = (z,s,col=E.red,buffers=true) => {
+    box(1.66,0.40,0.14,col,0,0.66,z); if(!buffers) return;
     for(const x of [-0.52,0.52]){
       cyl(0.11,0.13,0.06,E.black,x,0.66,z+s*0.09,true,false);
       cyl(0.065,0.065,0.20,E.black,x,0.66,z+s*0.16,true,false);
@@ -327,10 +344,14 @@ function buildEngine(c){
       box(1.64,0.14,0.22,darkMat,0,0.66,-1.52);
       box(1.68,0.06,0.24,line,0,0.74,-1.52,false);
     }
-    beam(1.6+L,1); if(!tl) beam(-1.62,-1);
+    beam(1.6+L,1,E.red,c.plough==null); if(!tl) beam(-1.62,-1);
     if(c.cowcatcher){
       for(let i=-3;i<=3;i++){ const bar=mesh(new THREE.BoxGeometry(0.05,0.32,0.05),E.iron,i*0.21,0.38,1.76+L,n); bar.rotation.x=-0.52; }
       box(1.52,0.07,0.1,E.iron,0,0.24,1.84+L,false);
+    }
+    if(c.plough!=null){
+      outline(mesh(getPloughGeo(),toon(nat(c.plough)),0,0,1.70+L,n));
+      frontEdge = 2.42+L;
     }
     if(c.cyl) for(const sx of [-1,1]){
       const cx=sx*0.68, cz=1.18+L;
@@ -433,6 +454,10 @@ function buildEngine(c){
           const pm = new THREE.MeshBasicMaterial({map:getNiaTankTex(rl)});
           const pan = mesh(new THREE.PlaneGeometry(tLen-0.06, 0.80), pm, x+sx*0.184, 1.27, tz, n);
           pan.rotation.y = sx*Math.PI/2; pan.userData.noShadow=true;
+        } else if(c.pattern==='tartan'){
+          const t = getTartanTankTex(rl);
+          const pan = mesh(new THREE.PlaneGeometry(tLen-0.02, 0.84), rl ? new THREE.MeshLambertMaterial({map:t}) : new THREE.MeshToonMaterial({map:t, gradientMap:gradMap}), x+sx*0.184, 1.27, tz, n);
+          pan.rotation.y = sx*Math.PI/2; pan.userData.noShadow=true;
         } else if(c.pattern==='lady'){   // a lit decal, so the tank keeps its own paint under the gold lining and name
           const t = getLadyTankTex();
           const lm = rl ? new THREE.MeshPhysicalMaterial({map:t, transparent:true, roughness:0.32, metalness:0.45, clearcoat:0.9, clearcoatRoughness:0.18, envMapIntensity:0.7})
@@ -445,7 +470,7 @@ function buildEngine(c){
           for(const y of [0.92,1.62]) box(0.02,0.05,tLen-0.1,line,x+sx*0.185,y,tz,false);
         }
       }
-      if(c.pattern==='nia'){ num(0.758,1.38,-0.95,Math.PI/2,0.54); num(-0.758,1.38,-0.95,-Math.PI/2,0.54); }
+      if(c.pattern==='nia'||c.pattern==='tartan'){ num(0.758,1.38,-0.95,Math.PI/2,0.54); num(-0.758,1.38,-0.95,-Math.PI/2,0.54); }
       else { num(0.848,1.27,tz,Math.PI/2,0.6); num(-0.848,1.27,tz,-Math.PI/2,0.6); }
     } else if(c.pannier){
       // Great Western pannier tanks: hung on the boiler sides with rounded tops, clear of the running plate, so the boiler shows beneath them

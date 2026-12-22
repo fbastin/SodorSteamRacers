@@ -18,6 +18,7 @@ const FACE_SPEC = {
   Lady:   { shape:'round',  ex:21,   ey:50, erx:15.5, ery:17,   topLid:0.16, botLid:0.04, lidTilt:-1.0, lashes:'long', iris:'#6b3d8f', brow:'elegant',   mouth:'sweet',     cheeks:'soft',     nose:{y:69, rx:0.10,  ry:0.10,  rz:0.12, tipY:0.01} },
   Duck:   { shape:'round',  ex:21,   ey:50, erx:15,   ery:16.5, topLid:0.10, botLid:0.04, lidTilt:-0.8, lashes:'none', iris:'#28343f', brow:'kind',      mouth:'cheeky',    cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.13,  rz:0.15, tipY:0.0} },
   Oliver: { shape:'round',  ex:21,   ey:51, erx:15.5, ery:17.5, topLid:0.12, botLid:0.04, lidTilt:-1.0, lashes:'none', iris:'#2b3a31', brow:'warm',      mouth:'gentle',    cheeks:'plump',    nose:{y:70, rx:0.13,  ry:0.12,  rz:0.14, tipY:0.01} },
+  Lachlan:{ shape:'round',  ex:21.5, ey:50, erx:15,   ery:16,   topLid:0.16, botLid:0.06, lidTilt:-0.4, lashes:'none', iris:'#3f6b57', brow:'kind',      mouth:'beam',      cheeks:'freckles', nose:{y:69, rx:0.145, ry:0.125, rz:0.15, tipY:0.01} },
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat

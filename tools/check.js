@@ -117,7 +117,7 @@ const CHECKS = [
       const moved = (prog() - p0) / T.N;
       if (!(moved > 0.2) || !isFinite(player.x)) bad.push(`${CHARS[ci].name} on ${TRACKS[selTrack].name} (${(moved * 100).toFixed(0)}% of a lap)`);
     }
-    return { ok: !bad.length, info: bad.length ? 'stuck: ' + bad.join(', ') : `${CHARS.length} engines, 20 s each on ${CHARS.length} different tracks` };
+    return { ok: !bad.length, info: bad.length ? 'stuck: ' + bad.join(', ') : `${CHARS.length} engines, 20 s each, over ${Math.min(CHARS.length, TRACKS.length)} different tracks` };
   }],
 
   ['A full race finishes', () => {

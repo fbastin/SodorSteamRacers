@@ -102,6 +102,7 @@ const ENGINE_INFO = {
   Lady:   { cat:'tank',   bio:'Graceful red-violet tank engine from the magic railroad, with gold lining, a gold smokebox and her name in gold on her tanks. Light, quick off the mark and nimble, trailing golden smoke.', whistle:'Sweet three-note chime with a sparkle of bells · Short & long call' },
   Duck:   { cat:'tank',   bio:'Proud green #8 Great Western pannier tank, with a copper-capped chimney, a tall brass safety-valve bonnet and orange-and-black lining. Steady and sure, with a good turn of speed for a tank engine.', whistle:'Clear Great Western whistle · Long & short call' },
   Oliver: { cat:'tank',   bio:'Plucky green #11 Great Western tank engine with short side tanks, a copper-capped chimney and a trailing wheel under his roomy cab. Light, lively off the mark and nimble in the bends.', whistle:'Swooping Great Western whistle · Short & long call' },
+  Lachlan:{ cat:'tank',   bio:'Hardy slate-grey #57 tank engine from the Highlands, with a gorse-yellow snowplough and a band of heather tartan along his tanks. An all-rounder who keeps his footing in the bends.', whistle:'Open-fifth Highland whistle · Long call & two pips' },
 };
 const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};

@@ -36,6 +36,22 @@ function getLadyTankTex(){   // gold Victorian lining with incurved corners and 
     g.lineWidth=7; g.lineJoin='round'; g.strokeStyle='#3a1236'; g.strokeText('LADY',w/2,h/2+6); g.fillStyle=gr; g.fillText('LADY',w/2,h/2+6);
   });
 }
+function getTartanTankTex(real){   // Lachlan: slate tanks, lined in heather, with a band of tartan (heather, moss green, a gorse-yellow and a white thread)
+  const k='tartanTank|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(512,256,(g,w,h)=>{
+    g.fillStyle = real ? '#566370' : '#64727f'; g.fillRect(0,0,w,h);
+    g.strokeStyle='#c79be0'; g.lineWidth=7; g.strokeRect(12,12,w-24,h-24);
+    const x0=24, y0=74, bw=w-48, bh=108, sett=54;   // the band, two setts high
+    g.save(); g.beginPath(); g.rect(x0,y0,bw,bh); g.clip();
+    g.fillStyle='#74458f'; g.fillRect(x0,y0,bw,bh);
+    const threads=[[4,16,'rgba(38,74,58,.62)'],[24,3,'rgba(242,189,29,.9)'],[33,12,'rgba(30,32,46,.5)'],[49,2.5,'rgba(255,255,255,.75)']];   // offset in the sett, width, colour: see-through, so they mix where they cross
+    for(const [o,t,col] of threads){ g.fillStyle=col;
+      for(let x=x0;x<x0+bw;x+=sett) g.fillRect(x+o,y0,t,bh);
+      for(let y=y0;y<y0+bh;y+=sett) g.fillRect(x0,y+o,bw,t); }
+    g.restore();
+    g.fillStyle='#f2bd1d'; g.fillRect(x0,y0-5,bw,5); g.fillRect(x0,y0+bh,bw,5);
+  });
+}
 function getTobySideTex(num, real){
   const k='tobySide|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,256,(g,w,h)=>{

@@ -24,6 +24,8 @@ const CHARS = [
   // gwr: Great Western fittings (copper-capped chimney, brass safety-valve bonnet, lined panels) · pannier: tanks hung on the boiler sides · tankLen: short side tanks running forward from the cab
   {name:'Duck',   num:'8',  color:0x23843c, type:'steam', pannier:true, gwr:true, scale:0.98, speed:28.3, acc:13.5, turn:1.86, line:0xf29a1f, lineEdge:0x1b1b20, boilerR:0.58, L:0.15, drv:[-0.95,0.1,1.15], lampPos:'footC', numOut:'#b3261e', kind:'Pannier tank 0-6-0'},
   {name:'Oliver', num:'11', color:0x2e7d32, type:'steam', tanks:true, tankLen:1.15, gwr:true, scale:0.96, speed:27.6, acc:16,   turn:2.08, line:0xf29a1f, lineEdge:0x1b1b20, boilerR:0.56, drv:[0.05,1.05], drvR:0.44, trail:[-1.25], lampPos:'top', numOut:'#b3261e', kind:'Tank engine 0-4-2'},
+  // plough: the colour of a wedge snowplough on the front beam. New engines go at the end: the saves name an engine by its place in this list
+  {name:'Lachlan',num:'57', color:0x64727f, type:'steam', tanks:true, scale:0.99, speed:28.3, acc:14.5, turn:1.96, line:0xc79be0, boilerR:0.58, L:0.25, drv:[-0.5,0.6], drvR:0.47, lead:[1.5], trail:[-1.35], cyl:true, plough:0xf2bd1d, lampPos:'top', pattern:'tartan', wheelCol:0x2b3038, wheelRim:0xc79be0, numOut:'#181920', kind:'Snowplough tank 2-4-2'},
 ];
 const TRACKS = [
   {name:'Sodor Meadows', sky:0x8fd0ff, top:0x2a78d8, ground:0x5fae45, hill:0x4b9438, tree:0x2f7d32, rocks:0.05, mount:0x7d8fa8, dust:0x9c8a5a, verge:0x8a7a52,
