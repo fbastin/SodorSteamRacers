@@ -520,7 +520,7 @@ const CHECKS = [
   ['A hidden page pauses the race and makes no sound', async () => {
     initAudio(); toMenu();
     const hide = h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
-    const sound = async want => { for (let i = 0; i < 100 && AC.state !== want; i++) await new Promise(r => setTimeout(r, 50)); return AC.state; };   // up to 5 s: on a busy machine the sound takes a while to stop or come back
+    const sound = async want => { for (let i = 0; i < 400 && AC.state !== want; i++) await new Promise(r => setTimeout(r, 50)); return AC.state; };   // up to 20 s (5 s was too short twice for Firefox on GitHub): on a busy machine the sound takes a while to stop or come back
     const menu = [await sound('running')]; hide(true); menu.push(await sound('suspended')); hide(false); menu.push(await sound('running'));
     const mode0 = mode; mode = 'single'; launchRace(); hide(true); const racePaused = paused;
     const race = [await sound('suspended')]; hide(false); race.push(await sound('running'));
@@ -535,9 +535,9 @@ const CHECKS = [
     const note = $('soundHint'); if (!note) return { ok: false, info: 'no note on the home screen' };
     const pad = { connected: true, index: 0, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true });
-    const press = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };   // Y: does nothing on the home screen
+    const press = i => { pad.buttons[i].pressed = true; pollPad(); pad.buttons[i].pressed = false; pollPad(); };   // Y: shows nothing on the home screen (a knock for the hidden mode, which takes seven)
     const shown = () => !note.hidden && note.getClientRects().length > 0, wait = ms => new Promise(r => setTimeout(r, ms));
-    const sound = async want => { for (let i = 0; i < 100 && AC.state !== want; i++) await wait(50); return AC.state; };   // up to 5 s, as above
+    const sound = async want => { for (let i = 0; i < 400 && AC.state !== want; i++) await wait(50); return AC.state; };   // up to 20 s, as above
     await sound('running'); press(3); const whilePlaying = shown();
     // as in a browser nobody has typed on or clicked yet: it holds the sound back, whatever the controller does
     Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: false, isActive: false }, configurable: true });
