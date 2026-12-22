@@ -9,7 +9,7 @@ jobs:
   check:
     name: Check in ${{ matrix.browser }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30   # about 7 as a rule; the rest is for an install that has to start again
     strategy:
       fail-fast: false   # a browser that fails does not stop the other two
       matrix:
@@ -37,7 +37,20 @@ jobs:
       - name: Install the tools
         run: npm ci
       - name: Install the headless browser
-        run: npx playwright install --with-deps ${{ matrix.install }}
+        # As a rule under a minute, but twice it used up the job's time: once it hung, once Ubuntu's package server gave 23 kB/s.
+        # So each try stops after 5 minutes, and there are three. The system packages are installed as root from the start,
+        # so that the time limit can stop apt too; apt keeps what it has already downloaded for the next try.
+        run: |
+          three_tries() {
+            for n in 1 2 3; do
+              "$@" && return 0
+              echo "::warning::Try $n of 3 failed or took too long: $*"
+              sleep 5
+            done
+            return 1
+          }
+          three_tries sudo env "PATH=$PATH" timeout --kill-after=30s 5m node_modules/.bin/playwright install-deps ${{ matrix.browser }}
+          three_tries timeout --kill-after=30s 5m node_modules/.bin/playwright install ${{ matrix.install }}
       - name: Give the browser what GitHub's machines lack
         # A sound card, here one that plays into nothing: without one, Firefox's sound never starts. A font close to the
         # game's Trebuchet MS, which is missing: Noto Sans, rather than the machines' DejaVu Sans, about a fifth wider, which
