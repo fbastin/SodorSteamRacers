@@ -3,6 +3,7 @@
 /* ---------- game state ---------- */
 let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0;
 const champ = () => mode==='season'||mode==='cup';   // races that score points: a season or a cup
+const solo = () => mode==='trial'||mode==='hollow';   // alone on the track, without items: a time trial or the hidden mode (hollow.js)
 const menuTrack = () => mode==='cup' ? CUPS[selCup].tracks[0] : selTrack;   // the track shown behind the menu
 let karts=[], player=null, boxes=[], slicks=[], trucks=[], rings=[], finishOrder=[];
 let raceTime=0, countdown=0, lastCount=0, finishDelay=0, dyn=null, previewEngine=null, camH=0, chuffT=0, lapStart=0, lastLap=0, bestLap=0, flashT=0;
@@ -72,11 +73,11 @@ function saveCupResult(ci,di,place){   // true when it beats the best place so f
 }
 function launchRace(){
   initAudio();
-  curTrack = champ() ? season.tracks[season.round] : selTrack;
+  curTrack = hollowOn() ? HOLLOW.ti : champ() ? season.tracks[season.round] : selTrack;
   buildWorld(curTrack); previewEngine=null;
   dyn=new THREE.Group(); world.add(dyn);
   karts=[]; boxes=[]; slicks=[]; trucks=[]; rings=[]; finishOrder=[]; smoke.length=0; pads=[]; signals=[];
-  if(mode==='trial'){ player=makeKart(selChar,0,false,1); karts.push(player); }
+  if(solo()){ player=makeKart(selChar,0,false,1); karts.push(player); }
   else {
     let order;
     if(champ()){ order=season.roster.slice(); if(season.round>0) order.sort((a,b)=>season.pts[b]-season.pts[a]); }
@@ -85,7 +86,7 @@ function launchRace(){
     const bg=new THREE.BoxGeometry(1.5,1.5,1.5), bm=gfx==='real'?new THREE.MeshLambertMaterial({map:getCrateTex()}):new THREE.MeshBasicMaterial({map:boxTex,transparent:true,opacity:0.92});
     for(const f of [0.12,0.37,0.62,0.87]) for(const lat of [-4,0,4]){ const p=trackPoint(Math.floor(f*T.N),lat,{}); const m=mesh(bg,bm,p.x,1.5,p.z,dyn); boxes.push({x:p.x,z:p.z,mesh:m,t:0}); }
   }
-  placePads(); setupGhost();
+  placePads(); setupGhost(); setupHollow();
   for(let i=0;i<200;i++){ const m=new THREE.Sprite(softSpriteMat({map:glowTex,color:C(0xffffff),transparent:true,opacity:0,depthWrite:false})); m.visible=false; dyn.add(m); smoke.push({m,life:0,rise:2,size:1}); }
   raceTime=0; countdown=3.999; lastCount=4; finishDelay=0; camH=player.h; lapStart=0; lastLap=0; bestLap=0; paused=false; flashT=0;
   startPress=-1; startArm=false; shakeT=0; posPopT=0; lastRank=0; splitT=0; warnT=0; wrongT=0; chuffN=0; stats={items:0,hits:0,turbos:0,top:0,start:0};
@@ -93,11 +94,11 @@ function launchRace(){
   seasonLine=''; if(champ()&&season.round>0){ const st=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]); seasonLine=' · '+season.pts[selChar]+' pts ('+ord(st.indexOf(selChar)+1)+')'; }
   musicStep=0; state='race'; syncMusicGain();
   $('menu').style.display='none'; $('results').style.display='none'; $('game').style.display='block'; $('msg').textContent='';
-  $('item').style.display = mode==='trial' ? 'none' : 'flex'; $('pos').style.display = mode==='trial' ? 'none' : 'block';
+  $('item').style.display = solo() ? 'none' : 'flex'; $('pos').style.display = solo() ? 'none' : 'block';
   buildMinimap(); engineSoundStart();
 }
 function toMenu(){
-  menuStep = state==='race'&&!champ() ? 'track' : 'home';
+  menuStep = state==='race'&&!champ()&&!hollowOn() ? 'track' : 'home'; leaveHollow();
   state='menu'; season=null; paused=false; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; if($('tctl').style.display==='flex') closeTouchCtl(); $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
   buildWorld(menuTrack()); previewEngine=null; showPreview(); if(window.refreshMenu) refreshMenu();
 }

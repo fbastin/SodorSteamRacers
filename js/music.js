@@ -158,6 +158,7 @@ function tickMusic(){
   if(mode!==musicMode){ musicMode=mode; musicStep=0; if(mode!=='results') musicHold=0; }
   if(now<musicHold){ musicNextT=musicHold; return; }   // a jingle is playing
   if(mode==='menu' && menuRec.state!=='none'){ musicNextT=now+0.04; return; }   // the recorded theme plays (or is still loading)
+  if(mode!=='menu' && hollowOn()){ musicNextT=now+0.04; return; }   // Lantern Hollow has no music, only the wind
   const race=mode==='race', fin=race&&player.lap>=LAPS, S=race?(STYLES[curTrack]||STYLES[0]):MENU_STYLE, song=race?SONG:MENU_SONG;
   const sd=S.step*(fin?0.86:1), tr=(race?(TRACK_KEYS[curTrack]||0):0)+(fin?2:0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
   if(musicNextT < now-0.05) musicNextT = now+0.02;

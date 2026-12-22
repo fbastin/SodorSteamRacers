@@ -92,6 +92,7 @@ function finishSound(k){
   engineWhistle(k.c,{pattern:[[0,0.3],[0.4,0.9]]});
   const place=finishOrder.length;
   if(mode==='trial'){ const r=getRec(curTrack,'trial'); playJingle(!r||k.finishTime<r.total?'win':'podium'); }
+  else if(hollowOn()) playJingle('podium');
   else { playJingle(place===1?'win':place<=3?'podium':'other'); if(place<=3) sfx.cheer(); }
 }
 function updateExtras(dt){
@@ -102,7 +103,7 @@ function updateExtras(dt){
   for(let i=signals.length-1;i>=0;i--){ const s=signals[i], tg=s.tg; s.t-=dt;
     s.mesh.position.set(tg.x,4.3*tg.c.scale+Math.sin(s.t*20)*0.2,tg.z); s.mesh.material.opacity=0.6+0.4*Math.sin(s.t*25);
     if(s.t<=0){ if(!tg.finished) hit(tg); drop(s.mesh); signals.splice(i,1); } }
-  updateGhost(dt);
+  updateGhost(dt); updateHollow(dt);
   const along=Math.atan2(T.tx[player.idx],T.tz[player.idx]);
   if(!player.finished&&countdown<=0&&Math.abs(player.speed)>2&&Math.abs(angDiff(player.h,along))>1.9) wrongT+=dt; else wrongT=0;
   if(warnT>0) warnT-=dt;

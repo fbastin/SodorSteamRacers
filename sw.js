@@ -4,7 +4,7 @@
 const CACHE = 'sodor-steam-racers';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/game.css', 'vendor/three.min.js', 'music/menu.js',   // every file the game loads
   'js/data.js', 'js/setup.js', 'js/textures.js', 'js/faces.js', 'js/liveries.js', 'js/look.js', 'js/effects.js', 'js/engines.js', 'js/world.js',
-  'js/audio.js', 'js/music.js', 'js/state.js', 'js/input.js', 'js/race.js', 'js/hud.js', 'js/menu.js', 'js/main.js',
+  'js/audio.js', 'js/music.js', 'js/state.js', 'js/input.js', 'js/race.js', 'js/hud.js', 'js/menu.js', 'js/hollow.js', 'js/main.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 const KEPT = new Set(FILES.map(f => new URL(f, self.registration.scope).href));
 

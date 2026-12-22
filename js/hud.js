@@ -25,9 +25,10 @@ function hud(dt){
   setH('lap','Lap '+clamp(player.lap,1,LAPS)+' / '+LAPS);
   setH('time',fmt(player.finished?player.finishTime:raceTime));
   setH('speed',Math.round(Math.abs(player.speed)*3.2)+'<small> km/h</small>');
-  let info=(champ()?champName(season)+' · Race '+(season.round+1)+' / '+season.tracks.length+seasonLine+'<br>':mode==='trial'?'Time Trial · ':'')+TRACKS[curTrack].name;
+  let info=(champ()?champName(season)+' · Race '+(season.round+1)+' / '+season.tracks.length+seasonLine+'<br>':mode==='trial'?'Time Trial · ':'')+trackDef(curTrack).name;
   if(lastLap) info+='<br>Last lap '+fmt(lastLap)+' · Best '+fmt(bestLap);
   if(mode==='trial'){ const rec=getRecCached(); if(rec) info+='<br>Record '+fmt(rec.total)+' · Lap '+fmt(rec.lap); if(ghost) info+='<br>👻 Ghost '+fmt(ghost.t)+' · '+CHARS[ghost.ci].name; }
+  if(hollowOn()) info+=hollowInfo();
   setH('info',info);
   let ih='';
   if(player.pending>0){ const ks=Object.keys(ITEMS); ih=ITEMS[ks[Math.floor(performance.now()/80)%ks.length]].icon; }
@@ -38,11 +39,13 @@ function hud(dt){
   if($('game').className!==cls) $('game').className=cls;   // the element's own, rather than a value kept here: the touch controls page shows the buttons with it too
   const g=$('map').getContext('2d'); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
   if(ghostMesh&&ghostMesh.visible){ g.beginPath(); g.arc(mx(ghostMesh.position.x),my(ghostMesh.position.z),5,0,7); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
+  if(hollow){ const p=hollow.m.position; g.beginPath(); g.arc(mx(p.x),my(p.z),5,0,7); g.fillStyle='#58e89a'; g.fill(); g.lineWidth=1; g.strokeStyle='#04080a'; g.stroke(); }
   for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle='#'+k.c.color.toString(16).padStart(6,'0'); g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }
 }
 let recCache={ti:-1, rec:null};
 function getRecCached(){ if(recCache.ti!==curTrack) recCache={ti:curTrack, rec:getRec(curTrack,'trial')}; return recCache.rec; }   // shown in Time Trial only
 function showResults(){
+  if(hollowOn()&&hollow){ const r=hollowResults(); setH('warn',''); setLights(-1); setTitle($('resTitle'),r.title); $('resBody').innerHTML=r.html; $('again').textContent=r.btn; $('results').style.display='flex'; $('msg').textContent=''; syncClouds(); return; }   // no Hall of Fame there
   const rest=karts.filter(k=>!k.finished).sort((a,b)=>(b.lap*T.N+b.idx)-(a.lap*T.N+a.idx));
   const all=finishOrder.concat(rest), pr=all.indexOf(player)+1;
   const hr=hofAdd(curTrack, player.finishTime, bestLap||player.finishTime/LAPS), newGhost=saveGhostIfBest();

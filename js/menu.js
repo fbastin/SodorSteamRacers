@@ -26,7 +26,7 @@ function buildMenu(){
   const mark=()=>{
     document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
     document.querySelectorAll('#modes .mbtn').forEach(e=>e.classList.toggle('sel',e.dataset.i===mode));
-    const mName=MODES.find(m=>m.id===mode).name, c=CHARS[selChar];
+    const mName=(MODES.find(m=>m.id===mode)||HOLLOW).name, c=CHARS[selChar];
     setTitle($('engTitle'), mName+' · choose your engine');
     setTitle($('trkTitle'), mode==='cup' ? 'Cup · choose a cup' : mode==='season' ? 'Season · '+TRACKS.length+' races' : mName+' · choose a track');
     $('engInfo').innerHTML=sw(c)+'<div><b>'+c.name+'</b><div class="kind">'+c.kind+'</div></div><div class="st">Speed'+bar((c.speed-mnS)/(mxS-mnS))+'Acceleration'+bar(c.acc/18)+'Handling'+bar((c.turn-1.2)/1.1)+'</div>';
@@ -52,7 +52,7 @@ function buildMenu(){
     CUPS.forEach((c,i)=>{ $('ctro'+i).textContent=DIFFS.map((d,di)=>{ const b=cupBest(i,di); return d.name+' '+(b&&b<=3?MEDALS[b-1]:'–'); }).join('  ');
       $('csave'+i).textContent = svc&&svc.cup===i ? '💾 race '+(svc.round+1)+' / '+svc.tracks.length+' saved' : ''; });
     $('diffs').style.display = mode==='trial' ? 'none' : 'flex';
-    let d=MODES.find(m=>m.id===mode).desc;
+    let d=(MODES.find(m=>m.id===mode)||HOLLOW).desc||'';
     if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
     $('modeDesc').textContent=d;
     const sv=loadSeason('season');
@@ -340,7 +340,7 @@ function ask(text,yes,then){
 function answerAsk(yes){ const then=askThen; askThen=null; $('ask').style.display='none'; navShow(false); if(yes&&then) then(); }
 $('askNo').onclick=()=>answerAsk(false); $('askYes').onclick=()=>answerAsk(true);
 $('clearRec').onclick=()=>ask('Delete every Hall of Fame time and every ghost?','DELETE',()=>{
-  hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); });
+  hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); localStorage.removeItem(HOLLOW_KEY); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); });
 $('mvol').value=Math.round(settings.musicVol*100); $('svol').value=Math.round(settings.sfxVol*100);
 $('mvol').oninput=()=>{ settings.musicVol=clamp($('mvol').value/100,0,1); saveSettings(); syncMusicGain(); };
 $('svol').oninput=()=>{ settings.sfxVol=clamp($('svol').value/100,0,1); saveSettings(); applyVolumes(); };

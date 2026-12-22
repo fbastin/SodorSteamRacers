@@ -224,7 +224,8 @@ const AMB = [ {wind:0.035, birds:1, gust:1}, {wind:0.025, waves:1, gulls:1, gust
   {wind:0.03, leaves:1, birds:0.5, gust:1}, {howl:1, wind:0.03, gust:1}, {wind:0.015, crickets:1, owl:1},
   {wind:0.025, waves:1, gulls:1, foghorn:1, gust:1}, {wind:0.02, birds:1.4, cuckoo:1, gust:1}, {wind:0.05, hawk:1, gust:1},   // Harbour Lights, Blossom Valley, Red Rock Canyon
   {wind:0.055, curlew:1, gust:1}, {wind:0.02, birds:0.8, frogs:1, gust:1}, {wind:0.03, leaves:1, birds:0.6, woodpecker:1, gust:1},   // Misty Moor, Lakeside Loop, Timber Line
-  {wind:0.03, rain:1, thunder:1, gust:1}, {wind:0.03, birds:0.7, crickets:1, gust:1}, {wind:0.03, clank:1, hiss:1, gust:1}, {howl:1, wind:0.025, owl:1, gust:1} ];   // Rainy Glen, Harvest Fields, Ironworks, Starlight Summit
+  {wind:0.03, rain:1, thunder:1, gust:1}, {wind:0.03, birds:0.7, crickets:1, gust:1}, {wind:0.03, clank:1, hiss:1, gust:1}, {howl:1, wind:0.025, owl:1, gust:1},   // Rainy Glen, Harvest Fields, Ironworks, Starlight Summit
+  {howl:1, wind:0.05, owl:1, clank:1, gust:1} ];   // Lantern Hollow, the hidden mode
 const amb = {
   ti:-1, beds:{}, src:[], timers:{},
   start(ti){

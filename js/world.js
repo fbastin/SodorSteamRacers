@@ -14,12 +14,12 @@ function ribbon(latA,yA,latB,yB,vScale,keep){
 function buildWorld(ti){
   if(world){ scene.remove(world); freeTree(world); }   // with it go the engines, items and effects of the last race
   world = new THREE.Group(); scene.add(world);
-  const def = TRACKS[ti], real = gfx==='real';
+  const def = trackDef(ti), real = gfx==='real';
   if(AC) amb.start(ti);
   scene.background = new THREE.Color(def.sky); scene.fog = def.fog ? new THREE.Fog(new THREE.Color(def.sky), def.fog[0], def.fog[1]) : new THREE.Fog(C(def.sky), 170, 720); makeEnv(def);   // three.js r128 adds fog after the sRGB encoding: a dense fog takes the sky colour as it is, to melt into it
   if(skyMat.map) skyMat.map.dispose();
   skyMat.map = real ? skyTexReal(def) : skyTex(def.top, def.sky, def.aurora); skyMat.needsUpdate = true;
-  const night=!!def.night; stars.visible=night;
+  const night=!!def.night; stars.visible=night&&!def.fog;
   hemi.intensity=night?0.5:0.72; hemi.color.setS(night?0x9fb2ff:0xffffff); sun.intensity=night?0.55:1.0; sun.color.setS(night?0xc2d0ff:0xfff1d6);
   sunSprite.material.color.setS(night?0xe6edff:0xfff4c8); sunSprite.scale.set(night?80:170, night?80:170, 1);
   if(real&&!night){ sun.intensity=1.3; hemi.intensity=0.62; }
@@ -49,6 +49,7 @@ function buildWorld(ti){
     if(real){ h+=(nAt(x*0.25+31,z*0.25+77)-0.5)*9*m;   // uneven ground, then a ring of mountains around the valley
       let mt=clamp((Math.hypot(x,z)-330)/270,0,1); mt=mt*mt*(3-2*mt);
       if(mt>0){ const n=nAt(x*0.22+500,z*0.22+500), rg=1-Math.abs(2*n-1); h+=mt*m*(25+rg*rg*235)*(def.peaks||1); } }
+    if(def.roundhouse){ const t=clamp((Math.hypot(x-def.roundhouse[0]*1.25,z-def.roundhouse[1]*1.25)-44)/24,0,1); h*=t*t*(3-2*t); }   // level ground under it
     if(def.sea){ const t=clamp((z-166)/24,0,1); h=h*(1-t)-3*t; }
     if(lake.length){ const t=lakeT(x,z); h=Math.max(h,-0.6)*(1-t)-4*t; }
     return h; };
@@ -92,7 +93,7 @@ function buildWorld(ti){
   // telegraph poles
   const poleB=batch(new THREE.CylinderGeometry(0.14,0.18,7,8), M.trunk), barB=batch(new THREE.BoxGeometry(2.2,0.16,0.16), M.trunk);
   for(let i=12;i<N;i+=26){ const x=px[i]+nx[i]*(FENCE+2.5), z=pz[i]+nz[i]*(FENCE+2.5), ry=Math.atan2(tx[i],tz[i]); if(def.sea&&z>165) continue; put(poleB,x,3.5,z); put(barB,x,6.4,z,1,1,1,ry); put(barB,x,5.8,z,0.75,1,1,ry);
-    if(def.night||def.lamps){ const l=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xffd88a),transparent:true,depthWrite:false,fog:false})); l.position.set(x,7.2,z); l.scale.set(6,6,1); world.add(l);
+    if((def.night||def.lamps)&&!def.dark){ const l=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xffd88a),transparent:true,depthWrite:false,fog:false})); l.position.set(x,7.2,z); l.scale.set(6,6,1); world.add(l);
       const pool=mesh(new THREE.CircleGeometry(11,24), new THREE.MeshBasicMaterial({map:glowTex,color:C(0xffd88a),transparent:true,opacity:def.night?0.4:0.18,depthWrite:false}), px[i]+nx[i]*(FENCE-4),0.075,pz[i]+nz[i]*(FENCE-4), world); pool.rotation.x=-Math.PI/2; } }
   // start gantry
   const sg = new THREE.Group(); sg.position.set(px[0],0,pz[0]); sg.rotation.y=Math.atan2(tx[0],tz[0]); world.add(sg);
@@ -110,7 +111,7 @@ function buildWorld(ti){
   for(const z of [-6,0,6]) mesh(new THREE.CylinderGeometry(0.12,0.12,3,8), M.white, 5.2,2.1,z, stn);
   sg.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow=true; });
   // scenery
-  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; let m=1e9; for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return m; };
+  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; let m=1e9; for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return m; };
   const trunkB=batch(new THREE.CylinderGeometry(0.35,0.5,2.4,7), M.trunk);
   const pineG=new THREE.ConeGeometry(1,1,9);
   const pineLo=batch(pineG, lam(def.snow?0x2e6b3a:def.tree)), pineHi=batch(pineG, lam(def.snow?0xf4f8fb:new THREE.Color(def.tree).offsetHSL(0,0,0.06).getHex()));
@@ -174,6 +175,19 @@ function buildWorld(ti){
   if(def.stones){ const [cx,cz,r]=def.stones.map(v=>v*1.25), stB=batch(new THREE.BoxGeometry(1.7,1,0.9), mat(0x8c8a82)), n=12;   // a stone circle and a trilithon
     for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r; if(i===7){ put(stB,cx+(x-cx)*1.05,0.4,cz+(z-cz)*1.05,1,0.9,3.6,rand(0,3)); continue; } const h=rand(3.2,4.8); put(stB,x,h/2-0.2,z,1,h,1,Math.PI/2-a); }
     put(stB,cx-1.7,2.3,cz,1,4.8,1); put(stB,cx+1.7,2.3,cz,1,4.8,1); put(stB,cx,5,cz,2.7,0.8,1.15); }
+  if(def.roundhouse){ const rh=new THREE.Group(), cx=def.roundhouse[0]*1.25, cz=def.roundhouse[1]*1.25, brick=new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0x6f6a64)}), slate=mat(0x2c3236), dark=mat(0x0c0f10), iron=mat(0x4a3a30), n=9;   // an abandoned roundhouse: stalls round a turntable, some doors gone, a cold light in one
+    rh.position.set(cx,hgt(cx,cz),cz); rh.rotation.y=Math.atan2(px[0]-cx,pz[0]-cz)+Math.PI; world.add(rh);
+    mesh(new THREE.CylinderGeometry(11,11,0.3,32), dark, 0,0.05,0, rh); mesh(new THREE.TorusGeometry(11,0.25,6,40), iron, 0,0.25,0, rh).rotation.x=Math.PI/2;
+    const tt=mesh(new THREE.BoxGeometry(2.6,0.5,21), iron, 0,0.5,0, rh); tt.rotation.y=0.5; for(const s of [-1,1]) mesh(new THREE.BoxGeometry(0.12,1.1,21), iron, s*1.2,0.6,0, tt);
+    for(let i=0;i<n;i++){ const st=new THREE.Group(), a=(i-(n-1)/2)*0.36; st.rotation.y=a; rh.add(st);
+      for(const s of [-1,1]) mesh(new THREE.BoxGeometry(0.7,7,15), brick, s*4.3,3.5,28, st).rotation.y=s*0.12;
+      mesh(new THREE.BoxGeometry(11.6,7,0.7), brick, 0,3.5,35.6, st); mesh(new THREE.BoxGeometry(8.4,1.4,0.8), brick, 0,6.4,20.6, st); mesh(new THREE.BoxGeometry(6.6,5.6,0.2), dark, 0,2.8,24, st);
+      if(i!==2&&i!==6){ const r=mesh(new THREE.BoxGeometry(11.4,0.4,16.4), slate, 0,7.9,28.2, st); r.rotation.x=0.09; }   // two roofs have fallen in
+      if(i%4!==1) for(const s of [-1,1]){ const d=mesh(new THREE.BoxGeometry(3.2,5.4,0.18), iron, s*3.4,2.75,19.3, st); d.rotation.y=s*(i%3===0?1.25:0.5); }
+      if(i===5){ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x58e89a),transparent:true,opacity:0.6,depthWrite:false,fog:false})); gl.position.set(0.8,2.6,22.6); st.add(gl); anim.push((dt,t)=>{ const s=5+Math.sin(t*1.7)*0.7+Math.sin(t*11)*0.25; gl.scale.set(s,s,1); }); } }
+    shadows(rh); }
+  if(def.bare){ const bm=mat(0x2b2723), tB=batch(new THREE.CylinderGeometry(0.16,0.42,7,6),bm), brG=new THREE.CylinderGeometry(0.05,0.15,3.4,5); brG.translate(0,1.7,0); brG.rotateZ(0.95); const brB=batch(brG,bm);   // dead trees near the track
+    for(let i=0;i<70*veg;i++){ const p=findSpot(FENCE+4,190); if(!p) continue; const s=rand(0.8,1.4); put(tB,p[0],3.4*s,p[1],s,s,s,rand(0,6)); for(let j=0;j<5;j++) put(brB,p[0],(2.6+j*0.95)*s,p[1],s*(1-j*0.12),s*(1-j*0.12),s*(1-j*0.12),j*2.4+i); } }
   if(def.cacti){ const cG=new THREE.CylinderGeometry(0.42,0.48,1,8), aG=new THREE.CylinderGeometry(0.28,0.28,1,7), cm=mat(0x4f7a3a);
     const trB=batch(cG,cm), avB=batch(aG,cm), ahB=batch(aG.clone().rotateZ(Math.PI/2),cm);
     for(let i=0;i<70*veg;i++){ const p=findSpot(FENCE+5,240); if(!p) continue; const [x,z]=p, h=rand(3.5,6), ry=rand(0,6.28), ax=Math.cos(ry), az=-Math.sin(ry);
@@ -218,7 +232,7 @@ function buildWorld(ti){
   for(let i=0;i<16;i++){ const a=i/16*Math.PI*2+rand(-.15,.15), r=rand(500,600), h=rand(110,210), w=h*rand(.7,1.0), x=Math.cos(a)*r, z=Math.sin(a)*r, ry=rand(0,6);
     put(mtB,x,h/2-5,z,w,h,w,ry); put(capB,x,h*0.86-5,z,w*0.3,h*0.3,w*0.3,ry); }
   const cloudB=batch(new THREE.SphereGeometry(1,10,8), new THREE.MeshLambertMaterial({color:C(0xffffff), fog:false}), false);
-  for(let i=0;i<18;i++){ const x=rand(-600,600), y=rand(150,230), z=rand(-600,600), s=rand(14,26);
+  if(!def.dark) for(let i=0;i<18;i++){ const x=rand(-600,600), y=rand(150,230), z=rand(-600,600), s=rand(14,26);
     for(let j=0;j<5;j++) put(cloudB, x+(j-2)*s*0.8+rand(-4,4), y+rand(-3,3)+(j===2?s*0.25:0), z+rand(-8,8), s*rand(.7,1.1), s*rand(.4,.6), s*rand(.7,1)); }
   }
   for(const b of batches){ if(!b.m.length) continue; const im=new THREE.InstancedMesh(b.geo,b.mat,b.m.length); b.m.forEach((m,i)=>im.setMatrixAt(i,m)); if(b.c){ const wh=new THREE.Color(1,1,1); b.m.forEach((m,i)=>im.setColorAt(i,b.c[i]||wh)); } im.frustumCulled=false; im.castShadow=b.shadow; world.add(im); }

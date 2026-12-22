@@ -41,7 +41,7 @@ function pollPad(){   // controller buttons that act once per press (menus, item
   if(openOverlay()){ arrows(); if(ed(0)) navEnter(); else if(ed(1)||ed(9)) closeOverlay(); }   // A presses what the cursor is on, B or Start close the page
   else if(state==='menu'){
     arrows();
-    if(ed(0)) navEnter(); else if(ed(9)) menuConfirm(); else if(ed(1)) menuBack(); else if(ed(2)&&menuStep==='home') continueSaved();
+    if(ed(0)) navEnter(); else if(ed(9)) menuConfirm(); else if(ed(1)) menuBack(); else if(ed(2)&&menuStep==='home') continueSaved(); else if(ed(3)) hollowKnock();
   } else if(state==='race'){
     if($('results').style.display==='flex'){ if(ed(0)||ed(9)) nextAction(); else if(ed(1)) toMenu(); }
     else if(paused){ arrows(); if(ed(0)) navEnter(); else if(ed(9)) setPaused(false); else if(ed(3)){ setPaused(false); launchRace(); } else if(ed(8)) toMenu(); }

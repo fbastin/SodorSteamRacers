@@ -1028,6 +1028,25 @@ const CHECKS = [
     return { ok: !bad.length, info: bad.length ? bad.join('; ') : 'a click goes full screen and the button then reads EXIT FULL SCREEN; leaving it during a race pauses the race; refused, as after a controller\'s button, the button says to click for 3 s; hidden where the browser does not allow it' };
   }],
 
+  ['The hidden mode opens, is lost and is won', () => {
+    const fails = [], mode0 = 'trial'; toMenu(); mode = mode0; setStep('home');
+    const h1 = document.querySelector('#mHome h1'); for (let i = 0; i < 6; i++) h1.click();
+    if (openOverlay()) fails.push('six knocks open it'); h1.click();
+    if (openOverlay() !== 'ask') fails.push('seven knocks do not open it'); answerAsk(false);
+    for (const l of 'lantern') dispatchEvent(new KeyboardEvent('keydown', { key: l, code: 'Key' + l.toUpperCase() }));
+    for (const k in keys) keys[k] = false;
+    if (openOverlay() !== 'ask') fails.push('the typed word does not open it'); else answerAsk(true);
+    if (state !== 'race' || T.def !== HOLLOW.track || karts.length !== 1) fails.push('the race does not start');
+    const run = s => { for (let n = 0; $('results').style.display !== 'flex' && n < 30 * s; n++) update(1 / 30); return $('results').style.display === 'flex'; };
+    const stood = run(40), caught = stood && hollow.caught && !hollowBest(); if (!caught) fails.push('standing still is not caught');
+    nextAction(); player.ai = true; const out = run(400) && !hollow.caught && hollowBest() > 0, t = player.finishTime; if (!out) fails.push('a clean run does not get away');
+    if (hofGet(0, 'trial').race.some(e => e.t === t)) fails.push('its time went to the Hall of Fame');
+    toMenu(); if (mode !== mode0 || menuStep !== 'home' || hollow) fails.push('the menu does not get its mode back');
+    if (document.querySelectorAll('#modes .mbtn').length !== 4 || document.querySelectorAll('#tracks .trk').length !== TRACKS.length) fails.push('the menu shows it');
+    localStorage.removeItem(HOLLOW_KEY); mode = 'single';
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : `found by seven knocks or by its word, caught when standing still, out in ${t.toFixed(0)} s on a clean run` };
+  }],
+
   ['Every whistle sounds', async () => {
     const quiet = [];
     for (const c of CHARS) {
