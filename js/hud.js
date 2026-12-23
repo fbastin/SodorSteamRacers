@@ -22,7 +22,7 @@ function setS(id,p,v){ const key=id+'.'+p; if(hudC[key]!==v){ hudC[key]=v; $(id)
 function hud(dt){
   const r=lastRank||player.rank; setH('pos',r+'<small>'+ord(r).slice(String(r).length)+'</small>');
   if(posPopT>0) posPopT-=dt; setS('pos','transform','scale('+(1+Math.max(0,posPopT)*1.3).toFixed(2)+')');
-  setH('lap','Lap '+clamp(player.lap,1,LAPS)+' / '+LAPS);
+  setH('lap','Lap '+clamp(player.lap,1,raceLaps)+' / '+raceLaps);
   setH('time',fmt(player.finished?player.finishTime:raceTime));
   setH('speed',Math.round(Math.abs(player.speed)*3.2)+'<small> km/h</small>');
   let info=(champ()?champName(season)+' · Race '+(season.round+1)+' / '+season.tracks.length+seasonLine+'<br>':mode==='trial'?'Time Trial · ':'')+trackDef(curTrack).name;
@@ -48,32 +48,35 @@ function showResults(){
   if(hollowOn()&&hollow){ const r=hollowResults(); setH('warn',''); setLights(-1); setTitle($('resTitle'),r.title); $('resBody').innerHTML=r.html; $('again').textContent=r.btn; $('results').style.display='flex'; $('msg').textContent=''; syncClouds(); return; }   // no Hall of Fame there
   const rest=karts.filter(k=>!k.finished).sort((a,b)=>(b.lap*T.N+b.idx)-(a.lap*T.N+a.idx));
   const all=finishOrder.concat(rest), pr=all.indexOf(player)+1;
-  const hr=hofAdd(curTrack, player.finishTime, bestLap||player.finishTime/LAPS), newGhost=saveGhostIfBest();
-  const statsLine='<h2>Best lap '+fmt(bestLap||player.finishTime/LAPS)+' · Top speed '+Math.round(stats.top*3.2)+' km/h · Mini-turbos '+stats.turbos+(mode==='trial'?'':' · Items used '+stats.items+' · Hits taken '+stats.hits+' · Started '+ord(stats.start||karts.length))+'</h2>';
+  const recRace=raceLaps===LAPS&&(mode==='trial'||karts.length>1);
+  const hr=hofAdd(curTrack, recRace?player.finishTime:null, bestLap||player.finishTime/raceLaps), newGhost=saveGhostIfBest();
+  const statsLine='<h2>Best lap '+fmt(bestLap||player.finishTime/raceLaps)+' · Top speed '+Math.round(stats.top*3.2)+' km/h · Mini-turbos '+stats.turbos+(raceItems?' · Items used '+stats.items+' · Hits taken '+stats.hits:'')+(karts.length>1?' · Started '+ord(stats.start||karts.length):'')+'</h2>';
   setH('warn',''); setLights(-1);
-  const note=(hr.race>=0||hr.lap>=0)?'<h3>🏅 Hall of Fame — '+[hr.race>=0?ord(hr.race+1)+' best race time':'', hr.lap>=0?ord(hr.lap+1)+' best lap':''].filter(Boolean).join(' · ')+' on '+TRACKS[curTrack].name+'</h3>':'';
+  const note=(hr.race>=0||hr.lap>=0)?'<h3>🏅 Hall of Fame — '+[hr.race>=0?ord(hr.race+1)+' best race time':'', hr.lap>=0?ord(hr.lap+1)+' best lap':''].filter(Boolean).join(' · ')+' on '+TRACKS[curTrack].name+'</h3>':(!recRace?'<h2>Custom race ('+raceLaps+' '+(raceLaps===1?'lap':'laps')+(karts.length<2?' · solo':'')+') — only '+LAPS+'-lap races with rivals count for best race times.</h2>':'');
   let title, html, btn='RACE AGAIN';
   if(mode==='trial'){
     title=hr.race===0?'NEW RECORD! 🏆':'TIME TRIAL';
-    html='<h3>'+TRACKS[curTrack].name+' · '+player.c.name+' · Race '+fmt(player.finishTime)+' · Best lap '+fmt(bestLap||player.finishTime/LAPS)+'</h3>'+hofTables(curTrack,'trial',hr)+(newGhost?'<h2>👻 New ghost saved — race against it next time!</h2>':'');
+    html='<h3>'+TRACKS[curTrack].name+' · '+player.c.name+' · Race '+fmt(player.finishTime)+' · Best lap '+fmt(bestLap||player.finishTime/raceLaps)+'</h3>'+hofTables(curTrack,'trial',hr)+(newGhost?'<h2>👻 New ghost saved — race against it next time!</h2>':'');
     btn='TRY AGAIN';
   } else {
     const sea=champ(), cup=sea&&season.kind==='cup', n=sea?season.tracks.length:0, last=sea&&season.round===n-1;
-    if(sea && !season.scored){ all.forEach((k,i)=>season.pts[k.ci]+=POINTS[i]); season.scored=true; if(last) clearSeason(season.kind); else saveSeason(season.round+1);
-      if(last&&cup){ const place=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]).indexOf(selChar)+1; season.place=place; season.newBest=place<=3&&saveCupResult(season.cup,diff,place); } }
-    const race='<div><h3>'+TRACKS[curTrack].name+'</h3><table>'+all.map((k,i)=>'<tr class="'+(k.isPlayer?'me':'')+'"><td>'+ord(i+1)+'</td><td>'+k.c.name+'</td><td>'+(k.finished?fmt(k.finishTime):'—')+'</td>'+(sea?'<td>+'+POINTS[i]+'</td>':'')+'</tr>').join('')+'</table></div>';
-    title = pr===1 ? 'YOU WIN! 🏆' : 'You finished '+ord(pr);
+    if(sea && !season.scored){ all.forEach((k,i)=>season.pts[k.ci]+=racePoints(i,all.length)); season.scored=true; if(last) clearSeason(season.kind); else saveSeason(season.round+1);
+      if(last&&cup){ const place=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]).indexOf(selChar)+1; season.place=place; season.newBest=place<=3&&season.roster.length>=4&&saveCupResult(season.cup,diff,place); } }
+    const rTitle=TRACKS[curTrack].name+(raceLaps!==LAPS?' · '+raceLaps+(raceLaps===1?' lap':' laps'):'');
+    const race='<div><h3>'+rTitle+'</h3><table>'+all.map((k,i)=>'<tr class="'+(k.isPlayer?'me':'')+'"><td>'+ord(i+1)+'</td><td>'+k.c.name+'</td><td>'+(k.finished?fmt(k.finishTime):'—')+'</td>'+(sea?'<td>+'+racePoints(i,all.length)+'</td>':'')+'</tr>').join('')+'</table></div>';
+    title = karts.length<2 ? 'FINISH! · '+fmt(player.finishTime) : pr===1 ? 'YOU WIN! 🏆' : 'You finished '+ord(pr);
     html = race;
     if(sea){
       const st=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]);
       html='<div class="tables">'+race+'<div><h3>'+(last?'Final standings':'Standings after race '+(season.round+1)+' / '+n)+'</h3><table>'+st.map((ci,i)=>'<tr class="'+(ci===selChar?'me':'')+'"><td>'+ord(i+1)+'</td><td>'+CHARS[ci].name+'</td><td>'+season.pts[ci]+' pts</td></tr>').join('')+'</table></div></div>';
-      if(last&&cup){ const c=CUPS[season.cup], pl=season.place;
+      if(last&&cup){ const c=CUPS[season.cup], pl=season.place, enough=season.roster.length>=4;
         title = pl===1 ? 'CUP WINNER! 🏆' : 'Cup over — '+CHARS[st[0]].name+' wins the cup'; btn='NEXT: '+CUPS[(season.cup+1)%CUPS.length].name.toUpperCase(); if(pl===1){ playJingle('champion'); sfx.cheer(); }
-        html+='<h2>'+(pl<=3 ? MEDALS[pl-1]+' '+['Gold','Silver','Bronze'][pl-1]+' trophy — '+c.name+' ('+DIFFS[diff].name+')'+(season.newBest?' · new best!':'') : c.name+': you finished '+ord(pl)+' — the top three win a trophy')+'</h2>'; }
+        html+='<h2>'+(!enough ? c.name+': you finished '+ord(pl)+' (at least 3 rivals are needed for a trophy)' : pl<=3 ? MEDALS[pl-1]+' '+['Gold','Silver','Bronze'][pl-1]+' trophy — '+c.name+' ('+DIFFS[diff].name+')'+(season.newBest?' · new best!':'') : c.name+': you finished '+ord(pl)+' — the top three win a trophy')+'</h2>'; }
       else if(last){ title = st[0]===selChar ? 'SEASON CHAMPION! 🏆' : 'Season over — '+CHARS[st[0]].name+' is champion'; btn='NEW SEASON'; if(st[0]===selChar){ playJingle('champion'); sfx.cheer(); } }
       else { title='Race '+(season.round+1)+' — '+(pr===1?'You win! 🏆':'you finished '+ord(pr)); btn='NEXT RACE'; html+='<h2>💾 '+(cup?'Cup':'Season')+' saved — you can stop here and pick it up later with “Continue '+(cup?'Cup':'Season')+'” in the menu.</h2>'; }
     }
   }
+  $('results').classList.toggle('many', all.length>8);
   setTitle($('resTitle'),title); $('resBody').innerHTML=html+(mode==='trial'?'':note)+statsLine; $('again').textContent=btn;
   $('results').style.display='flex'; $('msg').textContent=''; syncClouds();
 }

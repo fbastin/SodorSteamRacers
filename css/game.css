@@ -45,6 +45,7 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #b38a00}
 table{border-collapse:collapse;font-size:19px;margin:8px}
 td{padding:4px 14px}
 tr.me{background:#ffd53d;color:#123;font-weight:bold}
+#results.many table{font-size:13.5px;margin:4px 8px} #results.many td{padding:1px 10px}
 #game{display:none;position:fixed;inset:var(--sat) var(--sar) var(--sab) var(--sal);pointer-events:none}   /* the race display and the touch buttons, within the edges of the screen */
 #hof,#opts,#tctl,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 #hof::before,#hof::after,#opts::before,#opts::after,#pause::before,#pause::after,#ask::before,#ask::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
@@ -191,6 +192,17 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 .ccard{display:flex;flex-direction:column;align-items:center;gap:3px;box-sizing:border-box;width:206px;padding:7px 8px;font-size:15px;text-align:center}
 .ccard b{font-size:15px} .ccard .minis{display:flex;gap:4px} .ccard .minis svg{display:block}
 .ccard .cnames{font-size:10.5px;opacity:.78;line-height:1.25} .ccard .ctro{font-size:11.5px;margin-top:1px} .ccard .csave{font-size:10.5px;color:#7dff7a;min-height:13px}
+#raceOpts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin:6px 12px 2px;max-width:920px}
+#raceOpts .row{margin:0}
+.rgrp{display:flex;align-items:center;gap:6px;background:rgba(0,0,30,.58);padding:4px 8px;border-radius:12px;font-size:14px}
+.rgrp>span{font-weight:bold;opacity:.9}
+.rgrp .step{display:flex;align-items:center;gap:4px}
+.rgrp button.trk{margin:0;padding:4px 10px;font-size:16px;font-weight:bold;line-height:1.1;color:#fff;box-shadow:none;background:rgba(255,255,255,.12);border:2px solid transparent;border-radius:9px}
+.rgrp button.trk:active{transform:none}
+.rgrp button.trk:hover:not(:disabled){border-color:#fff8}
+.rgrp button.trk:disabled{opacity:.35;cursor:default}
+.rgrp .rval{min-width:34px;text-align:center;font-size:14px;color:#ffd53d}
+#itemsPick .trk{padding:5px 10px;font-size:14px}
 #hofTracks{max-width:980px} #hofTracks .trk{font-size:13px;padding:6px 11px}
 @media (max-width:760px){
   #pos{font-size:58px} #pos small{font-size:24px}
@@ -246,15 +258,20 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #mEngine .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px} #mEngine .who input{flex:1;min-width:0;width:auto;margin:0}
   #mEngine .mfoot button{margin:7px 0 8px;padding:8px 0;font-size:18px}
   /* track: the tracks (or cups, or the season's races) in two rows, the difficulty and START side by side below them */
-  #mTrack.on{display:grid;grid-template-columns:1fr auto auto 1fr;grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"top top top top" "desc desc desc desc" "view view view view" "cards cards cards cards" ". diffs go .";padding-bottom:0}
+  #mTrack.on{display:grid;grid-template-columns:1fr auto auto 1fr;grid-template-rows:auto auto 1fr auto auto;grid-template-areas:"top top top top" "desc desc desc desc" "view view view view" "cards cards cards cards" ". opts go .";padding-bottom:0}
   #mTrack .mtop{grid-area:top;justify-self:center} #mTrack .spacer{grid-area:view;min-height:0}
   #modeDesc{grid-area:desc;font-size:12px;line-height:1.25;min-height:0;margin:2px 12px 0}
   #tracks,#cups,#seasonList{grid-area:cards;gap:5px;margin:4px 8px}
   .tcard{width:min(92px,calc((100% - 35px)/8));padding:2px 3px 3px;font-size:11.5px;line-height:1.12} .tcard svg{width:52px;height:26px;margin-bottom:1px} .tbest{font-size:9.5px;margin-top:0}
   .sitem{width:min(92px,calc((100% - 35px)/8));box-sizing:border-box;padding:3px 2px;font-size:10.5px} .sitem svg{width:50px;height:26px}
   .ccard{width:min(206px,calc((100% - 15px)/4));padding:5px 6px;gap:2px} .ccard b{font-size:13.5px} .ccard .minis svg{width:34px;height:18px} .ccard .cnames{font-size:9.5px}
-  #diffs{grid-area:diffs;margin:3px 6px 7px} #diffs .trk{padding:6px 14px;font-size:14px}
-  #mTrack .btns{grid-area:go} #mTrack .btns button{font-size:17px;padding:8px 22px;margin:3px 6px 7px}
+  #raceOpts{grid-area:opts;gap:4px 6px;margin:3px 4px 6px}
+  #diffs .trk{padding:4px 8px;font-size:12.5px}
+  .rgrp{padding:2px 5px;gap:3px;font-size:11.5px}
+  .rgrp button.trk{padding:2px 7px;font-size:13px}
+  .rgrp .rval{min-width:26px;font-size:11.5px}
+  #itemsPick .trk{padding:3px 7px;font-size:11.5px}
+  #mTrack .btns{grid-area:go;align-self:center} #mTrack .btns button{font-size:15.5px;padding:7px 16px;margin:3px 4px 6px}
   /* the pages over the menu and the race: smaller titles and tighter rows, the options in two columns */
   #hof h1,#opts h1,#tctl h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
   #hof>button,#opts>button,#tctl>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}

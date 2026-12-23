@@ -23,6 +23,7 @@ function buildMenu(){
   $('camd').innerHTML=['Close','Normal','Far'].map((n,i)=>'<div class="trk" data-i="'+i+'">'+n+'</div>').join('');
   $('steer').innerHTML='<div class="trk" data-i="stick">Joystick</div><div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
   $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
+  $('itemsPick').innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   const mark=()=>{
     document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
     document.querySelectorAll('#modes .mbtn').forEach(e=>e.classList.toggle('sel',e.dataset.i===mode));
@@ -51,9 +52,19 @@ function buildMenu(){
     document.querySelectorAll('#cups .ccard').forEach((e,i)=>e.classList.toggle('sel',i===selCup));
     CUPS.forEach((c,i)=>{ $('ctro'+i).textContent=DIFFS.map((d,di)=>{ const b=cupBest(i,di); return d.name+' '+(b&&b<=3?MEDALS[b-1]:'–'); }).join('  ');
       $('csave'+i).textContent = svc&&svc.cup===i ? '💾 race '+(svc.round+1)+' / '+svc.tracks.length+' saved' : ''; });
-    $('diffs').style.display = mode==='trial' ? 'none' : 'flex';
+    $('raceOpts').style.display = mode==='trial' ? 'none' : 'flex';
+    const nRiv=raceRivalCount(), lapWord=settings.laps===1?'lap':'laps';
+    $('lapsVal').textContent=settings.laps; $('rivalsVal').textContent=nRiv===0?'Solo':nRiv;
+    document.querySelectorAll('#itemsPick .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings.items));
+    $('lapsOpt').querySelector('.dec').disabled=settings.laps<=1;
+    $('lapsOpt').querySelector('.inc').disabled=settings.laps>=MAX_LAPS;
+    $('rivalsOpt').querySelector('.dec').disabled=nRiv<=(champ()?1:0);
+    $('rivalsOpt').querySelector('.inc').disabled=nRiv>=CHARS.length-1;
     let d=(MODES.find(m=>m.id===mode)||HOLLOW).desc||'';
-    if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
+    if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+'.';
+    else if(mode==='cup') d='Four races ('+settings.laps+' '+lapWord+') against the same '+nRiv+' engine'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+', saved after every race. '+(nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.');
+    else if(mode==='season') d='A championship over all '+TRACKS.length+' tracks ('+settings.laps+' '+lapWord+', '+nRiv+' rival'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+'), saved after every race.';
+    else if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
     $('modeDesc').textContent=d;
     const sv=loadSeason('season');
     $('start').textContent = mode==='season' ? (sv?'NEW SEASON':'START SEASON') : mode==='cup' ? 'START '+CUPS[selCup].name.toUpperCase() : mode==='trial' ? 'START TIME TRIAL' : 'START RACE';
@@ -73,6 +84,9 @@ function buildMenu(){
   pick('chars','.card',i=>{ selChar=+i; showPreview(); sfx.select(CHARS[selChar]); });
   pick('tracks','.trk',i=>{ selTrack=+i; showMenuTrack(); });
   pick('diffs','.trk',i=>{ diff=+i; });
+  pick('itemsPick','.trk',i=>{ settings.items=i==='on'; saveSettings(); });
+  $('lapsOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return; initAudio(); sfx.click(); settings.laps=clamp(settings.laps+(+b.dataset.d),1,MAX_LAPS); saveSettings(); mark(); };
+  $('rivalsOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return; initAudio(); sfx.click(); settings.rivals=clamp(raceRivalCount()+(+b.dataset.d),champ()?1:0,CHARS.length-1); saveSettings(); mark(); };
   pick('gfx','.trk',i=>{ setGfx(i); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('music','.trk',i=>{ setMusic(i); });
   pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });

@@ -219,7 +219,7 @@ function updateKart(k, dt){
   k.x+=Math.sin(k.h)*k.speed*dt; k.z+=Math.cos(k.h)*k.speed*dt;
   locate(k);
   // lap finish
-  if(!k.finished&&k.lap>LAPS){ k.finished=true; k.finishTime=raceTime; k.item=null; k.pending=0; finishOrder.push(k); if(k.isPlayer){ k.ai=true; k.skill=0.8; finishDelay=3; $('msg').textContent='FINISH!'; finishSound(k); } }
+  if(!k.finished&&k.lap>raceLaps){ k.finished=true; k.finishTime=raceTime; k.item=null; k.pending=0; finishOrder.push(k); if(k.isPlayer){ k.ai=true; k.skill=0.8; finishDelay=3; $('msg').textContent='FINISH!'; finishSound(k); } }
   // item boxes
   if(!k.item&&k.pending<=0&&!k.finished) for(const b of boxes) if(b.t<=0&&(b.x-k.x)**2+(b.z-k.z)**2<5){ b.t=3; b.mesh.visible=false; k.pending=k.isPlayer?1.1:0.5; k.pendItem=rollItem(k); if(k.isPlayer) sfx.pickup(); break; }
   if(k.pending>0){ k.pending-=dt; if(k.pending<=0){ k.item=k.pendItem; k.charges=k.item==='triple'?3:0; k.itemT=k.isPlayer?0:rand(0.5,1.6); if(k.isPlayer) sfx.ready(); } }

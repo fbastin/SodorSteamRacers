@@ -94,5 +94,6 @@ const CUPS = [   // four tracks each, in race order; every track is in exactly o
 ].map(c=>Object.assign(c,{tracks:c.tracks.map(n=>TRACKS.findIndex(t=>t.name===n))}));
 const DIFFS = [{name:'Easy', f:0.93},{name:'Normal', f:1},{name:'Hard', f:1.06}];
 const POINTS = [10,8,6,5,4,3,2,1];
-const LAPS = 3, HW = 7; // half road width
+const racePoints = (i, total) => total<=POINTS.length ? (POINTS[i]||0) : Math.max(1, total-i+(i===0?2:i===1?1:0));
+const LAPS = 3, MAX_LAPS = 9, HW = 7; // default laps, max configurable laps, half road width
 

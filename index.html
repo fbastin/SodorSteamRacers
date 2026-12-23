@@ -80,7 +80,12 @@
     <div class="row" id="tracks"></div>
     <div class="row" id="cups"></div>
     <div class="row" id="seasonList"></div>
-    <div class="row" id="diffs"></div>
+    <div id="raceOpts">
+      <div class="row" id="diffs"></div>
+      <div class="rgrp" id="lapsOpt"><span>Laps</span><div class="step"><button type="button" class="trk dec" data-d="-1" aria-label="Fewer laps">−</button><b class="rval" id="lapsVal">3</b><button type="button" class="trk inc" data-d="1" aria-label="More laps">+</button></div></div>
+      <div class="rgrp" id="rivalsOpt"><span>Rivals</span><div class="step"><button type="button" class="trk dec" data-d="-1" aria-label="Fewer rivals">−</button><b class="rval" id="rivalsVal">7</b><button type="button" class="trk inc" data-d="1" aria-label="More rivals">+</button></div></div>
+      <div class="rgrp" id="itemsOpt"><span>Items</span><div class="row" id="itemsPick"></div></div>
+    </div>
     <div class="btns"><button id="start">START</button></div>
   </div>
 </div>

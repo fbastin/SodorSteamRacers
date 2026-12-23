@@ -109,7 +109,7 @@ function navLines(){   // the lines of the screen shown, top to bottom. main: th
   if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
   if(state!=='menu') return [];
   if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
-  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('diffs'))?[{kind:'pick', items:[...$('diffs').children]}]:[])];
+  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('raceOpts'))?[{kind:'pick', items:[...$('diffs').children]},{kind:'step', items:[$('lapsOpt')]},{kind:'step', items:[$('rivalsOpt')]},{kind:'pick', items:[...$('itemsPick').children]}]:[])];
   return [{kind:'main'}];
 }
 function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
@@ -134,6 +134,7 @@ function navMove(dx,dy){
   if(dx){
     if(line.kind==='main') menuNav(dx,0);
     else if(line.kind==='pick') line.items[wrap(at+dx,n)].click();
+    else if(line.kind==='step'){ const b=line.items[0].querySelector(dx>0?'.inc':'.dec'); if(b&&!b.disabled) b.click(); }
     else if(line.kind==='slider'){ const el=line.items[0]; el.value=+el.value+dx*10; el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
     else if(n>1){ s.col=wrap(at+dx,n); sfx.click(); }
   } else {

@@ -1,22 +1,23 @@
 // Sodor Steam Racers · game state: seasons and cups and their saves, starting a race, Hall of Fame
 'use strict';
 /* ---------- game state ---------- */
-let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0;
+let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0, raceLaps=LAPS, raceItems=true;
 const champ = () => mode==='season'||mode==='cup';   // races that score points: a season or a cup
 const solo = () => mode==='trial'||mode==='hollow';   // alone on the track, without items: a time trial or the hidden mode (hollow.js)
 const menuTrack = () => mode==='cup' ? CUPS[selCup].tracks[0] : selTrack;   // the track shown behind the menu
+const raceRivalCount = () => clamp(settings.rivals, champ()?1:0, CHARS.length-1);   // cups and seasons keep at least 1 rival
 let karts=[], player=null, boxes=[], slicks=[], trucks=[], rings=[], finishOrder=[];
 let raceTime=0, countdown=0, lastCount=0, finishDelay=0, dyn=null, previewEngine=null, camH=0, chuffT=0, lapStart=0, lastLap=0, bestLap=0, flashT=0;
 const keys={};
 let pads=[], signals=[], ghost=null, ghostRec=null, ghostMesh=null, startPress=-1, startArm=false, shakeT=0, posPopT=0, lastRank=0, splitT=0, warnT=0, wrongT=0, stats=null;
 const smoke=[]; let smokeI=0;
 const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const rivals = () => shuffle(CHARS.map((_,i)=>i).filter(i=>i!==selChar)).slice(0,7);
-const aiSkill = g => 0.93+0.012*(7-g)+rand(0,0.02);
+const rivals = (n=settings.rivals) => shuffle(CHARS.map((_,i)=>i).filter(i=>i!==selChar)).slice(0, clamp(n,0,CHARS.length-1));
+const aiSkill = (g,n=8) => 0.93 + 0.084*(n>1?1-g/(n-1):0.5) + rand(0,0.02);
 
-function makeKart(ci, grid, isAI, skill){
+function makeKart(ci, grid, isAI, skill, total=8){
   const c=CHARS[ci], m=buildEngine(c); dyn.add(m); if(headlightStrength(T.def)) addHeadlight(m, headlightStrength(T.def));
-  const row=Math.floor(grid/2), idx=T.N-4-row*5, lat=grid%2?-2.8:2.8;
+  const step=total>8?4:5, row=Math.floor(grid/2), idx=T.N-4-row*step, lat=grid%2?-2.8:2.8;
   const k={c, ci, mesh:m, body:m.userData.body, ai:isAI, isPlayer:!isAI, x:0, z:0, h:Math.atan2(T.tx[idx],T.tz[idx]), speed:0,
     idx, lap:0, maxLap:0, lat, spin:0, inv:0, boost:0, item:null, pending:0, pendItem:null, itemT:0, drift:0, driftDir:0,
     off:rand(-3,3), offT:0, skill, finished:false, finishTime:0, smokeT:0, wp:0, sv:0, dustT:0, rank:grid+1, rad:0.9+m.userData.len*0.1,
@@ -25,26 +26,28 @@ function makeKart(ci, grid, isAI, skill){
   sm.scale.set(1.3,1.45,m.userData.len/(2*c.scale)+0.45); sm.position.y=1.3; sm.visible=false; m.add(sm); k.shieldMesh=sm;
   trackPoint(idx,lat,k); return k;
 }
-/* a season (all the tracks) or a cup (four): the same seven rivals in every race, points added up after each one */
+/* a season (all the tracks) or a cup (four): the same rivals in every race, points added up after each one */
 const champTracks = (kind,cup) => kind==='cup' ? CUPS[cup].tracks : TRACKS.map((t,i)=>i);
 const champName = s => s.kind==='cup' ? CUPS[s.cup].icon+' '+CUPS[s.cup].name : 'Season';
 function newSeason(){
-  const others=rivals(), cup=mode==='cup'?selCup:-1;
-  season={kind:mode, cup, tracks:champTracks(mode,cup), round:0, roster:others.concat(selChar), pts:{}, skill:{}};
+  const others=rivals(raceRivalCount()), cup=mode==='cup'?selCup:-1;
+  season={kind:mode, cup, tracks:champTracks(mode,cup), round:0, roster:others.concat(selChar), pts:{}, skill:{}, laps:clamp(settings.laps,1,MAX_LAPS), items:!!settings.items};
   season.roster.forEach(ci=>season.pts[ci]=0);
-  others.forEach((ci,g)=>season.skill[ci]=aiSkill(g));
+  others.forEach((ci,g)=>season.skill[ci]=aiSkill(g,season.roster.length));
   saveSeason(0);
 }
 /* saves: one slot for the season and one for the cup in progress, kept in the browser, written at the start and after every race */
 const SAVE_KEY='ssr_season_v1', CUP_KEY='ssr_cup_v1', saveKey = kind => kind==='cup' ? CUP_KEY : SAVE_KEY;
-function saveSeason(nextRound){ try{ localStorage.setItem(saveKey(season.kind), JSON.stringify({round:nextRound, cup:season.cup, roster:season.roster, pts:season.pts, skill:season.skill, selChar, diff, date:new Date().toISOString().slice(0,10)})); }catch(e){} }
+function saveSeason(nextRound){ try{ localStorage.setItem(saveKey(season.kind), JSON.stringify({round:nextRound, cup:season.cup, roster:season.roster, pts:season.pts, skill:season.skill, selChar, diff, laps:season.laps, items:season.items, date:new Date().toISOString().slice(0,10)})); }catch(e){} }
 function clearSeason(kind){ try{ localStorage.removeItem(saveKey(kind)); }catch(e){} }
 function loadSeason(kind){
   try{ const s=JSON.parse(localStorage.getItem(saveKey(kind)));
-    if(!s||!Array.isArray(s.roster)||s.roster.length!==8||!s.pts||!s.skill) return null;
+    if(!s||!Array.isArray(s.roster)||s.roster.length<2||s.roster.length>CHARS.length||new Set(s.roster).size!==s.roster.length||!s.pts||!s.skill) return null;
     if(!s.roster.every(ci=>Number.isInteger(ci)&&CHARS[ci]&&typeof s.pts[ci]==='number')||!s.roster.includes(s.selChar)) return null;
     if(kind==='cup'&&!(Number.isInteger(s.cup)&&CUPS[s.cup])) return null;
     s.kind=kind; if(kind!=='cup') s.cup=-1; s.tracks=champTracks(kind,s.cup);
+    s.laps=Number.isInteger(s.laps)&&s.laps>=1&&s.laps<=MAX_LAPS?s.laps:LAPS;
+    s.items=typeof s.items==='boolean'?s.items:true;
     if(!Number.isInteger(s.round)||s.round<0||s.round>=s.tracks.length||!DIFFS[s.diff]) return null;
     return s;
   }catch(e){ return null; }
@@ -52,7 +55,7 @@ function loadSeason(kind){
 function continueSeason(kind){
   const s=loadSeason(kind); if(!s) return;
   mode=kind; selChar=s.selChar; diff=s.diff; if(kind==='cup') selCup=s.cup;
-  season={kind, cup:s.cup, tracks:s.tracks, round:s.round, roster:s.roster.slice(), pts:Object.assign({},s.pts), skill:Object.assign({},s.skill)};
+  season={kind, cup:s.cup, tracks:s.tracks, round:s.round, roster:s.roster.slice(), pts:Object.assign({},s.pts), skill:Object.assign({},s.skill), laps:s.laps, items:s.items};
   launchRace();
 }
 function beginFromMenu(){
@@ -74,17 +77,21 @@ function saveCupResult(ci,di,place){   // true when it beats the best place so f
 function launchRace(){
   initAudio();
   curTrack = hollowOn() ? HOLLOW.ti : champ() ? season.tracks[season.round] : selTrack;
+  raceLaps = solo() ? LAPS : champ() ? season.laps : clamp(settings.laps,1,MAX_LAPS);
+  raceItems = solo() ? false : champ() ? season.items : !!settings.items;
   buildWorld(curTrack); previewEngine=null;
   dyn=new THREE.Group(); world.add(dyn);
   karts=[]; boxes=[]; slicks=[]; trucks=[]; rings=[]; finishOrder=[]; smoke.length=0; pads=[]; signals=[];
-  if(solo()){ player=makeKart(selChar,0,false,1); karts.push(player); }
+  if(solo()){ player=makeKart(selChar,0,false,1,1); karts.push(player); }
   else {
     let order;
     if(champ()){ order=season.roster.slice(); if(season.round>0) order.sort((a,b)=>season.pts[b]-season.pts[a]); }
-    else order=rivals().concat(selChar);
-    order.forEach((ci,g)=>{ const me=ci===selChar, k=makeKart(ci,g,!me, me?1:(champ()?season.skill[ci]:aiSkill(g))); karts.push(k); if(me) player=k; });
-    const bg=new THREE.BoxGeometry(1.5,1.5,1.5), bm=gfx==='real'?new THREE.MeshLambertMaterial({map:getCrateTex()}):new THREE.MeshBasicMaterial({map:boxTex,transparent:true,opacity:0.92});
-    for(const f of [0.12,0.37,0.62,0.87]) for(const lat of [-4,0,4]){ const p=trackPoint(Math.floor(f*T.N),lat,{}); const m=mesh(bg,bm,p.x,1.5,p.z,dyn); boxes.push({x:p.x,z:p.z,mesh:m,t:0}); }
+    else order=rivals(raceRivalCount()).concat(selChar);
+    order.forEach((ci,g)=>{ const me=ci===selChar, k=makeKart(ci,g,!me, me?1:(champ()?season.skill[ci]:aiSkill(g,order.length)),order.length); karts.push(k); if(me) player=k; });
+    if(raceItems){
+      const bg=new THREE.BoxGeometry(1.5,1.5,1.5), bm=gfx==='real'?new THREE.MeshLambertMaterial({map:getCrateTex()}):new THREE.MeshBasicMaterial({map:boxTex,transparent:true,opacity:0.92});
+      for(const f of [0.12,0.37,0.62,0.87]) for(const lat of [-4,0,4]){ const p=trackPoint(Math.floor(f*T.N),lat,{}); const m=mesh(bg,bm,p.x,1.5,p.z,dyn); boxes.push({x:p.x,z:p.z,mesh:m,t:0}); }
+    }
   }
   placePads(); setupGhost(); setupHollow();
   for(let i=0;i<200;i++){ const m=new THREE.Sprite(softSpriteMat({map:glowTex,color:C(0xffffff),transparent:true,opacity:0,depthWrite:false})); m.visible=false; dyn.add(m); smoke.push({m,life:0,rise:2,size:1}); }
@@ -94,7 +101,7 @@ function launchRace(){
   seasonLine=''; if(champ()&&season.round>0){ const st=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]); seasonLine=' · '+season.pts[selChar]+' pts ('+ord(st.indexOf(selChar)+1)+')'; }
   musicStep=0; state='race'; syncMusicGain();
   $('menu').style.display='none'; $('results').style.display='none'; $('game').style.display='block'; $('msg').textContent='';
-  $('item').style.display = solo() ? 'none' : 'flex'; $('pos').style.display = solo() ? 'none' : 'block';
+  $('item').style.display = raceItems ? 'flex' : 'none'; $('pos').style.display = karts.length<2 ? 'none' : 'block';
   buildMinimap(); engineSoundStart();
 }
 function toMenu(){
@@ -113,7 +120,7 @@ function lapCross(){
   const p=player; if(p.finished||p.lap<=p.maxLap) return;
   if(p.maxLap>=1){ lastLap=raceTime-lapStart; const prev=bestLap; if(!bestLap||lastLap<bestLap) bestLap=lastLap; if(ghostRec) ghostRec.laps.push(raceTime); showSplit(p.maxLap,lastLap,prev); }
   p.maxLap=p.lap; lapStart=raceTime;
-  if(p.lap===LAPS){ flash('FINAL LAP!',1.6); sfx.finalLap(); musicFill=true; } else if(p.lap>1&&p.lap<LAPS) sfx.lap();
+  if(p.lap===raceLaps&&p.lap>1){ flash('FINAL LAP!',1.6); sfx.finalLap(); musicFill=true; } else if(p.lap>1&&p.lap<raceLaps) sfx.lap();
 }
 /* hall of fame: top times per track, kept in the browser. Races (Single Race, Cup and Season, with items and slipstream)
    and Time Trials (alone, no items) are ranked apart, so a time trial is only measured against other time trials */
@@ -141,9 +148,9 @@ function hofLoad(){
 function hofGet(ti, kind){ return hofList(hofLoad(), TRACKS[ti].name, kind); }
 function driverName(){ return String($('who').value||'').trim().slice(0,12)||'Player'; }
 function hofAdd(ti, raceT, lapT){
-  const h=hofGet(ti,hofKind()), res={};
+  const h=hofGet(ti,hofKind()), res={race:-1, lap:-1};
   const base={who:driverName(), eng:player.c.name, mode:MODES.find(m=>m.id===mode).name+(mode==='trial'?'':' · '+DIFFS[diff].name), date:new Date().toISOString().slice(0,10)};
-  for(const [key,t] of [['race',raceT],['lap',lapT]]){ const e=Object.assign({t},base); h[key].push(e); h[key].sort((a,b)=>a.t-b.t); if(h[key].length>HOF_N) h[key].length=HOF_N; res[key]=h[key].indexOf(e); }
+  for(const [key,t] of [['race',raceT],['lap',lapT]]){ if(t===null||!(t>0)) continue; const e=Object.assign({t},base); h[key].push(e); h[key].sort((a,b)=>a.t-b.t); if(h[key].length>HOF_N) h[key].length=HOF_N; res[key]=h[key].indexOf(e); }
   hofSave(); recCache.ti=-1; return res;
 }
 function hofTables(ti, kind, hl){

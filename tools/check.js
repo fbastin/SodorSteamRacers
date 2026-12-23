@@ -1084,6 +1084,55 @@ const CHECKS = [
     return { ok: !fails.length, info: fails.length ? fails.join('; ') : `unlocked via "shed17" (AZERTY digits included), built in real & toon, raced in ${raceT.toFixed(0)} s, Time Trial ghost saved, and sealed back cleanly` };
   }],
 
+  ['Races can be configured with custom laps, rivals and items', () => {
+    const fails = [], s0 = { laps: settings.laps, rivals: settings.rivals, items: settings.items };
+    const hof = hofData;
+    try {
+      clearSeason('cup'); localStorage.removeItem(TROPHY_KEY);
+      for (const k of [HOF_KEY, ghostKey(0)]) localStorage.removeItem(k); hofData = null;
+      toMenu(); mode = 'single'; selTrack = 0; selChar = 0; settings.laps = 3; settings.rivals = 7; settings.items = true; setStep('track');
+      const inc = id => $(id).querySelector('.inc').click(), dec = id => $(id).querySelector('.dec').click();
+      // 1-lap, 16-rival, no-item Single Race
+      dec('lapsOpt'); dec('lapsOpt'); for (let i = 0; i < 12; i++) inc('rivalsOpt');
+      document.querySelector('#itemsPick .trk[data-i="off"]').click();
+      if (settings.laps !== 1 || settings.rivals !== CHARS.length - 1 || settings.items !== false) fails.push(`UI state: laps=${settings.laps} rivals=${settings.rivals} items=${settings.items}`);
+      launchRace(); player.ai = true;
+      if (karts.length !== CHARS.length || raceLaps !== 1 || raceItems !== false || boxes.length !== 0 || $('item').style.display !== 'none') fails.push(`17-kart race setup wrong (karts=${karts.length}, laps=${raceLaps}, boxes=${boxes.length})`);
+      for (let n = 0; karts.some(k => !k.finished) && n < 30 * 240; n++) update(1 / 30);
+      for (let n = 0; finishDelay > 0 && n < 30 * 5; n++) update(1 / 30);
+      if (karts.some(k => !k.finished) || $('results').style.display !== 'flex') fails.push('1-lap 17-kart race did not finish');
+      if (hofGet(0, 'races').race.length !== 0) fails.push('1-lap race total polluted Hall of Fame');
+      if (hofGet(0, 'races').lap.length !== 1) fails.push('1-lap race best lap missing from Hall of Fame');
+      if (!$('results').classList.contains('many')) fails.push('compact results class missing for >8 karts');
+      // 2-lap solo Single Race
+      toMenu(); settings.laps = 2; settings.rivals = 0; settings.items = true; refreshMenu();
+      launchRace(); player.ai = true;
+      if (karts.length !== 1 || raceLaps !== 2 || $('pos').style.display !== 'none') fails.push('solo Single Race setup wrong');
+      for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 240; n++) update(1 / 30);
+      if (!player.finished || player.maxLap < 3) fails.push(`2-lap solo Single Race did not finish on lap 2 (finished=${player.finished}, maxLap=${player.maxLap}, lap=${player.lap})`);
+      // Cup with 1 lap and 10 rivals: saved and restored, valid points (no NaN)
+      toMenu(); mode = 'cup'; selCup = 0; settings.laps = 1; settings.rivals = 10; settings.items = true; newSeason();
+      const sv = loadSeason('cup');
+      if (!sv || sv.laps !== 1 || sv.roster.length !== 11 || sv.items !== true) fails.push('cup save did not keep custom settings');
+      season = null; continueSeason('cup'); player.ai = true;
+      if (raceLaps !== 1 || karts.length !== 11) fails.push('continued cup lost custom settings');
+      for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 240; n++) update(1 / 30);
+      if (!Object.values(season.pts).every(p => Number.isInteger(p) && p >= 0)) fails.push('invalid cup points for 11 racers');
+      // Cup with 2 rivals: no trophy awarded
+      mode = 'cup'; selCup = 0; settings.laps = 1; settings.rivals = 2; newSeason(); season.round = season.tracks.length - 1; season.pts[selChar] = 100;
+      $('results').style.display = 'none'; launchRace(); player.ai = true;
+      for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 240; n++) update(1 / 30);
+      if (cupBest(0, diff) !== 0) fails.push('cup with only 2 rivals awarded a trophy');
+      // Time Trial stays 3 laps, solo, no items
+      mode = 'trial'; settings.laps = 5; settings.rivals = 10; settings.items = true; launchRace();
+      if (raceLaps !== LAPS || karts.length !== 1 || raceItems !== false) fails.push('Time Trial did not stay 3-lap solo');
+    } finally {
+      Object.assign(settings, s0); saveSettings(); clearSeason('cup'); localStorage.removeItem(TROPHY_KEY);
+      localStorage.removeItem(HOF_KEY); hofData = hof; recCache.ti = -1; season = null; mode = 'single'; selTrack = 0; toMenu();
+    }
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : '1-lap 17-kart no-item race, 2-lap solo race, 11-kart cup save & scoring, 2-rival cup trophy guard, and Time Trial isolation all work' };
+  }],
+
   ['Every whistle sounds', async () => {
     const quiet = [];
     for (const c of CHARS) {
