@@ -55,7 +55,7 @@ function fireSignal(src,tg){   // Red Signal: after a short warning the race lea
 }
 /* time trial ghost: the best run on each track, sampled every 0.1 s and kept in the browser */
 const GHOST_DT=0.1;
-const ghostKey = ti => 'ssr_ghost_'+TRACKS[ti].name;
+const ghostKey = ti => 'ssr_ghost_'+trackDef(ti).name;
 function loadGhost(ti){
   try{ const g=JSON.parse(localStorage.getItem(ghostKey(ti)));
     if(g&&typeof g.t==='number'&&CHARS[g.ci]&&Array.isArray(g.d)&&g.d.length>=6&&g.d.length%3===0&&g.d.every(Number.isFinite)&&Array.isArray(g.laps)) return g;

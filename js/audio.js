@@ -229,7 +229,7 @@ const AMB = [ {wind:0.035, birds:1, gust:1}, {wind:0.025, waves:1, gulls:1, gust
 const amb = {
   ti:-1, beds:{}, src:[], timers:{},
   start(ti){
-    this.stop(); if(!AC) return; this.ti=ti; const A=AMB[ti]||{}, t=tnow();
+    this.stop(); if(!AC) return; this.ti=ti; const A=trackDef(ti).amb||AMB[ti]||{}, t=tnow();
     const bed=(type,f,q,vol)=>{ const s=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain(); s.buffer=noiseBuf; s.loop=true; fl.type=type; fl.frequency.value=f; fl.Q.value=q; g.gain.value=vol; s.connect(fl); fl.connect(g); g.connect(BUS.amb); s.start(t,Math.random()*1.5); this.src.push(s); return {fl,g,base:vol}; };
     if(A.wind) this.beds.wind=bed('lowpass',380,0.6,A.wind);
     if(A.waves) this.beds.waves=bed('lowpass',520,0.5,0.02);
@@ -240,7 +240,7 @@ const amb = {
   },
   stop(){ for(const s of this.src){ try{ s.stop(); }catch(e){} } this.src=[]; this.beds={}; this.timers={}; this.ti=-1; },
   tick(){
-    if(this.ti<0||!AC) return; const now=tnow(), A=AMB[this.ti]||{}, B=this.beds, out=BUS.amb;
+    if(this.ti<0||!AC) return; const now=tnow(), A=trackDef(this.ti).amb||AMB[this.ti]||{}, B=this.beds, out=BUS.amb;
     for(const key in this.timers){ if(this.timers[key]>now+0.25) continue; const t=Math.max(now+0.02,this.timers[key]);
       if(key==='birds'){ const d=panned(rand(-0.9,0.9),out), f=rand(2600,4200), n=2+Math.floor(Math.random()*5); for(let i=0;i<n;i++) tone(t+i*rand(0.07,0.11),'sine',f*rand(0.9,1.15),0.025*A.birds,0.005,0.01,0.05,d,{from:f*rand(0.7,1.3),glide:0.04}); this.timers[key]=t+rand(1.2,4)/A.birds; }
       else if(key==='gulls'){ const d=panned(rand(-0.9,0.9),out); for(let i=0;i<2+Math.floor(Math.random()*2);i++) tone(t+i*0.42,'sawtooth',1350,0.012,0.04,0.1,0.25,filt('lowpass',2000,d),{f2:880,glide2:0.35,vib:9,vibDepth:0.02}); this.timers[key]=t+rand(5,11); }

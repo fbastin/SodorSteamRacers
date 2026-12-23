@@ -1047,6 +1047,43 @@ const CHECKS = [
     return { ok: !fails.length, info: fails.length ? fails.join('; ') : `found by seven knocks or by its word, caught when standing still, out in ${t.toFixed(0)} s on a clean run` };
   }],
 
+  ['The hidden track Shed 17 unlocks, races and hides again', () => {
+    const fails = [], n0 = TRACKS.length;
+    toMenu(); mode = 'single'; setStep('home');
+    if (shed17Unlocked() || document.querySelectorAll('#tracks .trk').length !== n0) fails.push('shown before unlocking');
+    const typeShed17 = () => {
+      for (const [key, code] of [['s', 'KeyS'], ['h', 'KeyH'], ['e', 'KeyE'], ['d', 'KeyD'], ['&', 'Digit1'], ['è', 'Digit7']]) {
+        dispatchEvent(new KeyboardEvent('keydown', { key, code })); dispatchEvent(new KeyboardEvent('keyup', { key, code }));
+      }
+      for (const k in keys) keys[k] = false;
+    };
+    typeShed17();
+    if (openOverlay() !== 'ask') fails.push('typing shed17 did not open the prompt'); else answerAsk(true);
+    if (!shed17Unlocked() || TRACKS.length !== n0 + 1) fails.push('not added to TRACKS');
+    if (localStorage.getItem(SHED17_KEY) !== '1') fails.push('unlock not saved');
+    if (document.querySelectorAll('#tracks .trk').length !== n0 + 1 || document.querySelectorAll('#seasonList .sitem').length !== n0 + 1) fails.push('menu did not update');
+    if (HOLLOW.ti !== TRACKS.length || trackDef(HOLLOW.ti) !== HOLLOW.track) fails.push('HOLLOW.ti collided with Shed 17');
+    const ti = TRACKS.indexOf(SHED17.track);
+    for (const style of ['real', 'toon']) { setGfx(style); buildWorld(ti); if (T.def !== SHED17.track || !(T.N > 100)) fails.push(`build failed (${style})`); }
+    setGfx('real');
+    mode = 'single'; selChar = 0; selTrack = ti; $('results').style.display = 'none'; launchRace(); player.ai = true;
+    for (let n = 0; karts.some(k => !k.finished) && n < 30 * 400; n++) update(1 / 30);
+    for (let n = 0; finishDelay > 0 && n < 30 * 5; n++) update(1 / 30);
+    if ($('results').style.display !== 'flex' || karts.some(k => !k.finished)) fails.push(`single race did not finish (${karts.filter(k => !k.finished).map(k => k.c.name + '@' + k.lap).join(', ')})`);
+    const raceT = player.finishTime;
+    if (!hofGet(ti, 'races').race.length) fails.push('no Hall of Fame race entry');
+    mode = 'trial'; $('results').style.display = 'none'; launchRace(); player.ai = true;
+    for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 400; n++) update(1 / 30);
+    const gKey = ghostKey(ti);
+    if (!loadGhost(ti)) fails.push('no Time Trial ghost saved');
+    toMenu(); setStep('track'); typeShed17();
+    if (openOverlay() !== 'ask') fails.push('typing shed17 again did not ask to hide'); else answerAsk(true);
+    if (shed17Unlocked() || TRACKS.length !== n0 || document.querySelectorAll('#tracks .trk').length !== n0) fails.push('not hidden again');
+    for (const k of [HOF_KEY, gKey, SHED17_KEY]) localStorage.removeItem(k);
+    hofData = null; recCache.ti = -1; mode = 'single'; selTrack = 0; toMenu();
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : `unlocked via "shed17" (AZERTY digits included), built in real & toon, raced in ${raceT.toFixed(0)} s, Time Trial ghost saved, and sealed back cleanly` };
+  }],
+
   ['Every whistle sounds', async () => {
     const quiet = [];
     for (const c of CHARS) {

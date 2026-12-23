@@ -122,6 +122,26 @@ function getCrateTex(){
     g.strokeStyle='#5a4226'; g.lineWidth=12; g.strokeRect(6,6,w-12,h-12); g.strokeStyle='rgba(0,0,0,.3)'; g.lineWidth=2; g.strokeRect(12,12,w-24,h-24);
     g.fillStyle='rgba(245,240,225,.92)'; g.font='bold 76px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',w/2,h/2+5); });
 }
+function getHazardTex(){   // black-and-yellow warning stripes for Shed 17 gantries and drums
+  if(texCache.hazard) return texCache.hazard;
+  return texCache.hazard = canvasTex(128,128,(g,w,h)=>{
+    g.fillStyle='#d9a81e'; g.fillRect(0,0,w,h);
+    g.fillStyle='#191a1e';
+    for(let x=-h;x<w+h;x+=32){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+16,0); g.lineTo(x+16-h,h); g.lineTo(x-h,h); g.closePath(); g.fill(); }
+  });
+}
+function getShed17SignTex(){   // weathered Shed 17 signboard with bio-research warning stripes
+  if(texCache.shed17) return texCache.shed17;
+  return texCache.shed17 = canvasTex(512,128,(g,w,h)=>{
+    g.fillStyle='#17191c'; g.fillRect(0,0,w,h);
+    for(let x=-20;x<w+20;x+=28){ g.fillStyle='#d9a81e'; g.beginPath(); g.moveTo(x,0); g.lineTo(x+14,0); g.lineTo(x+4,14); g.lineTo(x-10,14); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(x,h-14); g.lineTo(x+14,h-14); g.lineTo(x+4,h); g.lineTo(x-10,h); g.closePath(); g.fill(); }
+    g.strokeStyle='#6e1d1a'; g.lineWidth=4; g.strokeRect(4,16,w-8,h-32);
+    g.font='bold 56px Arial'; g.textAlign='center'; g.textBaseline='middle';
+    g.fillStyle='#e82e24'; g.fillText('SHED 17',w/2,54);
+    g.font='bold 18px Arial'; g.fillStyle='#8cf5a6'; g.fillText('SODOR BIO-RESEARCH  ·  KEEP OUT',w/2,96);
+  });
+}
 function skyTexReal(def){   // sky dome with a perspective layer of noise clouds
   const W=1024, H=512, top=new THREE.Color(def.top), hor=new THREE.Color(def.sky), cov=def.cloud!=null?def.cloud:0.5, night=!!def.night;
   return canvasTex(W,H,(g)=>{ const img=g.createImageData(W,H), d=img.data;

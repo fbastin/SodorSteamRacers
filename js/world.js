@@ -50,6 +50,7 @@ function buildWorld(ti){
       let mt=clamp((Math.hypot(x,z)-330)/270,0,1); mt=mt*mt*(3-2*mt);
       if(mt>0){ const n=nAt(x*0.22+500,z*0.22+500), rg=1-Math.abs(2*n-1); h+=mt*m*(25+rg*rg*235)*(def.peaks||1); } }
     if(def.roundhouse){ const t=clamp((Math.hypot(x-def.roundhouse[0]*1.25,z-def.roundhouse[1]*1.25)-44)/24,0,1); h*=t*t*(3-2*t); }   // level ground under it
+    if(def.shed17){ const t=clamp((Math.hypot(x-def.shed17[0]*1.25,z-def.shed17[1]*1.25)-56)/26,0,1); h*=t*t*(3-2*t); }
     if(def.sea){ const t=clamp((z-166)/24,0,1); h=h*(1-t)-3*t; }
     if(lake.length){ const t=lakeT(x,z); h=Math.max(h,-0.6)*(1-t)-4*t; }
     return h; };
@@ -106,12 +107,12 @@ function buildWorld(ti){
   mesh(new THREE.BoxGeometry(5,4,12), lam(0xd8b98a), 0,2.6,0, stn);
   for(const z of [-4,0,4]){ const w=mesh(new THREE.PlaneGeometry(1.6,1.6), lam(0x35506b), 2.51,2.9,z, stn); w.rotation.y=Math.PI/2; }
   const roofG=new THREE.CylinderGeometry(0.01,1,1,4); roofG.rotateY(Math.PI/4);
-  const sroof=mesh(roofG, M.red, 0,5.7,0, stn); sroof.scale.set(4.4,2.2,9.4);
-  const canopy=mesh(new THREE.BoxGeometry(4,0.2,14), M.red, 3.5,3.6,0, stn);
+  const sroof=mesh(roofG, def.dark?lam(0x2c3236):M.red, 0,5.7,0, stn); sroof.scale.set(4.4,2.2,9.4);
+  const canopy=mesh(new THREE.BoxGeometry(4,0.2,14), def.dark?lam(0x3a3d42):M.red, 3.5,3.6,0, stn);
   for(const z of [-6,0,6]) mesh(new THREE.CylinderGeometry(0.12,0.12,3,8), M.white, 5.2,2.1,z, stn);
   sg.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow=true; });
   // scenery
-  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; let m=1e9; for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return m; };
+  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; let m=1e9; for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return m; };
   const trunkB=batch(new THREE.CylinderGeometry(0.35,0.5,2.4,7), M.trunk);
   const pineG=new THREE.ConeGeometry(1,1,9);
   const pineLo=batch(pineG, lam(def.snow?0x2e6b3a:def.tree)), pineHi=batch(pineG, lam(def.snow?0xf4f8fb:new THREE.Color(def.tree).offsetHSL(0,0,0.06).getHex()));
@@ -153,7 +154,7 @@ function buildWorld(ti){
   }
   // cottages
   const wallB=batch(new THREE.BoxGeometry(6,4,7), real?new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0xd9cdb8)}):lam(0xf0e2c0)), croofB=batch(roofG, lam(def.snow?(real?0xe6ebf0:0xf4f8fb):(real?0x4b4f58:0xa8402e))), chimB=batch(new THREE.BoxGeometry(0.8,2,0.8), lam(0x8a4b3a));
-  for(let i=0,n=0;i<60&&n<8;i++){ const x=rand(-220,220), z=rand(-220,220); if(dist2Track(x,z) < (FENCE+12)**2) continue; n++; const ry=rand(0,6);
+  if(!def.noCottages) for(let i=0,n=0;i<60&&n<8;i++){ const x=rand(-220,220), z=rand(-220,220); if(dist2Track(x,z) < (FENCE+12)**2) continue; n++; const ry=rand(0,6);
     put(wallB,x,2,z,1,1,1,ry); put(croofB,x,5.3,z,5.2,2.6,6,ry); put(chimB,x+Math.cos(ry)*1.5,5.6,z-Math.sin(ry)*1.5,1,1,1,ry); }
   // landmarks of some tracks (T.anim: little animations run every frame)
   const anim=T.anim=[], veg=QUAL[settings.quality].veg, mat=c=>lam(nat(c)), shadows=g=>g.traverse(o=>{ if(o.isMesh&&!o.material.isMeshBasicMaterial) o.castShadow=true; });
@@ -186,6 +187,7 @@ function buildWorld(ti){
       if(i%4!==1) for(const s of [-1,1]){ const d=mesh(new THREE.BoxGeometry(3.2,5.4,0.18), iron, s*3.4,2.75,19.3, st); d.rotation.y=s*(i%3===0?1.25:0.5); }
       if(i===5){ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x58e89a),transparent:true,opacity:0.6,depthWrite:false,fog:false})); gl.position.set(0.8,2.6,22.6); st.add(gl); anim.push((dt,t)=>{ const s=5+Math.sin(t*1.7)*0.7+Math.sin(t*11)*0.25; gl.scale.set(s,s,1); }); } }
     shadows(rh); }
+  if(def.shed17) buildShed17Landmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, veg);
   if(def.bare){ const bm=mat(0x2b2723), tB=batch(new THREE.CylinderGeometry(0.16,0.42,7,6),bm), brG=new THREE.CylinderGeometry(0.05,0.15,3.4,5); brG.translate(0,1.7,0); brG.rotateZ(0.95); const brB=batch(brG,bm);   // dead trees near the track
     for(let i=0;i<70*veg;i++){ const p=findSpot(FENCE+4,190); if(!p) continue; const s=rand(0.8,1.4); put(tB,p[0],3.4*s,p[1],s,s,s,rand(0,6)); for(let j=0;j<5;j++) put(brB,p[0],(2.6+j*0.95)*s,p[1],s*(1-j*0.12),s*(1-j*0.12),s*(1-j*0.12),j*2.4+i); } }
   if(def.cacti){ const cG=new THREE.CylinderGeometry(0.42,0.48,1,8), aG=new THREE.CylinderGeometry(0.28,0.28,1,7), cm=mat(0x4f7a3a);
@@ -258,4 +260,90 @@ function updateSnow(dt){
 }
 function puff(x,y,z,color,rise,size){ const s=smoke[smokeI++%smoke.length]; if(!s) return; s.m.position.set(x,y,z); s.life=1; s.rise=rise; s.size=size; s.m.visible=true; s.m.material.color.setS(color); }
 function trackPoint(i, lat, out){ i=((i%T.N)+T.N)%T.N; out.x=T.px[i]+T.nx[i]*lat; out.z=T.pz[i]+T.nz[i]*lat; return out; }
+function buildShed17Landmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, veg){   // Shed 17 bio-research compound: main hangar, bio-vats, cooling towers, overhead pipe gantries, hazard drums, scrapped shells
+  const {N,px,pz,tx,tz,nx,nz}=T, cx=def.shed17[0]*1.25, cz=def.shed17[1]*1.25;
+  const wall=new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0x4c524a)}), iron=mat(0x282d2f), rust=mat(0x4d3024), slate=mat(0x1f2426), dark=mat(0x070a09);
+  const hazMat=new THREE.MeshLambertMaterial({map:getHazardTex()}), signMat=new THREE.MeshBasicMaterial({map:getShed17SignTex()});
+  const bioMat=new THREE.MeshBasicMaterial({color:C(0x2eff78), transparent:true, opacity:0.62});
+  const comp=new THREE.Group(); comp.position.set(cx,hgt(cx,cz),cz); comp.rotation.y=Math.atan2(px[0]-cx,pz[0]-cz); world.add(comp);
+  // main hangar
+  mesh(new THREE.BoxGeometry(32,5,42), wall, 0,2.5,0, comp);
+  mesh(new THREE.BoxGeometry(32.4,8.4,42.4), iron, 0,9.2,0, comp);
+  const rg=new THREE.CylinderGeometry(0.01,1,1,4); rg.rotateY(Math.PI/4);
+  const roof=mesh(rg, slate, 0,15.8,0, comp); roof.scale.set(24.5,4.8,31);
+  for(const z of [-12,0,12]) mesh(new THREE.BoxGeometry(10,0.2,3.4), new THREE.MeshBasicMaterial({color:C(0x48f08a)}), 0,15.1,z, comp);
+  mesh(new THREE.BoxGeometry(12.4,9.2,3.2), dark, 0,4.6,20.2, comp);   // recessed bay
+  for(const s of [-1,1]){ const d=mesh(new THREE.BoxGeometry(5.6,8.8,0.45), iron, s*6.6,4.4,21.4, comp); mesh(new THREE.BoxGeometry(5.6,0.9,0.5), hazMat, 0,-3.8,0, d); }
+  mesh(new THREE.PlaneGeometry(13.5,3.4), signMat, 0,11.4,21.45, comp);
+  const bayGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x44ff84),transparent:true,opacity:0.75,depthWrite:false,fog:false})); bayGlow.position.set(0,4.2,22.2); comp.add(bayGlow);
+  const redGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xff2c1a),transparent:true,opacity:0.55,depthWrite:false,fog:false})); redGlow.position.set(-2.5,7.2,21.6); comp.add(redGlow);
+  const beacons=[];
+  for(const s of [-1,1]){ mesh(new THREE.CylinderGeometry(0.26,0.32,0.7,8), new THREE.MeshBasicMaterial({color:C(0xff3020)}), s*14.6,14.0,20.4, comp);
+    const b=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xff3020),transparent:true,opacity:0.8,depthWrite:false,fog:false})); b.position.set(s*14.6,14.4,20.4); comp.add(b); beacons.push(b); }
+  // sweeping searchlight on hangar roof
+  const sl=new THREE.Group(); sl.position.set(-10,16.2,15); comp.add(sl);
+  mesh(new THREE.CylinderGeometry(0.45,0.65,2.2,8), iron, 0,-0.6,0, sl);
+  const bg=new THREE.ConeGeometry(5.5,72,14,1,true); bg.translate(0,-36,0); bg.rotateZ(Math.PI/2);
+  const beam=new THREE.Mesh(bg, new THREE.MeshBasicMaterial({color:C(0x9affc2), transparent:true, opacity:0.05, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false}));
+  beam.rotation.z=0.06; sl.add(beam);
+  // cooling towers & steam plumes
+  const puffs=[];
+  for(const sx of [-16,16]){
+    mesh(new THREE.CylinderGeometry(4.1,6.4,22,14), mat(0x3a403d), sx,11,-32, comp);
+    mesh(new THREE.CylinderGeometry(4.4,4.4,1.1,14), M.black, sx,21.8,-32, comp);
+    mesh(new THREE.CylinderGeometry(0.55,0.55,14,8), iron, sx,11,-23, comp).rotation.x=Math.PI/2;
+    for(let k=0;k<6;k++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x64806e),transparent:true,depthWrite:false})); world.add(sp); puffs.push({sp, lx:sx, lz:-32, k:(k+Math.random()*0.4)/6}); }
+  }
+  // bio-fusion specimen vats (compound yard + trackside)
+  const vatGlows=[], addVat=(parent,x,y,z,sc=1)=>{
+    const v=new THREE.Group(); v.position.set(x,y,z); v.scale.setScalar(sc); parent.add(v);
+    mesh(new THREE.CylinderGeometry(1.85,2.05,1.2,12), iron, 0,0.6,0, v);
+    mesh(new THREE.CylinderGeometry(1.55,1.55,5.2,14), bioMat, 0,3.8,0, v);
+    mesh(new THREE.CylinderGeometry(0.48,0.6,2.8,10), dark, 0,3.9,0, v);
+    mesh(new THREE.SphereGeometry(0.56,10,8), dark, 0,5.5,0, v);
+    mesh(new THREE.CylinderGeometry(1.9,1.9,0.75,12), iron, 0,6.75,0, v);
+    for(let k=0;k<4;k++){ const a=k*Math.PI/2+0.4; mesh(new THREE.CylinderGeometry(0.08,0.08,5.4,6), iron, Math.cos(a)*1.68,3.8,Math.sin(a)*1.68, v); }
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x38ff7a),transparent:true,opacity:0.55,depthWrite:false,fog:false})); gl.position.y=3.9; v.add(gl); vatGlows.push({gl,ph:x+z});
+  };
+  for(const [vx,vz] of [[-22,15],[22,15],[-22,-3],[22,-3]]) addVat(comp,vx,0,vz,1.1);
+  for(const f of [0.18,0.42,0.64,0.88]){
+    const i=Math.floor(f*N), sd=f>0.5?-1:1, x=px[i]+nx[i]*sd*(FENCE+8.5), z=pz[i]+nz[i]*sd*(FENCE+8.5);
+    if(freeAt(x,z,FENCE+6)) addVat(world,x,hgt(x,z),z,0.9);
+  }
+  // rusted scrapped shells in the yard
+  for(const [hx,hz,ry] of [[-25,28,0.5],[24,25,-0.7]]){
+    const h=new THREE.Group(); h.position.set(hx,0,hz); h.rotation.set(0.06,ry,-0.1); comp.add(h);
+    mesh(new THREE.BoxGeometry(1.7,0.5,4.4), iron, 0,0.5,0, h);
+    mesh(new THREE.CylinderGeometry(0.65,0.65,3.2,10), rust, 0,1.25,0.2, h).rotation.x=Math.PI/2;
+    mesh(new THREE.CylinderGeometry(0.24,0.28,0.9,8), rust, 0,2.1,1.1, h);
+  }
+  shadows(comp);
+  // two overhead pipe & hazard gantry arches across the track
+  for(const f of [0.28,0.76]){
+    const i=Math.floor(f*N), ag=new THREE.Group(); ag.position.set(px[i],0,pz[i]); ag.rotation.y=Math.atan2(tx[i],tz[i]); world.add(ag);
+    const span=FENCE*2+3.6;
+    for(const sx of [-FENCE-1.3,FENCE+1.3]) mesh(new THREE.BoxGeometry(0.9,9.6,0.9), iron, sx,4.8,0, ag);
+    mesh(new THREE.BoxGeometry(span,1.15,0.8), hazMat, 0,8.9,0, ag);
+    for(const py of [9.9,10.6]) mesh(new THREE.CylinderGeometry(0.32,0.32,span+2,8), iron, 0,py,0, ag).rotation.z=Math.PI/2;
+    for(const sx of [-HW,HW]){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xff3020),transparent:true,opacity:0.85,depthWrite:false,fog:false})); sp.position.set(sx,8.4,0.5); ag.add(sp); beacons.push(sp); }
+    shadows(ag);
+  }
+  // hazard drums around the compound forecourt and cooling towers
+  const drumY=batch(new THREE.CylinderGeometry(0.55,0.55,1.4,10), hazMat), drumG=batch(new THREE.CylinderGeometry(0.55,0.55,1.4,10), mat(0x285434));
+  const yaw=comp.rotation.y, sy=Math.sin(yaw), cy=Math.cos(yaw);
+  for(const [dx,dz,k] of [[-13,24,0],[-11.5,24.8,1],[-13.5,25.6,0],[13,24,1],[14.4,24.6,0],[-19,5,0],[-19.5,6.6,1],[19,5,0],[19.4,3.4,1],[-10,-25,0],[10,-25,1],[11.5,-24.2,0]]){
+    put(k?drumG:drumY, cx+dx*cy+dz*sy, 0.7, cz-dx*sy+dz*cy, 1,1,1, yaw+k);
+  }
+  // precompute world positions for cooling tower steam plumes
+  comp.updateMatrixWorld(true);
+  for(const p of puffs){ const v=new THREE.Vector3(p.lx,22.2,p.lz).applyMatrix4(comp.matrixWorld); p.wx=v.x; p.wy=v.y; p.wz=v.z; }
+  anim.push((dt,t)=>{
+    sl.rotation.y+=dt*0.55;
+    const g=13+Math.sin(t*2.4)*1.6+Math.sin(t*13)*0.4; bayGlow.scale.set(g,g,1);
+    const rgS=6+Math.sin(t*4.5)*1.5; redGlow.scale.set(rgS,rgS,1);
+    beacons.forEach((b,k)=>{ const s=2.4+3.2*(0.5+0.5*Math.sin(t*5.5+k*1.6)); b.scale.set(s,s,1); });
+    for(const v of vatGlows){ const s=7.2+Math.sin(t*2.8+v.ph)*0.8; v.gl.scale.set(s,s*1.25,1); }
+    for(const p of puffs){ p.k=(p.k+dt*0.1)%1; const k=p.k, sc=4+k*14; p.sp.position.set(p.wx+k*9,p.wy+k*21,p.wz+k*3); p.sp.scale.set(sc,sc,1); p.sp.material.opacity=0.45*Math.min(1,k*6)*(1-k); }
+  });
+}
 

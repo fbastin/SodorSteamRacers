@@ -66,8 +66,8 @@ const TRACKS = [
    pts:[[-5,-37],[30,-37],[55,-40],[75,-72],[105,-85],[135,-65],[147,-15],[138,40],[110,75],[75,72],[55,40],[30,37],[-5,37],[-30,37],[-55,40],[-75,72],[-110,75],[-138,40],[-147,-15],[-135,-65],[-105,-85],[-75,-72],[-55,-40],[-30,-37]]},
 ];
 // the hidden mode's track (hollow.js), which no list shows. dark: no lamps along the track · roundhouse: where it stands, in the units of pts · bare: dead trees
-const HOLLOW = {id:'hollow', name:'Lantern Hollow', ti:TRACKS.length, track:
-  {name:'Lantern Hollow', sky:0x1b2a2c, top:0x04080a, ground:0x3b463a, hill:0x2a332c, tree:0x1d2b24, rocks:0.12, mount:0x28343a, dust:0x5a5f54, verge:0x35352f, night:true, dark:true, fog:[14,170], cloud:0.2, blobA:0x26332a, blobB:0x2f3a2c, pines:0.45, trees:300, bare:true, roundhouse:[45,-40],
+const HOLLOW = {id:'hollow', name:'Lantern Hollow', get ti(){ return TRACKS.length; }, track:
+  {name:'Lantern Hollow', sky:0x1b2a2c, top:0x04080a, ground:0x3b463a, hill:0x2a332c, tree:0x1d2b24, rocks:0.12, mount:0x28343a, dust:0x5a5f54, verge:0x35352f, night:true, dark:true, fog:[14,170], cloud:0.2, blobA:0x26332a, blobB:0x2f3a2c, pines:0.45, trees:300, bare:true, roundhouse:[45,-40], amb:{howl:1, wind:0.05, owl:1, clank:1, gust:1},
    pts:[[-20,-95],[35,-100],[85,-85],[110,-45],[85,-10],[95,30],[125,65],[105,105],[55,110],[20,85],[-15,100],[-60,112],[-105,90],[-115,45],[-85,10],[-110,-25],[-115,-70],[-70,-95]]}};
 const trackDef = ti => TRACKS[ti]||HOLLOW.track;
 const flames = n => '<i class="tri">'+(n%2?'<i class="top">🔥</i>':'')+'<i>🔥</i>'.repeat(n-n%2)+'</i>';   // 3: triangle, 2: side by side, 1: one small flame
