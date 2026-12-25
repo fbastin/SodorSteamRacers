@@ -87,14 +87,24 @@ const VOICES = {
     tone(t,'sawtooth',f,v*0.55,0.04,h,0.1,fl,{vib:6.2,vibDepth:0.006,vibDelay:0.1}); tone(t,'sawtooth',f*1.003,v*0.25,0.04,h,0.1,fl,{vib:5.6,vibDepth:0.005,vibDelay:0.12}); },
   chip(m,dur,t,v){ const f=m2f(m), h=Math.max(0,dur*0.7-0.02), fl=filt('lowpass',5000,MI()); tone(t,'square',f,v*0.45,0.004,h,0.05,fl); tone(t,'square',f*2,v*0.08,0.004,h*0.5,0.04,fl); },
   upright(m,dur,t,v){ const f=m2f(m); tone(t,'sine',f,v,0.008,0,dur*1.2,MI()); tone(t,'triangle',f*2,v*0.15,0.004,0,0.12,MI()); noiseHit(t,v*0.1,0.001,0,0.03,MI(),{type:'lowpass',f:1200}); },
-  haunt(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',f*3.2,MI()), h=Math.max(0,dur-0.08); dsend(fl,0.45);
-    tone(t,'sine',f,v*0.65,0.08,h,0.45,fl,{vib:4.6,vibDepth:0.014,vibDelay:0.06});
-    tone(t,'triangle',f*1.007,v*0.28,0.10,h,0.40,fl,{vib:5.3,vibDepth:0.018,vibDelay:0.04});
-    tone(t,'sine',f*0.5,v*0.25,0.08,h,0.45,fl); },
-  drone(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',280,MI(),1.4);
-    tone(t,'sawtooth',f,v*0.55,0.35,Math.max(0,dur-0.4),0.8,fl,{detune:-10});
-    tone(t,'sawtooth',f*1.004,v*0.45,0.35,Math.max(0,dur-0.4),0.8,fl,{detune:12});
-    tone(t,'sine',f*0.5,v*0.5,0.3,Math.max(0,dur-0.3),0.8,fl); },
+  haunt(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',f*2.9,MI(),1.6), h=Math.max(0,dur-0.12); dsend(fl,0.58);
+    tone(t,'sine',f,v*0.62,0.12,h,0.75,fl,{f2:f*0.965,glide2:dur+0.4,vib:4.2,vibDepth:0.022,vibDelay:0.04});
+    tone(t,'triangle',f*1.014,v*0.30,0.16,h,0.65,fl,{f2:f*0.97,glide2:dur+0.3,vib:5.9,vibDepth:0.026});
+    tone(t,'sine',f*1.414,v*0.14,0.22,h*0.8,0.6,fl,{f2:f*1.36,glide2:dur+0.3}); },
+  drone(m,dur,t,v){ const f=m2f(m), fl=AC.createBiquadFilter(), h=Math.max(0,dur-0.6);
+    fl.type='lowpass'; fl.Q.value=2.8; fl.frequency.setValueAtTime(170,t); fl.frequency.linearRampToValueAtTime(340,t+dur*0.5); fl.frequency.linearRampToValueAtTime(135,t+dur); fl.connect(MI());
+    tone(t,'sawtooth',f,v*0.55,0.5,h,1.2,fl,{detune:-14});
+    tone(t,'sawtooth',f*1.008,v*0.48,0.5,h,1.2,fl,{detune:18});
+    tone(t,'sawtooth',f*1.414,v*0.24,0.7,h*0.8,1.2,fl,{detune:-9});   // grinding tritone floor
+    tone(t,'sine',f*0.5,v*0.62,0.4,h,1.2,fl); },
+  creep(m,dur,t,v){ const f=m2f(m), g=AC.createGain(); g.connect(MI()); dsend(g,0.55);   // broken, out-of-tune music box
+    tone(t,'sine',f,v*0.75,0.004,0,1.6,g,{f2:f*0.975,glide2:1.4,vib:3.8,vibDepth:0.016});
+    tone(t,'sine',f*2.04,v*0.32,0.003,0,0.9,g,{f2:f*1.96,glide2:0.8});
+    tone(t,'triangle',f*3.93,v*0.14,0.002,0,0.45,g); },
+  screech(m,dur,t,v){ const f=m2f(m), fl=AC.createBiquadFilter();   // bowed-metal dissonant horror swell
+    fl.type='bandpass'; fl.Q.value=3.2; fl.frequency.setValueAtTime(f*0.9,t); fl.frequency.exponentialRampToValueAtTime(f*2.4,t+dur*0.6); fl.frequency.exponentialRampToValueAtTime(f*0.8,t+dur+0.9); fl.connect(MI()); dsend(fl,0.5);
+    for(const r of [1,1.06,1.414]) tone(t,'sawtooth',f*r,v*0.26,dur*0.45,0.18,0.95,fl,{f2:f*r*0.94,glide2:dur+0.8,vib:7.2,vibDepth:0.02});
+    noiseHit(t,v*0.28,dur*0.4,0.15,0.9,fl,{f:f*1.8,f2:f*0.9,q:2.5}); },
 };
 const DRUM = {
   kick(t,v){ tone(t,'sine',150,v,0.002,0,0.28,MI(),{f2:42,glide2:0.12}); noiseHit(t,v*0.15,0.001,0,0.015,MI(),{type:'highpass',f:2500}); },
@@ -111,6 +121,8 @@ const DRUM = {
   crash(t,v){ noiseHit(t,v*0.45,0.002,0,1.4,MI(),{type:'highpass',f:3500}); },
   tom(t,v){ tone(t,'sine',125,v*0.6,0.002,0,0.22,MI(),{f2:85,glide2:0.15}); noiseHit(t,v*0.12,0.001,0,0.03,MI(),{f:900}); },
   anvil(t,v){ clang(t,1150,v*0.08,MI(),0.35); },
+  boom(t,v){ tone(t,'sine',82,v*1.1,0.008,0,0.9,MI(),{f2:28,glide2:0.75}); noiseHit(t,v*0.35,0.01,0.08,0.9,MI(),{type:'lowpass',f:190,f2:55}); },
+  scrape(t,v){ noiseHit(t,v*0.22,0.04,0.06,0.42,MI(),{type:'bandpass',f:1800,f2:620,q:4.5}); clang(t,rand(260,460),v*0.05,MI(),0.75); },
 };
 const DRUMS = {
   pop:    [['kick',[0,8,10],1],['snare',[4,12],0.8],['hat',[0,2,4,6,8,10,12,14],0.35],['chug',[2,6,10,14],0.5]],
@@ -129,7 +141,7 @@ const DRUMS = {
   polka:  [['kick',[0,8],0.9],['snare',[4,12],0.5],['chug',[2,6,10,14],0.55],['hat',[2,6,10,14],0.25]],
   motor:  [['kick',[0,4,8,12],1],['snare',[4,12],0.7],['open',[2,6,10,14],0.3],['hat',[1,3,5,7,9,11,13,15],0.2],['anvil',[7,15],0.45]],
   sparkle:[['kick',[0,8],0.5],['jingle',[4,12],0.35],['shaker',[2,6,10,14],0.25],['ride',[0,8],0.25]],
-  dread:  [['kick',[0,2,8],0.95],['anvil',[4,13],0.85],['brush',[6,14],0.45],['ride',[0,12],0.35]],
+  dread:  [['kick',[0,3],0.9],['boom',[0],0.55],['anvil',[7,13],0.5],['scrape',[11],0.7]],
 };
 const DV = 0.55;
 const rootAt = (bar,st) => { let r=bar.bass[0][1]; for(const [s,m] of bar.bass) if(s<=st) r=m; return r; };
@@ -150,11 +162,17 @@ function playStep(S,bar,next,st,t,sd,tr,v,fin){
     else if(S.chord==='power') for(const n of [root+12,root+19]) VOICES.drive(n+tr,sd*1.2,t,0.03*v);
   }
   if(S.chord==='skank'&&st%4===2) for(const n of chordAt(bar,st)) VOICES.organ(n+tr,sd*0.8,t,0.014*v);   // off-beat chords
-  if(S.pad&&(st===0||st===8)) VOICES.pad(chordAt(bar,st).map(n=>n+tr),sd*8,t,0.03*v);
-  if(S.drone&&st===0) VOICES.drone(root-12+tr,sd*16,t,0.085*v);
+  if(S.pad&&(st===0||st===8)) VOICES.pad(chordAt(bar,st).map(n=>n+tr),sd*8,t,(S.horror?0.026:0.03)*v);
+  if(S.drone&&st===0) VOICES.drone(root-12+tr,sd*16,t,(S.horror?0.105:0.085)*v);
+  if(S.horror){
+    if(bar.creep) for(const [s,m] of bar.creep) if(s===st) VOICES.creep(m+tr,sd*6,t,0.055*v);
+    if(bar.screech) for(const [s,m] of bar.screech) if(s===st) VOICES.screech(m+tr,sd*5,t,0.075*v);
+    if(fin&&(st===8||st===11)) DRUM.kick(t,0.9*v*DV);
+    if(fin&&st===15) DRUM.scrape(t,0.65*v*DV);
+  }
   if(S.arp&&st%2===0){ const ch=chordAt(bar,st); VOICES[S.arp](ch[(st/2)%ch.length]+12+tr,sd*1.8,t,(S.arp==='marimba'?0.018:0.022)*v); }
   const P=DRUMS[S.drums]; if(P) for(const [inst,steps,vel] of P) if(steps.includes(st)) DRUM[inst](t,vel*v*DV);
-  if(fin&&P&&st%2===1) DRUM.hat(t,0.25*v*DV);
+  if(fin&&P&&!S.horror&&st%2===1) DRUM.hat(t,0.25*v*DV);
   if(musicFill&&st===0){ DRUM.crash(t,0.6*v*DV); DRUM.kick(t,v*DV); musicFill=false; }
 }
 let musicFill=false, musicHold=0, musicMode='';
@@ -170,7 +188,7 @@ function tickMusic(){
   if(mode==='menu' && menuRec.state!=='none'){ musicNextT=now+0.04; return; }   // the recorded theme plays (or is still loading)
   if(mode!=='menu' && hollowOn()){ musicNextT=now+0.04; return; }   // Lantern Hollow has no music, only the wind
   const race=mode==='race', fin=race&&player.lap>=raceLaps, def=trackDef(curTrack), S=race?(def.style||STYLES[curTrack]||STYLES[0]):MENU_STYLE, song=race?(def.song||SONG):MENU_SONG;
-  const sd=S.step*(fin?0.86:1), tr=(race?(def.key!=null?def.key:(TRACK_KEYS[curTrack]||0)):0)+(fin?2:0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
+  const sd=S.step*(fin?(S.horror?0.78:0.86):1), tr=(race?(def.key!=null?def.key:(TRACK_KEYS[curTrack]||0)):0)+(fin?(S.horror?-1:2):0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
   if(musicNextT < now-0.05) musicNextT = now+0.02;
   while(musicNextT < now+0.12){
     const bi=Math.floor(musicStep/16)%song.length, st=musicStep%16;

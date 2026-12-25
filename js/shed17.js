@@ -11,16 +11,16 @@ const SHED17_ENGINES=[
   {name:'Cheston',       num:'', badge:'CH', color:0x1ea896, type:'steam', scale:1.00, speed:28.2, acc:15.0, turn:1.96, line:0xd62f2c, lineEdge:0x1b1b20, tender:1.82, tenderText:'CHESTON', L:0.35, drv:[-0.6,0.5], drvR:0.5, lead:[1.25,1.7], boilerR:0.57, safetyV:true, tripleWhistle:true, tallChimney:true, ovalBuffers:true, dipFront:true, cyl:true, splashers:true, lampPos:'footC', numFill:'#ffd53d', kind:'Tender engine 4-4-0'},
   {name:'Chuff Captain', num:'', badge:'CC', color:0x5c6368, type:'steam', scale:1.04, speed:29.8, acc:11.8, turn:1.70, line:0xb33a28, lineEdge:0x1b1d20, tender:2.0,  tenderText:'CAPTAIN', L:0.8,  drv:[-0.9,0.05,1.0], lead:[1.72,2.15], boilerR:0.64, firebox:true, safetyV:true, dipFront:true, cyl:true, splashers:true, nameplate:'CHUFF', lampPos:'twin', wheelCol:0x2a2d32, wheelRim:0x5c6368, smoke:0x6f7b72, numFill:'#ff6644', kind:'Black Five 4-6-0'},
 ];
-/* ominous 8-bar score in D Phrygian / diminished (tritones, minor seconds, heavy heartbeat kick, distant clangs) */
+/* terrifying 8-bar horror score: grinding tritone drone, sparse out-of-tune music box, bowed-metal screeches, heartbeat kicks & suffocating rests */
 const SHED17_SONG = [
-  { mel:[[0,62,6],[6,63,4],[10,62,6]],          bass:[[0,38,8],[8,39,8]], chd:[[0,[50,53,56]],[8,[51,54,57]]] },
-  { mel:[[0,68,5],[5,67,3],[8,62,8]],           bass:[[0,38,8],[8,32,8]], chd:[[0,[50,56,62]],[8,[49,52,55]]] },
-  { mel:[[0,61,6],[6,62,4],[10,65,6]],          bass:[[0,37,8],[8,38,8]], chd:[[0,[49,52,55]],[8,[50,53,58]]] },
-  { mel:[[0,63,4],[4,62,4],[8,56,8]],           bass:[[0,39,8],[8,38,8]], chd:[[0,[51,54,57]],[8,[50,53,56]]] },
-  { mel:[[0,69,4],[4,68,4],[8,65,4],[12,63,4]], bass:[[0,38,8],[8,36,8]], chd:[[0,[50,53,56]],[8,[48,51,54]]] },
-  { mel:[[0,62,8],[8,68,4],[12,67,4]],          bass:[[0,38,8],[8,32,8]], chd:[[0,[50,56,61]],[8,[49,52,55]]] },
-  { mel:[[0,61,4],[4,63,4],[8,62,4],[12,56,4]], bass:[[0,37,8],[8,38,8]], chd:[[0,[49,52,55]],[8,[50,53,56]]] },
-  { mel:[[0,55,6],[6,56,4],[10,50,6]],          bass:[[0,31,8],[8,38,8]], chd:[[0,[43,46,50]],[8,[50,53,56]]] },
+  { mel:[[0,62,7]],                bass:[[0,38,16]],         chd:[[0,[50,51,56]]], creep:[[6,87],[12,86]],            screech:[] },
+  { mel:[[2,68,6]],                bass:[[0,38,8],[8,32,8]], chd:[[0,[50,56,61]]], creep:[[11,81]],                   screech:[[8,74]] },
+  { mel:[[0,63,5],[9,62,7]],       bass:[[0,39,16]],         chd:[[0,[51,54,57]]], creep:[[4,86],[14,80]],            screech:[] },
+  { mel:[],                        bass:[[0,32,16]],         chd:[[0,[44,50,51]]], creep:[[2,93],[7,87],[13,86]],     screech:[[6,78]] },
+  { mel:[[0,62,4],[4,61,8]],       bass:[[0,38,8],[8,37,8]], chd:[[0,[50,53,56]]], creep:[[10,82],[15,81]],           screech:[] },
+  { mel:[[3,68,9]],                bass:[[0,32,16]],         chd:[[0,[44,49,50]]], creep:[[1,88]],                    screech:[[10,75]] },
+  { mel:[[0,56,6],[10,55,6]],      bass:[[0,31,8],[8,38,8]], chd:[[0,[43,49,50]]], creep:[[5,80],[12,79]],            screech:[] },
+  { mel:[[0,50,10]],               bass:[[0,38,16]],         chd:[[0,[44,50,56]]], creep:[[8,86],[13,87]],            screech:[[4,73]] },
 ];
 const SHED17={
   id:'shed17', name:'Shed 17',
@@ -29,7 +29,7 @@ const SHED17={
     mount:0x2a332e, dust:0x464d42, verge:0x343830, blobA:0x263224, blobB:0x303c28, pines:0.7, trees:180,
     night:true, dark:true, fog:[22,220], cloud:0.14, fall:'rain', bare:true, noCottages:true, shed17:[0,-18],
     amb:{rain:0.9, thunder:0.8, clank:1.2, hiss:1.4, wind:0.04, gust:1},
-    style:{step:0.16, swing:0, lead:'haunt', bass:'dist', drums:'dread', arp:'celesta', chord:'none', pad:true, drone:true, gain:1.2},
+    style:{step:0.175, swing:0, lead:'haunt', bass:'none', drums:'dread', arp:null, chord:'none', pad:true, drone:true, horror:true, gain:1.25},
     song:SHED17_SONG,
     key:0,
     pts:[[-45,-105],[45,-105],[100,-95],[130,-55],[120,-10],[75,5],[70,45],[115,75],[115,115],[60,122],
