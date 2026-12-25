@@ -1092,15 +1092,15 @@ const CHECKS = [
       for (const k of [HOF_KEY, ghostKey(0)]) localStorage.removeItem(k); hofData = null;
       toMenu(); mode = 'single'; selTrack = 0; selChar = 0; settings.laps = 3; settings.rivals = 7; settings.items = true; setStep('track');
       const inc = id => $(id).querySelector('.inc').click(), dec = id => $(id).querySelector('.dec').click();
-      // 1-lap, 16-rival, no-item Single Race
-      dec('lapsOpt'); dec('lapsOpt'); for (let i = 0; i < 12; i++) inc('rivalsOpt');
+      // 1-lap, max-rival, no-item Single Race
+      dec('lapsOpt'); dec('lapsOpt'); for (let i = 0; i < CHARS.length; i++) inc('rivalsOpt');
       document.querySelector('#itemsPick .trk[data-i="off"]').click();
       if (settings.laps !== 1 || settings.rivals !== CHARS.length - 1 || settings.items !== false) fails.push(`UI state: laps=${settings.laps} rivals=${settings.rivals} items=${settings.items}`);
       launchRace(); player.ai = true;
-      if (karts.length !== CHARS.length || raceLaps !== 1 || raceItems !== false || boxes.length !== 0 || $('item').style.display !== 'none') fails.push(`17-kart race setup wrong (karts=${karts.length}, laps=${raceLaps}, boxes=${boxes.length})`);
+      if (karts.length !== CHARS.length || raceLaps !== 1 || raceItems !== false || boxes.length !== 0 || $('item').style.display !== 'none') fails.push(`${CHARS.length}-kart race setup wrong (karts=${karts.length}, laps=${raceLaps}, boxes=${boxes.length})`);
       for (let n = 0; karts.some(k => !k.finished) && n < 30 * 240; n++) update(1 / 30);
       for (let n = 0; finishDelay > 0 && n < 30 * 5; n++) update(1 / 30);
-      if (karts.some(k => !k.finished) || $('results').style.display !== 'flex') fails.push('1-lap 17-kart race did not finish');
+      if (karts.some(k => !k.finished) || $('results').style.display !== 'flex') fails.push(`1-lap ${CHARS.length}-kart race did not finish`);
       if (hofGet(0, 'races').race.length !== 0) fails.push('1-lap race total polluted Hall of Fame');
       if (hofGet(0, 'races').lap.length !== 1) fails.push('1-lap race best lap missing from Hall of Fame');
       if (!$('results').classList.contains('many')) fails.push('compact results class missing for >8 karts');
@@ -1130,7 +1130,7 @@ const CHECKS = [
       Object.assign(settings, s0); saveSettings(); clearSeason('cup'); localStorage.removeItem(TROPHY_KEY);
       localStorage.removeItem(HOF_KEY); hofData = hof; recCache.ti = -1; season = null; mode = 'single'; selTrack = 0; toMenu();
     }
-    return { ok: !fails.length, info: fails.length ? fails.join('; ') : '1-lap 17-kart no-item race, 2-lap solo race, 11-kart cup save & scoring, 2-rival cup trophy guard, and Time Trial isolation all work' };
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : `1-lap ${CHARS.length}-kart no-item race, 2-lap solo race, 11-kart cup save & scoring, 2-rival cup trophy guard, and Time Trial isolation all work` };
   }],
 
   ['Every whistle sounds', async () => {
