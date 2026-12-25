@@ -142,7 +142,7 @@ function makeKanaFacePatch(offset){
 /* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
    drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks (tankLen: short ones, from the cab forward), saddle = saddle tank,
    pannier = pannier tanks, bigSplash = single-driver splasher, gwr = Great Western fittings and lining,
-   nameplate = curved red-and-gold plate on both sides of the smokebox. */
+   nameplate = curved red-and-gold plate on both sides of the smokebox (or the saddle tank), cabText = lettering on the cab/bunker sides. */
 function buildEngine(c){
   const g = new THREE.Group(), b = new THREE.Group(), n = new THREE.Group(); g.add(b); b.add(n);
   const steam = c.type==='steam', L = c.L||0, tl = c.tender||0, rl = gfx==='real';
@@ -276,7 +276,8 @@ function buildEngine(c){
     for(const x of [-0.52,0.52]){
       cyl(0.11,0.13,0.06,E.black,x,0.66,z+s*0.09,true,false);
       cyl(0.065,0.065,0.20,E.black,x,0.66,z+s*0.16,true,false);
-      cyl(0.17,0.17,0.06,giltOr(E.iron),x,0.66,z+s*0.28,true);
+      const bh=cyl(0.17,0.17,0.06,giltOr(E.iron),x,0.66,z+s*0.28,true);
+      if(c.ovalBuffers) bh.scale.set(1.32,1,0.78);
     }
     // central coupling hook
     box(0.06,0.14,0.14,E.iron,0,0.63,z+s*0.13,false);
@@ -378,30 +379,34 @@ function buildEngine(c){
         }
       }
       // smokebox + saddle beneath
-      box(0.94,0.42,0.46,E.black,0,0.96,1.44+L);
+      box(0.94,0.42,0.42,E.black,0,0.96,1.42+L);
       cyl(bR+0.04,bR+0.04,0.46,giltOr(E.black),0,by,1.44+L,true);
-      if(c.nameplate){
+      if(c.nameplate && !c.saddle){
         const nt = getNameplateTex(c.nameplate, rl);
         const nm = rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
                       : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
         for(const sx of [-1,1]) mesh(makeNameplateGeo(bR+0.052, 0.42, 0.145, sx), nm, 0, by, 1.44+L, n).userData.noShadow=true;
       }
       face(bR-0.02, by, 1.675+L);
-      if(rl) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
+      if(rl && !c.saddle) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
 
       // chimney & cap
-      const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : c.gwr ? 0.68 : 0.62);
+      const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : c.tallChimney ? 0.76 : c.gwr ? 0.68 : 0.62);
       const chY = by + bR + chH*0.42;
-      cyl(c.saddle?0.16:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
+      cyl(c.saddle?0.16:c.tallChimney?0.185:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
       if(c.gwr) cyl(0.235, 0.20, 0.2, E.copper, 0, chY+chH*0.5-0.02, funnelZ, false, false);   // the Great Western copper cap
-      else cyl(0.24, 0.18, 0.11, c.dome?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
+      else cyl(c.tallChimney?0.26:0.24, 0.18, c.tallChimney?0.13:0.11, (c.dome||c.tallChimney)?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
       if(c.saddle) smokeY = 3.0; else smokeY = chY + chH*0.55;
 
-      // dome, safety valve & whistle
+      // dome, safety valve & whistle(s)
       ball(0.26, c.dome?E.brass:body, 0, c.saddle?by+0.78:by+bR-0.02, 0.45+L/2);
       if(c.gwr){ cyl(0.085,0.15,0.42,E.brass,0,by+bR+0.12,-0.18,false); cyl(0.105,0.105,0.04,E.brass,0,by+bR+0.34,-0.18,false,false); }   // the tall brass safety-valve bonnet
-      else if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,by+bR+0.08,-0.18,false,false);
-      cyl(0.04,0.04,0.34,E.brass,0.24,by+bR+0.12,-0.28,false,false);
+      else if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,c.saddle?2.21:by+bR+0.08,c.saddle?-0.10:-0.18,false,false);
+      if(c.tripleWhistle){
+        for(const [wx,wh] of [[-0.18,0.36],[0,0.46],[0.18,0.36]]) cyl(0.042,0.042,wh,E.brass,wx,by+bR+wh*0.36,-0.32,false,false);
+      } else {
+        cyl(0.04,0.04,0.34,E.brass,0.24,c.saddle?2.24:by+bR+0.12,-0.28,false,false);
+      }
       if(L>0.6) for(const x of [-0.5,0.5]) box(0.12,0.42,0.75,E.black,x*1.45,0.98,1.25+L);
     }
 
@@ -478,8 +483,21 @@ function buildEngine(c){
     } else if(c.saddle){
       cyl(0.73,0.73,1.02,body,0,1.44,0.22,true);
       for(const z of [-0.25,0.69]) cyl(0.745,0.745,0.06,line,0,1.44,z,true,false);
-      // #6 goes on Percy's cab/bunker sides, not the saddle tank!
-      num(0.758,1.34,-1.08,Math.PI/2,0.54); num(-0.758,1.34,-1.08,-Math.PI/2,0.54);
+      if(c.nameplate){
+        const nt = getNameplateTex(c.nameplate, rl);
+        const nm = rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
+                      : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
+        for(const sx of [-1,1]) mesh(makeNameplateGeo(0.742, 0.62, 0.24, sx), nm, 0, 1.44, 0.22, n).userData.noShadow=true;
+      }
+      if(c.cabText){
+        const ct = getCabTextTex(c.cabText, c.line, rl);
+        const cm = new THREE.MeshBasicMaterial({map:ct, transparent:true});
+        for(const sx of [-1,1]){ const m=mesh(new THREE.PlaneGeometry(0.72,0.27),cm,sx*0.758,1.34,-0.95,n); m.rotation.y=sx*Math.PI/2; m.userData.noShadow=true; }
+        const rb=mesh(new THREE.PlaneGeometry(0.84,0.32),cm,0,1.25,-1.876,n); rb.rotation.y=Math.PI; rb.userData.noShadow=true;
+      } else {
+        // #6 goes on Percy's cab/bunker sides, not the saddle tank!
+        num(0.758,1.34,-1.08,Math.PI/2,0.54); num(-0.758,1.34,-1.08,-Math.PI/2,0.54);
+      }
     } else if(!tl){
       num(0.758,1.38,-0.95,Math.PI/2,0.5); num(-0.758,1.38,-0.95,-Math.PI/2,0.5);
     } else {
@@ -519,6 +537,58 @@ function buildEngine(c){
       const ml=mesh(new THREE.CircleGeometry(0.068,12),E.lamp,sx*0.55,0.94,1.688,n); ml.userData.noShadow=true;
     }
     funnelZ = -0.25; smokeY = 2.3; frontEdge = 1.95;
+  } else if(c.qtram){
+    // Mavis: BR Class 04 quarry diesel tram with hazard aprons, sideplates, cowcatchers, taller cab & F.Q.C. lettering
+    const skirtMat = toon(nat(0x32343d));
+    box(1.58,0.24,3.18,E.black,0,0.64,0.02);
+    box(1.62,0.06,3.22,E.black,0,0.78,0.02,false);
+    beam(1.66,1,E.red); beam(-1.60,-1,E.red);
+    // bold black-and-yellow wasp hazard stripes on front & rear bufferbeams
+    const hzMat = rl ? new THREE.MeshLambertMaterial({map:getHazardTex()}) : new THREE.MeshBasicMaterial({map:getHazardTex()});
+    const hzF = mesh(new THREE.PlaneGeometry(1.52,0.28),hzMat,0,0.66,1.735,n); hzF.userData.noShadow=true;
+    const hzB = mesh(new THREE.PlaneGeometry(1.52,0.28),hzMat,0,0.66,-1.675,n); hzB.rotation.y=Math.PI; hzB.userData.noShadow=true;
+    // dark tram wheel sideplates + thin yellow edge stripe + slatted front/rear cowcatchers
+    for(const sx of [-1,1]){
+      box(0.08,0.44,2.94,skirtMat,sx*0.80,0.44,0.02);
+      box(0.02,0.045,2.92,toon(nat(0xf5c418)),sx*0.842,0.62,0.02,false);
+    }
+    for(const s of [-1,1]){
+      const cz = s>0 ? 1.56 : -1.50;
+      const cw = mesh(makeRampGeo(0.36,0.26,1.52),E.iron,0,0.14,cz,n);
+      if(s>0){ cw.rotation.y=Math.PI; cw.position.z=cz+0.26; } else { cw.position.z=cz-0.26; }
+      for(let i=-4;i<=4;i++){ const bar=mesh(new THREE.BoxGeometry(0.045,0.38,0.04),E.black,i*0.16,0.31,s>0?1.70:-1.64,n); bar.rotation.x=-s*0.58; }
+    }
+    // taller rear cab with curved roof, windows & F.Q.C. lettering
+    box(1.52,1.54,1.12,body,0,1.55,-0.96);
+    const roof=cyl(0.84,0.84,1.24,toon(c.roof),0,2.32,-0.96,true); roof.scale.set(1,1,0.25);
+    const yTrim = toon(nat(0xf5c418));
+    for(const sx of [-1,1]){
+      win(0.66,0.52,sx*0.764,1.94,-0.96,sx*Math.PI/2,yTrim);
+      win(0.58,0.44,sx*0.768,1.94,-0.96,sx*Math.PI/2,E.glass);
+    }
+    for(const x of [-0.38,0.38]){ win(0.42,0.36,x,2.06,-0.395,0); win(0.42,0.40,x,1.94,-1.525,Math.PI); }
+    const fqcMat = new THREE.MeshBasicMaterial({map:getMavisCabTex(rl), transparent:true});
+    for(const sx of [-1,1]){ const m=mesh(new THREE.PlaneGeometry(0.76,0.28),fqcMat,sx*0.768,1.34,-0.96,n); m.rotation.y=sx*Math.PI/2; m.userData.noShadow=true; }
+    const fqcB=mesh(new THREE.PlaneGeometry(0.78,0.29),fqcMat,0,1.30,-1.526,n); fqcB.rotation.y=Math.PI; fqcB.userData.noShadow=true;
+    // lower rear hazard strip across the cab apron
+    const hzR = mesh(new THREE.PlaneGeometry(1.42,0.18),hzMat,0,0.96,-1.528,n); hzR.rotation.y=Math.PI; hzR.userData.noShadow=true;
+    // lower engine hood (bonnet) with MAVIS nameplates, exhaust stack & radiator grille
+    box(1.30,1.06,2.02,body,0,1.31,0.56);
+    const hoodTop=cyl(0.65,0.65,1.98,body,0,1.84,0.55,true); hoodTop.scale.set(1,1,0.22);
+    const mSideMat = rl ? new THREE.MeshLambertMaterial({map:getMavisSideTex(true)}) : new THREE.MeshBasicMaterial({map:getMavisSideTex(false)});
+    for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(1.94,0.96),mSideMat,sx*0.655,1.31,0.56,n); p.rotation.y=sx*Math.PI/2; p.userData.noShadow=true; }
+    cyl(0.08,0.09,0.34,E.iron,0,2.08,-0.18,false,false);
+    box(0.68,0.08,0.60,E.grey,0,1.98,1.08,false);
+    // square recessed face + front wasp stripe below chin
+    face(0.45, 1.46, 1.585, true);
+    const hzChin = mesh(new THREE.PlaneGeometry(1.22,0.16),hzMat,0,0.90,1.578,n); hzChin.userData.noShadow=true;
+    for(const sx of [-1,1]){
+      box(0.04,0.92,0.04,E.brass,sx*0.70,1.26,1.56,false);
+      box(0.04,0.04,1.88,E.brass,sx*0.70,1.72,0.64,false);
+      cyl(0.095,0.095,0.04,E.iron,sx*0.56,0.98,1.585,true,false);
+      const ml=mesh(new THREE.CircleGeometry(0.068,12),E.lamp,sx*0.56,0.98,1.608,n); ml.userData.noShadow=true;
+    }
+    funnelZ = -0.18; smokeY = 2.32; frontEdge = 1.92;
   } else if(c.tram){
     // Toby: wooden steam tram with square face, front & rear cowcatchers, grey sideplates, brass bell
     funnelZ = 0.85; smokeY = 2.8; frontEdge = 1.95;
@@ -604,9 +674,10 @@ function buildEngine(c){
   // wheels, splashers and coupling rods
   const drv = c.drv||[-1,0,1], R = c.drvR||0.42, d0 = Math.min(...drv), d1 = Math.max(...drv), dm = (d0+d1)/2;
   for(const x of [-0.78,0.78]){ const sx=Math.sign(x);
-    if(c.tram){
-      // Toby's wheels sit recessed under his sideplates
-      for(const z of [-0.85,0,0.85]) wheel(sx*0.64, z, 0.34, E.black, E.red);
+    if(c.tram||c.qtram){
+      // Toby's and Mavis's wheels sit recessed under their sideplates
+      const rim = c.qtram ? E.iron : E.red;
+      for(const z of [-0.85,0,0.85]) wheel(sx*0.64, z, 0.34, E.black, rim);
     } else {
       for(const z of drv) wheel(c.nose?sx*0.70:x, z, R, wCol, rimCol);
       for(const z of (c.lead||[]).concat(c.trail||[])) wheel(x, z, 0.26, wCol, rimCol);
@@ -644,7 +715,14 @@ function buildEngine(c){
     coal(zc-tl/2+0.38,zc+tl/2-0.38,1.86);
     const tTrim = c.trim ? trimMat : line;
     for(const x of [-0.735,0.735]){ for(const y of [0.95,1.65]) stripe(x,y,tl-0.25,zc,tTrim); }
-    num(0.742,1.3,zc,Math.PI/2,0.62); num(-0.742,1.3,zc,-Math.PI/2,0.62); num(0,1.3,zc-(tl-0.1)/2-0.006,Math.PI,0.6);
+    if(c.tenderText){
+      const tt = getTenderTextTex(c.tenderText, rl);
+      const tm = new THREE.MeshBasicMaterial({map:tt, transparent:true});
+      for(const sx of [-1,1]){ const m=mesh(new THREE.PlaneGeometry(tl-0.28,0.38),tm,sx*0.742,1.3,zc,n); m.rotation.y=sx*Math.PI/2; m.userData.noShadow=true; }
+      const tb=mesh(new THREE.PlaneGeometry(1.16,0.30),tm,0,1.3,zc-(tl-0.1)/2-0.006,n); tb.rotation.y=Math.PI; tb.userData.noShadow=true;
+    } else {
+      num(0.742,1.3,zc,Math.PI/2,0.62); num(-0.742,1.3,zc,-Math.PI/2,0.62); num(0,1.3,zc-(tl-0.1)/2-0.006,Math.PI,0.6);
+    }
     beam(z0-tl+0.05,-1);
     const tw = tl>1.9 ? [-tl*0.32,0,tl*0.32] : [-tl*0.27,tl*0.27];
     for(const x of [-0.78,0.78]) for(const z of tw) wheel(x,zc+z,0.33,wCol,rimCol);

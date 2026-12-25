@@ -10,7 +10,7 @@ function trackSvg(def,w=70,h=36){   // small outline of the track for the track 
 function buildMenu(){
   const mxS=30.5, mnS=25;
   $('modes').innerHTML=MODES.map(m=>'<div class="mbtn" data-i="'+m.id+'"><b>'+m.name+'</b><span>'+m.tag+'</span></div>').join('');
-  const sw=c=>'<div class="sw" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+(c.num||'★')+'</div>', bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
+  const sw=c=>'<div class="sw" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div>', bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
   $('chars').innerHTML=CHARS.map((c,i)=>'<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>').join('');   // the details of the chosen one are in #engInfo
   $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
   $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
@@ -117,6 +117,11 @@ const ENGINE_INFO = {
   Duck:   { cat:'tank',   bio:'Proud green #8 Great Western pannier tank, with a copper-capped chimney, a tall brass safety-valve bonnet and orange-and-black lining. Steady and sure, with a good turn of speed for a tank engine.', whistle:'Clear Great Western whistle · Long & short call' },
   Oliver: { cat:'tank',   bio:'Plucky green #11 Great Western tank engine with short side tanks, a copper-capped chimney and a trailing wheel under his roomy cab. Light, lively off the mark and nimble in the bends.', whistle:'Swooping Great Western whistle · Short & long call' },
   Donald: { cat:'tender', bio:'Sturdy black #9 Scottish 0-6-0 tender engine from the Caledonian Railway, with red-and-white lining, a brass safety valve and red nameplates on his smokebox. Heavy, strong off the mark and steady through the bends.', whistle:'Hearty Scottish steam whistle · Firm double blast' },
+  Bill:   { cat:'tank',   bio:'Mischievous yellow Sodor China Clay 0-4-0 saddle-tank twin, with red lining, brass fittings, S.C.C. cab lettering and red nameplates on his saddle tank. Quick off the mark with a cheeky touch more top speed than Ben.', whistle:'Bright high two-chime whistle · Double pip & blast' },
+  Ben:    { cat:'tank',   bio:'Cheeky yellow Sodor China Clay 0-4-0 saddle-tank twin, identical to Bill save for his grin and nameplates. Light, brisk off the mark and the nimblest little twin through tight bends.', whistle:'Playful twin two-chime whistle · Short, long & pip' },
+  Mavis:  { cat:'other',  bio:'Confident black Ffarquhar Quarry diesel tram with yellow-and-black wasp stripes, sideplates, cowcatchers and F.Q.C. cab lettering. Nimble for a diesel with brisk acceleration and steady cornering.', whistle:'Crisp quarry diesel dual horn · Confident double toot' },
+  Cheston:{ cat:'tender', bio:'Wide-eyed teal 4-4-0 tender engine from Sodorland, built like Edward with oval buffers, a tall brass-capped funnel, three graduated brass whistles and bold CHESTON lettering on his tender.', whistle:'Haunting three-pipe steam whistle · Urgent short & long call' },
+  Douglas:{ cat:'tender', bio:'Dependable black #10 Scottish 0-6-0 tender engine, Donald\'s twin from the Caledonian Railway, with red-and-white lining, a brass safety valve and red nameplates on his smokebox. Slightly livelier off the mark and nimbler through bends than Donald.', whistle:'Warm Scottish steam whistle · Short & sturdy blast' },
 };
 const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};
@@ -179,7 +184,7 @@ function renderGallery(){
     const len = galMass[c.name] || 4.2, wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
     const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0');
     return '<div class="gcard'+(i===selChar?' sel':'')+'" data-i="'+i+'">'
-      +'<div class="ghead"><div class="sw" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+(c.num||'★')+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
+      +'<div class="ghead"><div class="sw" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
       +'<img class="gimg" data-act="whistle" src="'+galCache[c.name+'|'+gfx]+'" alt="'+esc(c.name)+'">'
       +'<p class="gbio">'+esc(info.bio)+'</p>'
       +'<div class="gstats"><span>Speed</span>'+bar((c.speed-mnS)/(mxS-mnS))+'<span class="val">'+kmh+' km/h</span>'

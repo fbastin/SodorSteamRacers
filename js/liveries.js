@@ -36,7 +36,7 @@ function getLadyTankTex(){   // gold Victorian lining with incurved corners and 
     g.lineWidth=7; g.lineJoin='round'; g.strokeStyle='#3a1236'; g.strokeText('LADY',w/2,h/2+6); g.fillStyle=gr; g.fillText('LADY',w/2,h/2+6);
   });
 }
-function getNameplateTex(text, real){   // red-backed brass nameplate with gold lettering (Donald)
+function getNameplateTex(text, real){   // red-backed brass nameplate with gold lettering (Donald, Bill, Ben)
   const k='nameplate|'+text+'|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(256,88,(g,w,h)=>{
     g.fillStyle = real ? '#a61c22' : '#c6242a'; g.fillRect(0,0,w,h);
@@ -45,6 +45,23 @@ function getNameplateTex(text, real){   // red-backed brass nameplate with gold 
     g.font='bold 42px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
     g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#3a0a0c'; g.strokeText(text,w/2,h/2+2);
     g.fillStyle = real ? '#f2c84b' : '#ffe066'; g.fillText(text,w/2,h/2+2);
+  });
+}
+function getCabTextTex(text, col, real){   // crisp company lettering on cab/bunker sides (S.C.C. on Bill & Ben)
+  const k='cabText|'+text+'|'+col+'|'+real; if(texCache[k]) return texCache[k];
+  const hex='#'+(col!=null?col:0xd62f2c).toString(16).padStart(6,'0');
+  return texCache[k]=canvasTex(256,96,(g,w,h)=>{
+    g.font='bold 58px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=8; g.lineJoin='round'; g.strokeStyle='#181920'; g.strokeText(text,w/2,h/2+2);
+    g.fillStyle=real ? '#c42422' : hex; g.fillText(text,w/2,h/2+2);
+  });
+}
+function getTenderTextTex(text, real){   // bold gold lettering along a tender side (Cheston)
+  const k='tenderText|'+text+'|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(384,96,(g,w,h)=>{
+    g.font='bold 62px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=9; g.lineJoin='round'; g.strokeStyle='#142220'; g.strokeText(text,w/2,h/2+2);
+    g.fillStyle=real ? '#e8c448' : '#ffd53d'; g.fillText(text,w/2,h/2+2);
   });
 }
 function getTobySideTex(num, real){
@@ -85,6 +102,35 @@ function getHazardTex(){
     g.fillStyle='#f5c418'; g.fillRect(0,0,w,h);
     g.fillStyle='#15161b';
     for(let x=-64;x<w+64;x+=32){ g.beginPath(); g.moveTo(x,h); g.lineTo(x+16,h); g.lineTo(x+44,0); g.lineTo(x+28,0); g.closePath(); g.fill(); }
+  });
+}
+function getMavisSideTex(real){   // black Class 04 engine hood panels with louvers, yellow trim line and MAVIS nameplate
+  const k='mavisSide|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(512,256,(g,w,h)=>{
+    g.fillStyle = real ? '#1e1f26' : '#2a2c35'; g.fillRect(0,0,w,h);
+    for(let x=20;x<w-20;x+=78){
+      g.strokeStyle='rgba(0,0,0,.55)'; g.lineWidth=4; g.strokeRect(x,18,66,h-36);
+      g.strokeStyle='rgba(255,255,255,.08)'; g.lineWidth=2; g.strokeRect(x+3,21,60,h-42);
+      g.fillStyle='#101116';
+      for(let y=34;y<96;y+=11) g.fillRect(x+12,y,42,5);
+    }
+    // subtle red-and-yellow waist line + central MAVIS nameplate
+    g.fillStyle='#f5c418'; g.fillRect(0,h-20,w,7);
+    g.fillStyle='#d62f2c'; g.fillRect(0,h-13,w,5);
+    const pw=176, ph=62, px=(w-pw)/2, py=128;
+    g.fillStyle = real ? '#a61c22' : '#c6242a'; g.fillRect(px,py,pw,ph);
+    g.strokeStyle = real ? '#d9a82e' : '#f2c84b'; g.lineWidth=6; g.strokeRect(px,py,pw,ph);
+    g.font='bold 38px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=4; g.lineJoin='round'; g.strokeStyle='#3a0a0c'; g.strokeText('MAVIS',w/2,py+ph/2+2);
+    g.fillStyle = real ? '#f2c84b' : '#ffe066'; g.fillText('MAVIS',w/2,py+ph/2+2);
+  });
+}
+function getMavisCabTex(real){   // Ffarquhar Quarry Company lettering on Mavis's black cab sides
+  const k='mavisCab|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(256,96,(g,w,h)=>{
+    g.font='bold 56px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=7; g.lineJoin='round'; g.strokeStyle='#101116'; g.strokeText('F.Q.C.',w/2,h/2+2);
+    g.fillStyle = real ? '#e6b828' : '#f5c418'; g.fillText('F.Q.C.',w/2,h/2+2);
   });
 }
 function getKanaSideTex(real){

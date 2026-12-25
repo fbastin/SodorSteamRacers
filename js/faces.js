@@ -19,6 +19,11 @@ const FACE_SPEC = {
   Duck:   { shape:'round',  ex:21,   ey:50, erx:15,   ery:16.5, topLid:0.10, botLid:0.04, lidTilt:-0.8, lashes:'none', iris:'#28343f', brow:'kind',      mouth:'cheeky',    cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.13,  rz:0.15, tipY:0.0} },
   Oliver: { shape:'round',  ex:21,   ey:51, erx:15.5, ery:17.5, topLid:0.12, botLid:0.04, lidTilt:-1.0, lashes:'none', iris:'#2b3a31', brow:'warm',      mouth:'gentle',    cheeks:'plump',    nose:{y:70, rx:0.13,  ry:0.12,  rz:0.14, tipY:0.01} },
   Donald: { shape:'round',  ex:20.5, ey:50, erx:15,   ery:15.5, topLid:0.18, botLid:0.06, lidTilt:-0.5, lashes:'none', iris:'#24313f', brow:'cheeky',    mouth:'wise',      cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.145, rz:0.165, tipY:0.0}, tone:'warm' },
+  Bill:   { shape:'round',  ex:21.5, ey:51, erx:15.5, ery:17,   topLid:0.16, botLid:0.05, lidTilt:1.0,  lashes:'none', iris:'#2a3240', brow:'cheeky',    mouth:'smirk',     cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.115, rz:0.135, tipY:0.01}, tone:'warm' },
+  Ben:    { shape:'round',  ex:21.5, ey:51, erx:16,   ery:17.5, topLid:0.10, botLid:0.04, lidTilt:-0.6, lashes:'none', iris:'#2a3240', brow:'cheeky',    mouth:'cheeky',    cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.115, rz:0.135, tipY:0.01}, tone:'warm' },
+  Mavis:  { shape:'square', ex:21,   ey:52, erx:15,   ery:15.5, topLid:0.18, botLid:0.06, lidTilt:0.5,  lashes:'long', iris:'#3d5a45', brow:'elegant',   mouth:'refined',   cheeks:'soft',     nose:{y:70, rx:0.105, ry:0.125, rz:0.145, tipY:0.0} },
+  Cheston:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.02, botLid:0.00, lidTilt:-1.6, lashes:'none', iris:'#244b48', brow:'worried',   mouth:'worried',   cheeks:'earnest',  nose:{y:69, rx:0.12,  ry:0.135, rz:0.15,  tipY:0.0} },
+  Douglas:{ shape:'round',  ex:20.5, ey:50, erx:15,   ery:15.5, topLid:0.14, botLid:0.04, lidTilt:-1.1, lashes:'none', iris:'#24313f', brow:'kind',      mouth:'gentle',    cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.145, rz:0.165, tipY:0.0}, tone:'warm' },
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat
@@ -274,6 +279,11 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
         g.beginPath(); g.moveTo(42,90); g.quadraticCurveTo(64,105,86,90); g.stroke();
         g.fillStyle='rgba(255,145,160,.4)'; g.beginPath(); g.ellipse(64,97,9,2.5,0,0,7); g.fill();
       }
+    } else if(m==='worried'){
+      g.strokeStyle='#2b2e3a'; g.lineWidth=real?2.8:3.4; g.lineCap='round';
+      g.beginPath(); g.moveTo(41,98); g.quadraticCurveTo(64,86,87,98); g.stroke();
+      g.strokeStyle='rgba(55,58,68,.38)'; g.lineWidth=1.6;
+      g.beginPath(); g.moveTo(52,103); g.quadraticCurveTo(64,99,76,103); g.stroke();
     } else if(m==='grandpa' || m==='wise' || m==='gentle'){
       g.strokeStyle='#30333e'; g.lineWidth=real?2.8:3.4; g.lineCap='round';
       g.beginPath(); g.moveTo(41,90); g.quadraticCurveTo(64,m==='gentle'?102:107,87,90); g.stroke();
@@ -315,7 +325,7 @@ function faceDome(x, y, square){   // unit coordinates (1 = the face's edge): a 
 const MOUTH_3D = {   // the mouths as the realistic painted face draws them, on its 128-px face
   energetic:{open:[28,34,86]}, sweet:{open:[21,24,90]}, beam:{open:[25,25,89]}, cheeky:{open:[24,24,89]},   // open smiles: half-width, height, top
   devious:{line:[41,96,66,97,89,86]}, smirk:{line:[43,94,69,98,89,84]}, dignified:{line:[41,96,64,90,87,96]}, refined:{line:[44,91,64,103,84,91]},   // closed: a quadratic curve
-  grandpa:{line:[41,90,64,107,87,90]}, wise:{line:[41,90,64,107,87,90]}, gentle:{line:[41,90,64,102,87,90]} };
+  grandpa:{line:[41,90,64,107,87,90]}, wise:{line:[41,90,64,107,87,90]}, gentle:{line:[41,90,64,102,87,90]}, worried:{line:[41,98,64,86,87,98]} };
 const sstep = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-2*t); };
 function mouthRelief(M, px, py){   // in 128-px face coordinates: the cavity and lips of an open smile, or the crease and lips of a closed mouth
   if(M.open){ const [w, hh, y0] = M.open, t = (px-(64-w))/(2*w);

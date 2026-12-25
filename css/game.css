@@ -181,10 +181,10 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo .sw{width:44px;height:44px;line-height:44px;font-size:18px;margin:0;text-align:center;flex:none}
 #engInfo b{display:block;font-size:22px} #engInfo .kind{font-size:12px;margin:0}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
-#chars{max-width:850px}   /* the seventeen engines in two rows, nine and eight */
+#chars{max-width:1050px}   /* the twenty-two engines in two rows of eleven */
 #chars .card{width:73px;padding:5px 3px} #chars .card .sw{width:28px;height:28px;line-height:28px;font-size:13px}
 #chars .card b{font-size:13.5px}
-@media (min-width:761px) and (max-width:860px){ #chars{gap:4px} #chars .card{width:min(73px,calc((100vw - 56px)/9 - 12px))} }   /* a narrow window: still nine in a row */
+@media (min-width:761px) and (max-width:1060px){ #chars{gap:4px} #chars .card{width:min(73px,calc((100vw - 56px)/11 - 12px))} }   /* a narrow window: still eleven in a row */
 .mfoot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 12px}
 .mfoot button{margin:8px 0 14px}
 #seasonList{max-width:880px} .sitem{display:flex;flex-direction:column;align-items:center;width:96px;font-size:11px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:10px;background:rgba(0,0,30,.6)}
@@ -250,7 +250,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   /* engine: the engines on the left, the chosen one's details on the right, the engine itself in between */
   #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
-  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(5,auto);gap:4px;align-self:center;max-width:none;margin:4px 8px}
+  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(6,auto);gap:4px;align-self:center;max-width:none;margin:4px 8px}
   #chars .card{width:56px;padding:2px 3px} #chars .card .sw{display:block;width:22px;height:22px;line-height:22px;font-size:11px;margin:0 auto 1px} #chars .card b{font-size:12px;white-space:nowrap}
   #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:212px;box-sizing:border-box;padding:8px 12px;margin:0 8px 6px}
   #engInfo .sw{width:36px;height:36px;line-height:36px;font-size:15px} #engInfo b{font-size:18px} #engInfo .kind{font-size:11px} #engInfo .st{width:100%}

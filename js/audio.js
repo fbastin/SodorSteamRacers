@@ -99,8 +99,13 @@ const VOICE = {
   Duck:   { pipes:[[1568,1],[1865,0.18]], pat:[[0,0.40],[0.56,0.18]], scoop:0.87, glide:0.09, edge:0.034, hiss:0.022, vib:5.6, vibD:0.004 },
   Oliver: { pipes:[[1760,0.9],[2093,0.16]], pat:[[0,0.14],[0.24,0.56]], scoop:0.84, glide:0.13, edge:0.03, hiss:0.021, vib:5.9, vibD:0.0045 },
   Donald: { pipes:[[1319,0.95],[1568,0.24]], pat:[[0,0.34],[0.48,0.38]], scoop:0.87, glide:0.085, edge:0.036, hiss:0.025, vib:5.2, vibD:0.0045 },
+  Douglas:{ pipes:[[1245,0.95],[1480,0.26]], pat:[[0,0.28],[0.42,0.44]], scoop:0.87, glide:0.085, edge:0.034, hiss:0.025, vib:5.1, vibD:0.0045 },
+  Bill:   { pipes:[[1976,0.78],[2349,0.39]], pat:[[0,0.14],[0.22,0.14],[0.44,0.34]], scoop:0.91, glide:0.055, edge:0.022, hiss:0.020, vib:6.1, vibD:0.004 },
+  Ben:    { pipes:[[1865,0.77],[2217,0.40]], pat:[[0,0.16],[0.24,0.30],[0.62,0.14]], scoop:0.90, glide:0.06, edge:0.022, hiss:0.020, vib:6.2, vibD:0.004 },
+  Cheston:{ pipes:[[1319,0.62],[1568,0.50],[1865,0.42]], pat:[[0,0.18],[0.28,0.52]], scoop:0.86, glide:0.09, edge:0.032, hiss:0.028, vib:6.4, vibD:0.0055 },
   Toby:   { bell:true, pat:[[0,0.22],[0.36,0.22]] },
   Diesel: { horn:[[259,1],[385,0.65]], pat:[[0,0.54]], lp:1150, formant:680, vib:3.6 },
+  Mavis:  { horn:[[349,0.92],[440,0.68]], pat:[[0,0.18],[0.27,0.40]], lp:1650, formant:880, vib:4.0 },
   Kana:   { horn:[[554,1],[740,0.86]], pat:[[0,0.16],[0.25,0.36]], bright:true, lp:3400, vib:4.2 },
 };
 function tramBell(t,vol,dest,wetAmt){
