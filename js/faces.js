@@ -24,6 +24,7 @@ const FACE_SPEC = {
   Mavis:  { shape:'square', ex:21,   ey:52, erx:15,   ery:15.5, topLid:0.18, botLid:0.06, lidTilt:0.5,  lashes:'long', iris:'#3d5a45', brow:'elegant',   mouth:'refined',   cheeks:'soft',     nose:{y:70, rx:0.105, ry:0.125, rz:0.145, tipY:0.0} },
   Cheston:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.02, botLid:0.00, lidTilt:-1.6, lashes:'none', iris:'#244b48', brow:'worried',   mouth:'worried',   cheeks:'earnest',  nose:{y:69, rx:0.12,  ry:0.135, rz:0.15,  tipY:0.0} },
   Douglas:{ shape:'round',  ex:20.5, ey:50, erx:15,   ery:15.5, topLid:0.14, botLid:0.04, lidTilt:-1.1, lashes:'none', iris:'#24313f', brow:'kind',      mouth:'gentle',    cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.145, rz:0.165, tipY:0.0}, tone:'warm' },
+  'Chuff Captain':{ shape:'round', ex:20.5, ey:50, erx:14.5, ery:14.5, topLid:0.34, botLid:0.16, lidTilt:2.8, lashes:'none', iris:'#4d6b48', brow:'devious', mouth:'devious', cheeks:'angular', nose:{y:69, rx:0.105, ry:0.15, rz:0.19, tipY:-0.02}, tone:'steel' },
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat

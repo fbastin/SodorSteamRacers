@@ -122,8 +122,9 @@ const ENGINE_INFO = {
   Mavis:  { cat:'other',  bio:'Confident black Ffarquhar Quarry diesel tram with yellow-and-black wasp stripes, sideplates, cowcatchers and F.Q.C. cab lettering. Nimble for a diesel with brisk acceleration and steady cornering.', whistle:'Crisp quarry diesel dual horn · Confident double toot' },
   Cheston:{ cat:'tender', bio:'Wide-eyed teal 4-4-0 tender engine from Sodorland, built like Edward with oval buffers, a tall brass-capped funnel, three graduated brass whistles and bold CHESTON lettering on his tender.', whistle:'Haunting three-pipe steam whistle · Urgent short & long call' },
   Douglas:{ cat:'tender', bio:'Dependable black #10 Scottish 0-6-0 tender engine, Donald\'s twin from the Caledonian Railway, with red-and-white lining, a brass safety valve and red nameplates on his smokebox. Slightly livelier off the mark and nimbler through bends than Donald.', whistle:'Warm Scottish steam whistle · Short & sturdy blast' },
+  'Chuff Captain':{ cat:'tender', bio:'Grim steel-grey LMS Black Five 4-6-0 unleashed with Shed 17, with rusted crimson lining, smokebox nameplates, heavy CAPTAIN tender lettering and murky smoke. Fierce express speed with stronger pull than Gordon.', whistle:'Deep tritone steam whistle · Brooding double blast' },
 };
-const GAL_FILTERS = [{id:'all',name:'All ('+CHARS.length+')'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
+const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};
 let galFilter = 'all', galTimer = 0;
 function voiceSummary(c){
@@ -224,7 +225,7 @@ function playGalleryWhistle(i){
 }
 function renderGallery(progressive=false){
   if(!progressive) ensureGalleryPortraits();
-  $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+f.name+'</div>').join('');
+  $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+(f.id==='all'?'All ('+CHARS.length+')':f.name)+'</div>').join('');
   const mxS=30.5, mnS=25, bar=(v,col='#6f6',cls='')=>'<div class="bar"><i'+(cls?' class="'+cls+'"':'')+' style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
   $('galGrid').innerHTML = CHARS.map((c,i)=>{
     const info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};

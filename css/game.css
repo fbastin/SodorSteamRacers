@@ -187,9 +187,11 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo b{display:block;font-size:22px} #engInfo .kind{font-size:12px;margin:0}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
 #chars{max-width:1050px}   /* the twenty-two engines in two rows of eleven */
+#chars.extra{max-width:1150px}   /* twenty-three when Shed 17 adds Chuff Captain: twelve and eleven */
 #chars .card{width:73px;padding:5px 3px} #chars .card .sw{width:28px;height:28px;line-height:28px;font-size:13px}
 #chars .card b{font-size:13.5px}
 @media (min-width:761px) and (max-width:1060px){ #chars{gap:4px} #chars .card{width:min(73px,calc((100vw - 56px)/11 - 12px))} }   /* a narrow window: still eleven in a row */
+@media (min-width:761px) and (max-width:1160px){ #chars.extra{gap:4px} #chars.extra .card{width:min(73px,calc((100vw - 56px)/12 - 12px))} }
 .mfoot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 12px}
 .mfoot button{margin:8px 0 14px}
 #seasonList{max-width:880px} .sitem{display:flex;flex-direction:column;align-items:center;width:96px;font-size:11px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:10px;background:rgba(0,0,30,.6)}

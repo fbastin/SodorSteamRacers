@@ -7,6 +7,7 @@
    unseals Shed 17 and adds it directly to TRACKS so it can be raced in Single Race, Time Trial and Season.
    Repeating either gesture seals it back up. */
 const SHED17_KEY='ssr_shed17_v1';
+const SHED17_ENGINE={name:'Chuff Captain', num:'', badge:'CC', color:0x5c6368, type:'steam', scale:1.04, speed:29.8, acc:11.8, turn:1.70, line:0xb33a28, lineEdge:0x1b1d20, tender:2.0, tenderText:'CAPTAIN', L:0.8, drv:[-0.9,0.05,1.0], lead:[1.72,2.15], boilerR:0.64, firebox:true, safetyV:true, dipFront:true, cyl:true, splashers:true, nameplate:'CHUFF', lampPos:'twin', wheelCol:0x2a2d32, wheelRim:0x5c6368, smoke:0x6f7b72, numFill:'#ff6644', kind:'Black Five 4-6-0'};
 /* ominous 8-bar score in D Phrygian / diminished (tritones, minor seconds, heavy heartbeat kick, distant clangs) */
 const SHED17_SONG = [
   { mel:[[0,62,6],[6,63,4],[10,62,6]],          bass:[[0,38,8],[8,39,8]], chd:[[0,[50,53,56]],[8,[51,54,57]]] },
@@ -42,31 +43,38 @@ function syncSeasonMode(){
 }
 function addShed17(save=true){
   if(!shed17Unlocked()) TRACKS.push(SHED17.track);
+  if(!CHARS.includes(SHED17_ENGINE)) CHARS.push(SHED17_ENGINE);
   syncSeasonMode();
   if(save) try{ localStorage.setItem(SHED17_KEY,'1'); }catch(e){}
+  if($('chars')) $('chars').classList.add('extra');
+  if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length){
     selTrack=TRACKS.indexOf(SHED17.track);
     buildMenu();
-    if(state==='menu') showMenuTrack();
+    if(state==='menu'){ showMenuTrack(); showPreview(); }
   }
 }
 function removeShed17(){
   const i=TRACKS.indexOf(SHED17.track); if(i>=0) TRACKS.splice(i,1);
+  const ci=CHARS.indexOf(SHED17_ENGINE); if(ci>=0) CHARS.splice(ci,1);
   try{ localStorage.removeItem(SHED17_KEY); }catch(e){}
   if(selTrack>=TRACKS.length) selTrack=TRACKS.length-1;
   if(curTrack>=TRACKS.length) curTrack=TRACKS.length-1;
+  if(selChar>=CHARS.length) selChar=CHARS.length-1;
   syncSeasonMode();
+  if($('chars')) $('chars').classList.remove('extra');
+  if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length){
     buildMenu();
-    if(state==='menu') showMenuTrack();
+    if(state==='menu'){ showMenuTrack(); showPreview(); }
   }
 }
 function askShed17(){
   if(state!=='menu'||openOverlay()) return;
   shedTyped='';
   if(AC){ const t=tnow(); clang(t,240,0.08,sfxGain,1.1); bell(t+0.15,311,0.08,sfxGain,1.6); }
-  if(!shed17Unlocked()) ask('Shed 17 was struck from the Sodor railway maps after the bio-fusion incidents. Unseal the compound and add Shed 17 to the track list?','ADD SHED 17',()=>{ addShed17(true); if(AC) sfx.pickup(); });
-  else ask('Shed 17 is already in the track list. Seal the compound and hide it again?','HIDE SHED 17',()=>{ removeShed17(); if(AC) sfx.click(); });
+  if(!shed17Unlocked()) ask('Shed 17 was struck from the Sodor railway maps after the bio-fusion incidents. Unseal the compound to unlock Shed 17 and Chuff Captain?','ADD SHED 17',()=>{ addShed17(true); if(AC) sfx.pickup(); });
+  else ask('Shed 17 is already in the track list. Seal the compound and hide Shed 17 and Chuff Captain again?','HIDE SHED 17',()=>{ removeShed17(); if(AC) sfx.click(); });
 }
 function shedKeyChar(e){   // letters via keyLetter (French/international layouts too) plus digits 0-9 (including unshifted AZERTY Digit keys)
   const l=keyLetter(e); if(l) return l;
