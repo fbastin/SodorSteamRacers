@@ -273,7 +273,7 @@ const CHECKS = [
     };
     $('opts').style.display = 'flex'; over('opts', true); $('tctl').style.display = 'flex'; over('tctl', true); $('howto').style.display = 'flex'; over('howto'); showHof(1, 'races'); over('hof');
     showGallery();
-    const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/png')).length;
+    const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/')).length;
     over('gallery');
     const opts = ['gfx', 'qual', 'fxo', 'autoq', 'fpsc'].map(id => document.querySelectorAll('#' + id + ' .trk').length);
     return { ok: cards === CHARS.length && !scrolls.length && !cut.length && engRows && trkRows && imgs === CHARS.length && opts.every(n => n >= 2),

@@ -132,9 +132,9 @@ function voiceSummary(c){
   const list = (v.pipes||v.horn||[]).map(p=>p[0]).join(' + ');
   return list + ' Hz';
 }
-function ensureGalleryPortraits(){
-  const need = CHARS.some(c=>!galCache[c.name+'|'+gfx]);
-  if(!need) return;
+const PENDING_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+let galJob = null;
+function makeGalleryStage(){
   const gs = new THREE.Scene();
   gs.background = new THREE.Color(C(gfx==='real' ? 0x5c8dc8 : 0x73beff));
   gs.environment = scene.environment;
@@ -146,22 +146,70 @@ function ensureGalleryPortraits(){
   const gc = new THREE.PerspectiveCamera(34, 320/200, 0.2, 60);
   const prevPR = renderer.getPixelRatio(), prevSH = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(320, 200, false);
-  for(const e of CHARS){
-    const k = e.name + '|' + gfx;
-    const m = buildEngine(e); gs.add(m);
-    const len = m.userData.len || 4; galMass[e.name] = len;
-    if(!galCache[k]){
-      const d = 2.6 + len * 0.88;
-      gc.position.set(d * 0.68, 1.35 + d * 0.26, d * 0.86);
-      gc.lookAt(0, 1.15 * e.scale, 0);
-      renderer.render(gs, gc);
-      galCache[k] = renderer.domElement.toDataURL('image/png');
-    }
-    gs.remove(m); freeTree(m);
-  }
-  freeTree(gs);
-  renderer.shadowMap.enabled = prevSH; renderer.setPixelRatio(prevPR); applyQuality();
+  const tmp = document.createElement('canvas'); tmp.width = 320; tmp.height = 200;
+  return { gs, gc, prevPR, prevSH, tmp, ctx:tmp.getContext('2d'), built:[] };
+}
+function finishGalleryStage(j){
+  for(const m of j.built){ j.gs.remove(m); freeTree(m); }
+  freeTree(j.gs);
+  renderer.shadowMap.enabled = j.prevSH; renderer.setPixelRatio(j.prevPR); applyQuality();
   renderer.render(scene, camera);
+}
+function drawGalleryPortrait(j, e){
+  const k = e.name + '|' + gfx;
+  const m = buildEngine(e); j.gs.add(m); j.built.push(m);
+  const len = m.userData.len || 4; galMass[e.name] = len;
+  if(!galCache[k]){
+    const d = 2.6 + len * 0.88;
+    j.gc.position.set(d * 0.68, 1.35 + d * 0.26, d * 0.86);
+    j.gc.lookAt(0, 1.15 * e.scale, 0);
+    renderer.render(j.gs, j.gc);
+    j.ctx.drawImage(renderer.domElement, 0, 0);
+    galCache[k] = j.tmp.toDataURL('image/jpeg', 0.88);
+  }
+  m.visible = false;   // keep materials alive until finished so three.js does not delete and recompile shaders per engine
+  return galCache[k];
+}
+function stopGalleryJob(){
+  if(!galJob) return;
+  const j = galJob; galJob = null;
+  if(j.raf) cancelAnimationFrame(j.raf);
+  if(j.stage) finishGalleryStage(j.stage);
+}
+function ensureGalleryPortraits(){
+  stopGalleryJob();
+  if(!CHARS.some(c=>!galCache[c.name+'|'+gfx])) return;
+  const j = makeGalleryStage();
+  for(const e of CHARS) drawGalleryPortrait(j, e);
+  finishGalleryStage(j);
+}
+function startGalleryJob(){
+  if(galJob && galJob.gfx===gfx) return;
+  stopGalleryJob();
+  const queue = [];
+  for(let i=0;i<CHARS.length;i++) if(!galCache[CHARS[i].name+'|'+gfx]) queue.push(i);
+  if(!queue.length) return;
+  // render the currently selected engine first so it appears immediately
+  const si = queue.indexOf(selChar); if(si>0){ queue.splice(si,1); queue.unshift(selChar); }
+  const j = { gfx, queue, raf:0, stage:null }; galJob = j;
+  const step = () => {
+    if(galJob!==j) return;
+    if($('gallery').style.display!=='flex' || j.gfx!==gfx){ stopGalleryJob(); return; }
+    if(!j.stage) j.stage = makeGalleryStage();   // build the stage on the first animation frame so the gallery paints before any WebGL work
+    const i = j.queue.shift(), c = CHARS[i], src = drawGalleryPortrait(j.stage, c);
+    const card = $('galGrid').querySelector('.gcard[data-i="'+i+'"]');
+    if(card){
+      const img = card.querySelector('img.gimg');
+      if(img){ img.src = src; img.classList.remove('pending'); }
+      const len = galMass[c.name] || 4.2, wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
+      const wBar = card.querySelector('.wbar'), wVal = card.querySelector('.wval');
+      if(wBar) wBar.style.width = Math.round(clamp((len-3.0)/4.2,0.05,1)*100)+'%';
+      if(wVal) wVal.textContent = wt;
+    }
+    if(j.queue.length) j.raf = requestAnimationFrame(step);
+    else stopGalleryJob();
+  };
+  j.raf = requestAnimationFrame(step);
 }
 function playGalleryWhistle(i){
   const c = CHARS[i]; if(!c) return;
@@ -174,34 +222,35 @@ function playGalleryWhistle(i){
   const last = pat[pat.length-1];
   galTimer = setTimeout(()=>{ if(card) card.classList.remove('playing'); }, Math.round((last[0]+last[1]+0.35)*1000));
 }
-function renderGallery(){
-  ensureGalleryPortraits();
+function renderGallery(progressive=false){
+  if(!progressive) ensureGalleryPortraits();
   $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+f.name+'</div>').join('');
-  const mxS=30.5, mnS=25, bar=(v,col='#6f6')=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
+  const mxS=30.5, mnS=25, bar=(v,col='#6f6',cls='')=>'<div class="bar"><i'+(cls?' class="'+cls+'"':'')+' style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
   $('galGrid').innerHTML = CHARS.map((c,i)=>{
     const info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};
     if(galFilter!=='all' && info.cat!==galFilter) return '';
-    const len = galMass[c.name] || 4.2, wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
+    const src = galCache[c.name+'|'+gfx], pending = !src;
+    const len = galMass[c.name] || (c.tender ? 5.2 : 3.8) * (c.scale||1), wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
     const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0');
     return '<div class="gcard'+(i===selChar?' sel':'')+'" data-i="'+i+'">'
       +'<div class="ghead"><div class="sw" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
-      +'<img class="gimg" data-act="whistle" src="'+galCache[c.name+'|'+gfx]+'" alt="'+esc(c.name)+'">'
+      +'<img class="gimg'+(pending?' pending':'')+'" data-act="whistle" src="'+(src||PENDING_IMG)+'" alt="'+esc(c.name)+'">'
       +'<p class="gbio">'+esc(info.bio)+'</p>'
       +'<div class="gstats"><span>Speed</span>'+bar((c.speed-mnS)/(mxS-mnS))+'<span class="val">'+kmh+' km/h</span>'
       +'<span>Accel</span>'+bar(c.acc/18)+'<span class="val">'+c.acc+'</span>'
       +'<span>Handling</span>'+bar((c.turn-1.2)/1.1)+'<span class="val">'+c.turn.toFixed(2)+'</span>'
-      +'<span>Weight</span>'+bar((len-3.0)/4.2,'#4cc9ff')+'<span class="val">'+wt+'</span></div>'
+      +'<span>Weight</span>'+bar((len-3.0)/4.2,'#4cc9ff','wbar')+'<span class="val wval">'+wt+'</span></div>'
       +'<div class="gwhis"><div class="gwrow"><div class="gwinfo"><b>'+esc(info.whistle)+'</b><span>'+esc(voiceSummary(c))+'</span></div><div class="gwbars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>'
       +'<div class="gfoot"><button class="gbtn wh" type="button" data-act="whistle">🔊 Whistle</button><button class="gbtn pick" type="button" data-act="pick">'+(i===selChar?'✓ Selected':'Select')+'</button></div>'
       +'</div>';
   }).join('');
 }
-function showGallery(){ galFilter='all'; renderGallery(); $('gallery').style.display='flex'; $('gallery').scrollTop=0; syncClouds(); }
+function showGallery(progressive=false){ galFilter='all'; renderGallery(progressive); $('gallery').style.display='flex'; $('gallery').scrollTop=0; syncClouds(); if(progressive) startGalleryJob(); }
 
 $('musicBtn').onclick=e=>{ e.stopPropagation(); toggleMusic(); };
-$('galBtn').onclick=()=>{ initAudio(); sfx.click(); showGallery(); };
-$('galClose').onclick=()=>{ $('gallery').style.display='none'; };
-$('galTop').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click(); galFilter=t.dataset.f; renderGallery(); };
+$('galBtn').onclick=()=>{ initAudio(); sfx.click(); showGallery(true); };
+$('galClose').onclick=()=>{ $('gallery').style.display='none'; stopGalleryJob(); };
+$('galTop').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click(); galFilter=t.dataset.f; renderGallery(!!galJob); };
 $('galGrid').onclick=e=>{
   const act=e.target.closest('[data-act]'), card=e.target.closest('.gcard');
   if(!act||!card) return;
