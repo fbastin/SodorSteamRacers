@@ -8,6 +8,7 @@
     "sim": "node sim.js",
     "effects": "node effects.js",
     "whistle": "node whistle.js",
+    "soundtrack": "node soundtrack.js",
     "icons": "node icons.js"
   },
   "devDependencies": {
