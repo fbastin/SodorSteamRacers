@@ -1,7 +1,7 @@
 // Sodor Steam Racers · textures drawn on canvases: numbers, road, ground, ballast, bricks, crates, realistic sky
 'use strict';
 /* ---------- textures ---------- */
-function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.encoding=THREE.sRGBEncoding; return t; }
+function canvasTex(w,h,draw,aniso=1){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.anisotropy=aniso; t.encoding=THREE.sRGBEncoding; return t; }
 function faceTex(grumpy){
   return canvasTex(256,256,(g)=>{
     g.scale(2,2);
@@ -34,14 +34,15 @@ const roadTex = canvasTex(512,256,(g)=>{
   for(const x of [98,152]){ g.fillStyle='#8f939b'; g.fillRect(x,0,6,h); g.fillStyle='#e9ecf2'; g.fillRect(x+2,0,2,h); }
   g.fillStyle='#f4f4f4'; g.fillRect(19,0,2.5,h); g.fillRect(w-21.5,0,2.5,h);
   for(let y=0;y<h;y+=64){ g.fillStyle='#d42a2a'; g.fillRect(0,y,14,32); g.fillRect(w-14,y,14,32); g.fillStyle='#fff'; g.fillRect(0,y+32,14,32); g.fillRect(w-14,y+32,14,32); }
-});
+},8);
 roadTex.wrapT = THREE.RepeatWrapping;
 function groundTex(hex){
+  const k='gnd|'+hex; if(texCache[k]) return texCache[k];
   const base=new THREE.Color(hex);
   const t=canvasTex(256,256,(g,w,h)=>{ g.fillStyle=base.getStyle(); g.fillRect(0,0,w,h);
     for(let i=0;i<2600;i++){ g.fillStyle=base.clone().offsetHSL(rand(-.015,.015),0,rand(-.06,.06)).getStyle(); g.fillRect(Math.random()*w,Math.random()*h,rand(2,8),rand(2,8)); }
-    for(let i=0;i<26;i++){ const x=Math.random()*w, y=Math.random()*h, r=rand(18,46), dark=i%2; for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r); gr.addColorStop(0,dark?'rgba(0,0,0,.10)':'rgba(255,255,255,.10)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x+ox-r,y+oy-r,r*2,r*2); } } });
-  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(120,120); return t;
+    for(let i=0;i<26;i++){ const x=Math.random()*w, y=Math.random()*h, r=rand(18,46), dark=i%2; for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r); gr.addColorStop(0,dark?'rgba(0,0,0,.10)':'rgba(255,255,255,.10)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x+ox-r,y+oy-r,r*2,r*2); } } },8);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(120,120); return texCache[k]=t;
 }
 function skyTex(top,horizon,aurora){ return canvasTex(aurora?512:4,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); const c=x=>new THREE.Color(x).getStyle(); gr.addColorStop(0,c(top)); gr.addColorStop(0.42,c(horizon)); gr.addColorStop(1,c(horizon)); g.fillStyle=gr; g.fillRect(0,0,w,h); if(aurora) drawAurora(g,w,h); }); }
 function drawAurora(g,W,H){   // northern lights: glowing curtains above the horizon of an equirectangular sky (the horizon is at H/2)
@@ -88,7 +89,7 @@ function getDetailTex(){   // grey detail map; the ground colour comes from vert
   if(texCache.detail) return texCache.detail;
   const t = canvasTex(256,256,(g)=>{ const img=g.createImageData(256,256), d=img.data;
     for(let y=0;y<256;y++) for(let x=0;x<256;x++){ const v=(0.64+0.36*nAt(x,y))*255+rand(-11,11), i=(y*256+x)*4; d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; }
-    g.putImageData(img,0,0); });
+    g.putImageData(img,0,0); },8);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(100,100); return texCache.detail = t;
 }
 function getBallastTex(){   // double-track railway on a ballast bed
@@ -104,7 +105,7 @@ function getBallastTex(){   // double-track railway on a ballast bed
       for(const rx of [cx-29,cx+29]){ g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(rx-5,0,10,h); g.fillStyle='#4a423c'; g.fillRect(rx-3.5,0,7,h); g.fillStyle='#c3c6cc'; g.fillRect(rx-1.5,0,3,h);
         g.fillStyle='#2e2a27'; for(let y=0;y<h;y+=51.2) g.fillRect(rx-7,y+12,14,11); g.fillStyle='#c3c6cc'; g.fillRect(rx-1.5,0,3,h); }
     }
-  });
+  },8);
   t.wrapT = THREE.RepeatWrapping; return texCache.ballast = t;
 }
 function getBrickTex(){

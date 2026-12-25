@@ -29,7 +29,8 @@ gradMap.minFilter = gradMap.magFilter = THREE.NearestFilter; gradMap.generateMip
 let gfx='real'; try{ if(localStorage.getItem('ssr_gfx')==='toon') gfx='toon'; }catch(e){}
 const pbr = (c,rough,metal,extra) => new THREE.MeshStandardMaterial(Object.assign({color:C(c), roughness:rough, metalness:metal, envMapIntensity:0.55}, extra));
 const paint = c => new THREE.MeshPhysicalMaterial({color:C(c), roughness:0.42, metalness:0.1, clearcoat:0.9, clearcoatRoughness:0.18, envMapIntensity:0.55});
-const toon = c => gfx==='toon' ? new THREE.MeshToonMaterial({color:C(c), gradientMap:gradMap}) : paint(c);   // body colour in the current style
+const engMatCache = {}, engGeoCache = {};   // shared engine materials & primitive geometries (kept alive by freeTree)
+const toon = c => { const k = gfx + '|' + c; return engMatCache[k] || (engMatCache[k] = gfx==='toon' ? new THREE.MeshToonMaterial({color:C(c), gradientMap:gradMap}) : paint(c)); };   // body colour in the current style
 const toonM = c => new THREE.MeshToonMaterial({color:C(c), gradientMap:gradMap});
 const E_T = { black:toonM(0x2a2b33), red:toonM(0xe53935), grey:toonM(0x9a9ca6), steel:toonM(0xd5d9e2), iron:toonM(0x454852), brass:toonM(0xf2b82e), copper:toonM(0xe0773a), coal:toonM(0x15151a),
   glass:new THREE.MeshBasicMaterial({color:C(0x1c2a3a)}), kanaGlass:new THREE.MeshBasicMaterial({color:C(0x271444)}), lamp:M.lamp,

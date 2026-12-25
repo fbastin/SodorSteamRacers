@@ -3,8 +3,9 @@
 /* ---------- HUD ---------- */
 const ord=n=>n+(['th','st','nd','rd'][n%10>3||Math.floor(n/10)===1?0:n%10]||'th');
 const fmt=t=>{ const m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(2); };
-let mapT=null, mapBg=null;
-function buildMinimap(){ let a=1e9,b=-1e9,c=1e9,d=-1e9; for(let i=0;i<T.N;i++){ a=Math.min(a,T.px[i]); b=Math.max(b,T.px[i]); c=Math.min(c,T.pz[i]); d=Math.max(d,T.pz[i]); }
+let mapT=null, mapBg=null, mapAcc=1;
+const ITEM_KEYS = Object.keys(ITEMS);
+function buildMinimap(){ mapAcc=1; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(let i=0;i<T.N;i++){ a=Math.min(a,T.px[i]); b=Math.max(b,T.px[i]); c=Math.min(c,T.pz[i]); d=Math.max(d,T.pz[i]); }
   const s=146/Math.max(b-a,d-c); mapT={s, ox:85+(a+b)/2*s, oy:85+(c+d)/2*s};
   mapBg=document.createElement('canvas'); mapBg.width=170; mapBg.height=170; const g=mapBg.getContext('2d');   // the track is drawn once, not every frame
   g.lineJoin='round'; g.beginPath(); for(let i=0;i<=T.N;i+=2){ const j=i%T.N; i?g.lineTo(mx(T.px[j]),my(T.pz[j])):g.moveTo(mx(T.px[j]),my(T.pz[j])); } g.closePath();
@@ -31,16 +32,19 @@ function hud(dt){
   if(hollowOn()) info+=hollowInfo();
   setH('info',info);
   let ih='';
-  if(player.pending>0){ const ks=Object.keys(ITEMS); ih=ITEMS[ks[Math.floor(performance.now()/80)%ks.length]].icon; }
+  if(player.pending>0){ ih=ITEMS[ITEM_KEYS[Math.floor(performance.now()/80)%ITEM_KEYS.length]].icon; }
   else if(player.item) ih=(player.item==='triple'?flames(player.charges):ITEMS[player.item].icon)+'<span>'+ITEMS[player.item].name+(player.item==='triple'?' ×'+player.charges:'')+'</span>';
   setH('item',ih);
   setS('drift','opacity',player.drift>0?'1':'0'); setS('driftBar','width',clamp(player.drift/TIER_T[3]*100,0,100).toFixed(0)+'%'); setS('driftBar','background',['#ffffff','#4cc9ff','#ffa630','#c77dff'][player.tier]);
   const cls=touchMode?touchClass():'';
   if($('game').className!==cls) $('game').className=cls;   // the element's own, rather than a value kept here: the touch controls page shows the buttons with it too
-  const g=$('map').getContext('2d'); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
-  if(ghostMesh&&ghostMesh.visible){ g.beginPath(); g.arc(mx(ghostMesh.position.x),my(ghostMesh.position.z),5,0,7); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
-  if(hollow){ const p=hollow.m.position; g.beginPath(); g.arc(mx(p.x),my(p.z),5,0,7); g.fillStyle='#58e89a'; g.fill(); g.lineWidth=1; g.strokeStyle='#04080a'; g.stroke(); }
-  for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle='#'+k.c.color.toString(16).padStart(6,'0'); g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }
+  mapAcc+=dt;
+  if(mapAcc>=0.05){ mapAcc=0;
+    const g=$('map').getContext('2d'); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
+    if(ghostMesh&&ghostMesh.visible){ g.beginPath(); g.arc(mx(ghostMesh.position.x),my(ghostMesh.position.z),5,0,7); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
+    if(hollow){ const p=hollow.m.position; g.beginPath(); g.arc(mx(p.x),my(p.z),5,0,7); g.fillStyle='#58e89a'; g.fill(); g.lineWidth=1; g.strokeStyle='#04080a'; g.stroke(); }
+    for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle='#'+k.c.color.toString(16).padStart(6,'0'); g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }
+  }
 }
 let recCache={ti:-1, rec:null};
 function getRecCached(){ if(recCache.ti!==curTrack) recCache={ti:curTrack, rec:getRec(curTrack,'trial')}; return recCache.rec; }   // shown in Time Trial only

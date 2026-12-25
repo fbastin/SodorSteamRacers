@@ -11,8 +11,6 @@ function outlineNorm(m, t=0.03){ if(gfx!=='toon') return m; const g=m.geometry.c
 const WG = {
   tire:new THREE.CylinderGeometry(0.41,0.41,0.18,28),
   flange:new THREE.CylinderGeometry(0.428,0.428,0.03,28),
-  back:new THREE.CylinderGeometry(0.355,0.355,0.11,22),
-  rim:(()=>{ const g=new THREE.TorusGeometry(0.325,0.042,7,26); g.rotateY(Math.PI/2); return g; })(),
   spoke:new THREE.BoxGeometry(0.16,0.63,0.05),
   hub:new THREE.CylinderGeometry(0.11,0.11,0.22,14),
   axle:new THREE.CylinderGeometry(0.048,0.048,0.25,10),
@@ -150,8 +148,9 @@ function buildEngine(c){
   const wCol = c.wheelCol!=null ? toon(nat(c.wheelCol)) : (steam ? body : E.grey);
   const rimCol = c.wheelRim!=null ? toon(nat(c.wheelRim)) : wCol;
   const numMat = c.num ? new THREE.MeshBasicMaterial({map:numTex(c.num, c.numOut||'#b3261e', c.numFill), transparent:true}) : null;
-  const num = (x,y,z,ry,s) => { if(!numMat) return; const m=mesh(new THREE.PlaneGeometry(s,s),numMat,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true; };
-  const box = (w,h,d,mat,x,y,z,ol=true) => { const m=mesh(new THREE.BoxGeometry(w,h,d),mat,x,y,z,n); return ol?outline(m):m; };
+  const cachedGeo = (k, mk) => engGeoCache[k] || (engGeoCache[k] = mk());
+  const num = (x,y,z,ry,s) => { if(!numMat) return; const m=mesh(cachedGeo('pl|'+s+'|'+s,()=>new THREE.PlaneGeometry(s,s)),numMat,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true; };
+  const box = (w,h,d,mat,x,y,z,ol=true) => { const m=mesh(cachedGeo('bx|'+w+'|'+h+'|'+d,()=>new THREE.BoxGeometry(w,h,d)),mat,x,y,z,n); return ol?outline(m):m; };
   const edgeMat = c.lineEdge!=null ? toon(nat(c.lineEdge)) : null;
   const darkMat = c.dark!=null ? toon(nat(c.dark)) : E.black;   // footplate, cab roof and chimney
   const giltOr = m => c.gilt ? E.brass : m;   // Lady's gold smokebox, buffers, coupling rods and lamps
@@ -163,9 +162,9 @@ function buildEngine(c){
     for(const y of [y0,y1]) stripe(x,y,z1-z0+0.05,(z0+z1)/2);
     for(const z of [z0,z1]){ box(0.02,y1-y0+0.05,0.05,line,x,(y0+y1)/2,z,false); if(edgeMat) box(0.016,y1-y0+0.085,0.085,edgeMat,x-Math.sign(x)*0.003,(y0+y1)/2,z,false); }
   };
-  const cyl = (r1,r2,l,mat,x,y,z,alongZ,ol=true) => { const m=mesh(new THREE.CylinderGeometry(r1,r2,l,28),mat,x,y,z,n); if(alongZ) m.rotation.x=Math.PI/2; return ol?outline(m):m; };
-  const ball = (r,mat,x,y,z,ol=true) => { const m=mesh(new THREE.SphereGeometry(r,18,14),mat,x,y,z,n); return ol?outline(m):m; };
-  const win = (w,h,x,y,z,ry,mat=E.glass) => { const m=mesh(new THREE.PlaneGeometry(w,h),mat,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true; };
+  const cyl = (r1,r2,l,mat,x,y,z,alongZ,ol=true) => { const m=mesh(cachedGeo('cy|'+r1+'|'+r2+'|'+l,()=>new THREE.CylinderGeometry(r1,r2,l,28)),mat,x,y,z,n); if(alongZ) m.rotation.x=Math.PI/2; return ol?outline(m):m; };
+  const ball = (r,mat,x,y,z,ol=true) => { const m=mesh(cachedGeo('sp|'+r,()=>new THREE.SphereGeometry(r,18,14)),mat,x,y,z,n); return ol?outline(m):m; };
+  const win = (w,h,x,y,z,ry,mat=E.glass) => { const m=mesh(cachedGeo('pl|'+w+'|'+h,()=>new THREE.PlaneGeometry(w,h)),mat,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true; };
   const disc = (r,x,y,z,ry,trim) => {
     if(trim){ const fr=mesh(new THREE.RingGeometry(r,r+0.045,22),trim,x,y,z+Math.cos(ry)*0.002,n); fr.rotation.y=ry; fr.userData.noShadow=true; }
     const m=mesh(new THREE.CircleGeometry(r,20),E.glass,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true;
@@ -185,9 +184,9 @@ function buildEngine(c){
     const skin = new THREE.MeshStandardMaterial({map:fp.tex, alphaTest:0.45, roughness:0.6, metalness:0, emissive:0xffffff, emissiveMap:fp.tex, emissiveIntensity:0.07});
     mesh(rel.geo, skin, 0,0,0, fg).scale.setScalar(R);
     const eyeTex = getEyeTex(sp.iris);
-    const eyeMat = new THREE.MeshPhysicalMaterial({map:eyeTex, roughness:0.3, metalness:0, clearcoat:1, clearcoatRoughness:0.06, emissive:0xffffff, emissiveMap:eyeTex, emissiveIntensity:0.14});
-    const lidMat = up => new THREE.MeshStandardMaterial({map:getLidTex(sp.tone||'', up), roughness:0.6, side:THREE.DoubleSide});
-    const lidU = lidMat(true), lidL = lidMat(false), lashMat = new THREE.MeshBasicMaterial({color:C(0x1e2028)});
+    const eyeMat = engMatCache['eye|'+sp.iris] || (engMatCache['eye|'+sp.iris] = new THREE.MeshPhysicalMaterial({map:eyeTex, roughness:0.3, metalness:0, clearcoat:1, clearcoatRoughness:0.06, emissive:0xffffff, emissiveMap:eyeTex, emissiveIntensity:0.14}));
+    const lidMat = up => { const lk = 'lid|'+(sp.tone||'')+'|'+(up?1:0); return engMatCache[lk] || (engMatCache[lk] = new THREE.MeshStandardMaterial({map:getLidTex(sp.tone||'', up), roughness:0.6, side:THREE.DoubleSide})); };
+    const lidU = lidMat(true), lidL = lidMat(false), lashMat = engMatCache.lash || (engMatCache.lash = new THREE.MeshBasicMaterial({color:C(0x1e2028)}));
     for(const e of rel.eyes){
       const side = e.side, re = Math.max(e.rx, e.ry), e2 = side<0 ? fp.eyeL : fp.eyeR;
       const eg = new THREE.Group(); eg.position.set(e.x*R, e.y*R, (rel.h(e.x,e.y)-0.3*re)*R); eg.scale.set(e.rx*R, e.ry*R, re*R); fg.add(eg);   // one unit = the eye's radius
@@ -216,8 +215,10 @@ function buildEngine(c){
           const ux = U(px), uy = V(py); pos.push(ux*R, uy*R, (rel.h(ux,uy,false)-0.035)*R); } }
       for(let i=0;i<N;i++){ const a = i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); tg.setIndex(idx); tg.computeVertexNormals();
-      mesh(tg, new THREE.MeshStandardMaterial({color:C(0xf1efe8), roughness:0.35, emissive:C(0xf1efe8), emissiveIntensity:0.08}), 0,0,0, fg).userData.noShadow = true;
-      const ty = V(y0+hh*0.4), tongue = mesh(new THREE.SphereGeometry(1,18,12), new THREE.MeshStandardMaterial({color:C(0xcf6a76), roughness:0.5}), 0, ty*R, (rel.h(0,ty,false)-0.095)*R, fg);   // the mouth's lowest point is y0+hh/2
+      const teethMat = engMatCache.teeth || (engMatCache.teeth = new THREE.MeshStandardMaterial({color:C(0xf1efe8), roughness:0.35, emissive:C(0xf1efe8), emissiveIntensity:0.08}));
+      mesh(tg, teethMat, 0,0,0, fg).userData.noShadow = true;
+      const tongueMat = engMatCache.tongue || (engMatCache.tongue = new THREE.MeshStandardMaterial({color:C(0xcf6a76), roughness:0.5}));
+      const ty = V(y0+hh*0.4), tongue = mesh(cachedGeo('sp|1|18|12',()=>new THREE.SphereGeometry(1,18,12)), tongueMat, 0, ty*R, (rel.h(0,ty,false)-0.095)*R, fg);   // the mouth's lowest point is y0+hh/2
       tongue.scale.set(w*0.4/64*R, hh*0.16/64*R, 0.05*R); tongue.userData.noShadow = true;
     }
     if(bezel && sp.shape==='round') mesh(new THREE.TorusGeometry(R*1.01, 0.035, 8, 36), E.black, 0,0,-0.01, fg).userData.noShadow=true;
@@ -294,18 +295,16 @@ function buildEngine(c){
   };
   const lamp = (x,y,z) => {
     const l=new THREE.Group(); l.position.set(x,y,z); n.add(l);
-    mesh(new THREE.BoxGeometry(0.17,0.22,0.16), giltOr(M.wood), 0,0.11,0, l);
-    mesh(new THREE.CylinderGeometry(0.06,0.08,0.07,10), E.brass, 0,0.25,0, l);
-    const lens=mesh(new THREE.CircleGeometry(0.065,12), E.lamp, 0,0.11,0.082, l); lens.userData.noShadow=true;
+    mesh(cachedGeo('bx|0.17|0.22|0.16',()=>new THREE.BoxGeometry(0.17,0.22,0.16)), giltOr(M.wood), 0,0.11,0, l);
+    mesh(cachedGeo('cy|0.06|0.08|0.07|10',()=>new THREE.CylinderGeometry(0.06,0.08,0.07,10)), E.brass, 0,0.25,0, l);
+    const lens=mesh(cachedGeo('ci|0.065|12',()=>new THREE.CircleGeometry(0.065,12)), E.lamp, 0,0.11,0.082, l); lens.userData.noShadow=true;
   };
 
-  const wheel = (x,z,r,mat,rim=mat) => {
+  const wheel = (x,z,r,mat) => {
     const w=new THREE.Group(); w.position.set(x,r,z); w.scale.set(1,r/0.42,r/0.42); n.add(w);
     const sx = Math.sign(x);
     const t=mesh(WG.tire,E.iron,0,0,0,w); t.rotation.z=Math.PI/2; outline(t);
     const fl=mesh(WG.flange,E.iron,-sx*0.08,0,0,w); fl.rotation.z=Math.PI/2;
-    mesh(WG.back,E.black,0,0,0,w).rotation.z=Math.PI/2;
-    mesh(WG.rim,rim,sx*0.02,0,0,w);
     for(let i=0;i<4;i++){ const sp=mesh(WG.spoke,mat,sx*0.015,0,0,w); sp.rotation.x=i*Math.PI/4; }
     mesh(WG.hub,mat,sx*0.02,0,0,w).rotation.z=Math.PI/2;
     mesh(WG.axle,E.brass,0,0,0,w).rotation.z=Math.PI/2;
@@ -762,7 +761,7 @@ function markShared(){ sharedUpTo={geo:new THREE.BufferGeometry().id, mat:new TH
 function freeTree(root){
   if(!root||!sharedUpTo) return;
   const keep=new Set([crownGeo, groundGeo]);
-  for(const v of Object.values(texCache).concat(Object.values(numCache))){ if(!v) continue; if(v.isTexture||v.isBufferGeometry) keep.add(v); else for(const k in v) keep.add(v[k]); }   // face textures are cached as records
+  for(const c of [texCache, numCache, engGeoCache, engMatCache]) for(const v of Object.values(c)){ if(!v) continue; if(v.isTexture||v.isBufferGeometry||v.isMaterial) keep.add(v); else for(const k in v) keep.add(v[k]); }   // face textures are cached as records
   const done=new Set(), free=(r,kind)=>{ if(r&&r.id>sharedUpTo[kind]&&!keep.has(r)&&!done.has(r)){ done.add(r); r.dispose(); } };
   root.traverse(o=>{
     if(o.isInstancedMesh) o.dispose();   // the per-instance matrices

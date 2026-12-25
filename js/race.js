@@ -254,6 +254,7 @@ function locate(k){
 }
 
 /* ---------- main update ---------- */
+const _tpA={}, _tpB={}, _rankArr=[];   // reused each frame to avoid GC churn
 function update(dt){
   readInput();
   if(countdown>0){
@@ -265,8 +266,9 @@ function update(dt){
     if(countdown<=1&&countdown>0){ countdown=0; syncMusicGain(); launchStart(); setTimeout(()=>{ if($('msg').textContent==='GO!') $('msg').textContent=''; },900); }
   } else raceTime+=dt;
   // ranks
-  const order=karts.slice().sort((a,b)=> (a.finished&&b.finished)? a.finishTime-b.finishTime : a.finished?-1 : b.finished?1 : prog(b)-prog(a));
-  order.forEach((k,i)=>k.rank=i+1);
+  _rankArr.length=karts.length; for(let i=0;i<karts.length;i++) _rankArr[i]=karts[i];
+  _rankArr.sort((a,b)=> (a.finished&&b.finished)? a.finishTime-b.finishTime : a.finished?-1 : b.finished?1 : prog(b)-prog(a));
+  for(let i=0;i<_rankArr.length;i++) _rankArr[i].rank=i+1;
   for(const k of karts) updateKart(k,dt);
   // collisions: heavier engines push lighter ones further
   for(let i=0;i<karts.length;i++) for(let j=i+1;j<karts.length;j++){ const a=karts[i], b=karts[j]; let dx=b.x-a.x, dz=b.z-a.z; const d=Math.hypot(dx,dz), md=a.rad+b.rad;
@@ -275,7 +277,7 @@ function update(dt){
   // boxes
   for(const b of boxes){ b.mesh.rotation.y+=dt*2; b.mesh.rotation.x+=dt; b.mesh.position.y=1.5+Math.sin(raceTime*3+b.x)*0.25; if(b.t>0){ b.t-=dt; if(b.t<=0) b.mesh.visible=true; } }
   // trucks
-  for(let i=trucks.length-1;i>=0;i--){ const t=trucks[i]; t.life-=dt; t.f+=44*dt/T.spacing; const i0=Math.floor(t.f), fr=t.f-i0, a=trackPoint(i0,t.lat,{}), b=trackPoint(i0+1,t.lat,{});
+  for(let i=trucks.length-1;i>=0;i--){ const t=trucks[i]; t.life-=dt; t.f+=44*dt/T.spacing; const i0=Math.floor(t.f), fr=t.f-i0, a=trackPoint(i0,t.lat,_tpA), b=trackPoint(i0+1,t.lat,_tpB);
     t.x=a.x+(b.x-a.x)*fr; t.z=a.z+(b.z-a.z)*fr; t.mesh.position.set(t.x,0,t.z); t.mesh.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
     let dead=t.life<=0; for(const k of karts) if(k!==t.owner&&!k.finished&&(k.x-t.x)**2+(k.z-t.z)**2<5.5&&k.inv<=0){ hit(k); dead=true; break; }
     if(dead){ drop(t.mesh); trucks.splice(i,1); } }
