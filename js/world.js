@@ -337,6 +337,7 @@ function buildShed17Landmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, 
   // precompute world positions for cooling tower steam plumes
   comp.updateMatrixWorld(true);
   for(const p of puffs){ const v=new THREE.Vector3(p.lx,22.2,p.lz).applyMatrix4(comp.matrixWorld); p.wx=v.x; p.wy=v.y; p.wz=v.z; }
+  if(typeof attachSkeletonThomas==='function') attachSkeletonThomas(world, anim);
   anim.push((dt,t)=>{
     sl.rotation.y+=dt*0.55;
     const g=13+Math.sin(t*2.4)*1.6+Math.sin(t*13)*0.4; bayGlow.scale.set(g,g,1);

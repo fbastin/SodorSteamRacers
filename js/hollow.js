@@ -18,6 +18,7 @@ function askHollow(){
 function startHollow(){ if(!hollowOn()) hollowBack=mode; mode='hollow'; launchRace(); }
 function leaveHollow(){ if(hollowOn()) mode=hollowBack; hollow=null; }
 function hollowKnock(){   // seven knocks within five seconds
+  if(window.shedSuppressClick){ window.shedSuppressClick=false; return; }   // releasing a Shed 17 long-press must not count as a knock
   if(state!=='menu'||menuStep!=='home'||openOverlay()) return;
   const now=performance.now(); hollowKnocks=hollowKnocks.filter(t=>now-t<5000); hollowKnocks.push(now);
   if(hollowKnocks.length>=7) askHollow();

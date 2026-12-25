@@ -1,11 +1,23 @@
-// Sodor Steam Racers · hidden track: Shed 17 (Sodor Bio-Research), unlocked on the menu by typing "shed17"
+// Sodor Steam Racers · hidden track: Shed 17 (Sodor Bio-Research), unlocked by typing "shed17" or holding the title (phones/tablets)
 'use strict';
 /* ---------- Shed 17 ----------
    A hidden circuit set around the Shed 17 bio-research compound: dark rain-lashed yards, glowing bio-fusion vats,
    cooling towers, overhead pipe gantries and scrapped engine shells. Unlike Lantern Hollow (a standalone mode),
-   typing "shed17" in the menu unseals Shed 17 and adds it directly to TRACKS so it can be raced in Single Race,
-   Time Trial (with ghosts and Hall of Fame records) and Season. Typing "shed17" again seals it back up. */
+   typing "shed17" in the menu — or pressing and holding the title for 1.8 s on a phone, tablet or computer —
+   unseals Shed 17 and adds it directly to TRACKS so it can be raced in Single Race, Time Trial and Season.
+   Repeating either gesture seals it back up. */
 const SHED17_KEY='ssr_shed17_v1';
+/* ominous 8-bar score in D Phrygian / diminished (tritones, minor seconds, heavy heartbeat kick, distant clangs) */
+const SHED17_SONG = [
+  { mel:[[0,62,6],[6,63,4],[10,62,6]],          bass:[[0,38,8],[8,39,8]], chd:[[0,[50,53,56]],[8,[51,54,57]]] },
+  { mel:[[0,68,5],[5,67,3],[8,62,8]],           bass:[[0,38,8],[8,32,8]], chd:[[0,[50,56,62]],[8,[49,52,55]]] },
+  { mel:[[0,61,6],[6,62,4],[10,65,6]],          bass:[[0,37,8],[8,38,8]], chd:[[0,[49,52,55]],[8,[50,53,58]]] },
+  { mel:[[0,63,4],[4,62,4],[8,56,8]],           bass:[[0,39,8],[8,38,8]], chd:[[0,[51,54,57]],[8,[50,53,56]]] },
+  { mel:[[0,69,4],[4,68,4],[8,65,4],[12,63,4]], bass:[[0,38,8],[8,36,8]], chd:[[0,[50,53,56]],[8,[48,51,54]]] },
+  { mel:[[0,62,8],[8,68,4],[12,67,4]],          bass:[[0,38,8],[8,32,8]], chd:[[0,[50,56,61]],[8,[49,52,55]]] },
+  { mel:[[0,61,4],[4,63,4],[8,62,4],[12,56,4]], bass:[[0,37,8],[8,38,8]], chd:[[0,[49,52,55]],[8,[50,53,56]]] },
+  { mel:[[0,55,6],[6,56,4],[10,50,6]],          bass:[[0,31,8],[8,38,8]], chd:[[0,[43,46,50]],[8,[50,53,56]]] },
+];
 const SHED17={
   id:'shed17', name:'Shed 17',
   track:{
@@ -13,14 +25,16 @@ const SHED17={
     mount:0x2a332e, dust:0x464d42, verge:0x343830, blobA:0x263224, blobB:0x303c28, pines:0.7, trees:180,
     night:true, dark:true, fog:[22,220], cloud:0.14, fall:'rain', bare:true, noCottages:true, shed17:[0,-18],
     amb:{rain:0.9, thunder:0.8, clank:1.2, hiss:1.4, wind:0.04, gust:1},
-    style:{step:0.102, swing:0, lead:'organ', bass:'dist', drums:'motor', arp:'chip', chord:'power', pad:true, gain:1.05},
-    key:-4,
+    style:{step:0.16, swing:0, lead:'haunt', bass:'dist', drums:'dread', arp:'celesta', chord:'none', pad:true, drone:true, gain:1.2},
+    song:SHED17_SONG,
+    key:0,
     pts:[[-45,-105],[45,-105],[100,-95],[130,-55],[120,-10],[75,5],[70,45],[115,75],[115,115],[60,122],
       [15,100],[-10,60],[-40,65],[-65,112],[-115,105],[-135,60],[-110,18],[-72,0],[-112,-35],[-125,-80],[-90,-105]],
   }
 };
-let shedTyped='';
+let shedTyped='', shedArmT=0, shedHoldT=0, shedDown=null, shedSkel=null;
 const shed17Unlocked = () => TRACKS.includes(SHED17.track);
+const shed17Active = () => !!(T && T.def === SHED17.track);
 function syncSeasonMode(){
   const m=MODES.find(x=>x.id==='season'); if(!m) return;
   m.tag='The championship over all '+TRACKS.length+' tracks';
@@ -65,4 +79,164 @@ addEventListener('keydown',e=>{
   shedTyped=(shedTyped+ch).slice(-6);
   if(shedTyped==='shed17') askShed17();
 });
+/* non-textual unlock for phones, tablets and desktop: press and hold the title for 1.8 s */
+const shedTitle = document.querySelector('#mHome h1');
+function shedCancelHold(){
+  clearTimeout(shedArmT); clearTimeout(shedHoldT); shedArmT=shedHoldT=0; shedDown=null;
+  if(shedTitle) shedTitle.classList.remove('shed-arm');
+}
+if(shedTitle){
+  shedTitle.addEventListener('pointerdown',e=>{
+    if(state!=='menu'||menuStep!=='home'||openOverlay()) return;
+    if(e.button!==undefined && e.button!==0 && e.pointerType==='mouse') return;
+    shedCancelHold(); shedDown={id:e.pointerId, x:e.clientX, y:e.clientY};
+    shedArmT=setTimeout(()=>{ if(shedDown) shedTitle.classList.add('shed-arm'); }, 450);
+    shedHoldT=setTimeout(()=>{
+      const ok=!!shedDown && state==='menu' && menuStep==='home' && !openOverlay();
+      shedCancelHold();
+      if(ok){ window.shedSuppressClick=true; askShed17(); }
+    }, 1800);
+  });
+  shedTitle.addEventListener('pointermove',e=>{
+    if(shedDown && e.pointerId===shedDown.id && Math.hypot(e.clientX-shedDown.x, e.clientY-shedDown.y)>14) shedCancelHold();
+  });
+  for(const ev of ['pointerup','pointercancel','pointerleave']) shedTitle.addEventListener(ev, shedCancelHold);
+}
+
+/* ---------- Skeleton Thomas (Thomas' Clone) at the finish line of Shed 17 ---------- */
+function getShedNumTex(){
+  if(texCache.shedNum1) return texCache.shedNum1;
+  return texCache.shedNum1=canvasTex(128,128,(g)=>{
+    g.scale(2,2); g.save(); g.translate(32,35); g.rotate(-0.18);
+    g.font='bold 52px Arial'; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=8; g.lineJoin='round'; g.strokeStyle='#150c0c'; g.strokeText('1',0,0);
+    g.fillStyle='#a89852'; g.fillText('1',0,0);
+    g.restore();
+    // grime cracks across the faded #1
+    g.strokeStyle='rgba(16,12,10,.78)'; g.lineWidth=2.2;
+    g.beginPath(); g.moveTo(14,12); g.lineTo(30,34); g.lineTo(25,52); g.moveTo(30,34); g.lineTo(48,46); g.stroke();
+  });
+}
+function buildSkeletonThomas(){
+  const g=new THREE.Group();
+  const hull=lam(nat(0x1f4052)), dark=lam(nat(0x0c0f10)), rust=lam(nat(0x4a231c)), line=lam(nat(0x5c1f1c));
+  const bone=new THREE.MeshStandardMaterial({color:C(0xe6dfc8), roughness:0.78, metalness:0.05, emissive:C(0x1f2818), emissiveIntensity:0.22});
+  const boneDark=lam(nat(0x8e8670)), socket=new THREE.MeshBasicMaterial({color:C(0x040705)});
+  const eyeMat=new THREE.MeshBasicMaterial({color:C(0x66ff88)}), lampMat=new THREE.MeshBasicMaterial({color:C(0xff2c1c)});
+  const box=(w,h,d,m,x,y,z,p=g)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
+  const cyl=(r1,r2,l,m,x,y,z,rz,p=g)=>{ const o=mesh(new THREE.CylinderGeometry(r1,r2,l,16),m,x,y,z,p); if(rz) o.rotation.x=Math.PI/2; return o; };
+  // corroded #1 E2 tank-engine shell
+  box(1.60,0.26,3.2,dark,0,0.62,0);
+  box(1.68,0.12,3.1,rust,0,0.78,0);
+  box(1.70,0.06,3.14,line,0,0.82,0);
+  box(1.66,0.40,0.16,line,0,0.66,1.62);
+  for(const x of [-0.52,0.52]){ cyl(0.11,0.11,0.22,dark,x,0.66,1.76,true); cyl(0.17,0.17,0.06,rust,x,0.66,1.90,true); }
+  cyl(0.60,0.60,1.75,hull,0,1.42,0.34,true);
+  // side tanks with cracked #1
+  const nMat=new THREE.MeshBasicMaterial({map:getShedNumTex(), transparent:true});
+  for(const sx of [-1,1]){
+    box(0.36,0.86,1.62,hull,sx*0.66,1.27,0.40);
+    for(const y of [0.92,1.62]) box(0.02,0.05,1.52,line,sx*0.845,y,0.40);
+    const np=mesh(new THREE.PlaneGeometry(0.62,0.62),nMat,sx*0.852,1.27,0.40,g); np.rotation.y=sx*Math.PI/2;
+    for(const z of [-1.0,0,1.0]){ const w=cyl(0.41,0.41,0.18,dark,sx*0.78,0.41,z,false); w.rotation.z=Math.PI/2; }
+  }
+  // cab, tarnished dome & crooked funnel
+  box(1.50,1.45,1.05,hull,0,1.6,-0.95);
+  const roof=cyl(0.86,0.86,1.25,dark,0,2.30,-0.95,true); roof.scale.set(1,1,0.3);
+  mesh(new THREE.SphereGeometry(0.26,12,10),rust,0,2.0,-0.02,g);
+  const fn=cyl(0.20,0.15,0.72,dark,0,2.32,1.28,false); fn.rotation.z=0.14;
+  // cracked open smokebox ring revealing hollow dark cavity + bio-green glow inside
+  const ring=mesh(new THREE.TorusGeometry(0.62,0.09,8,20),dark,0,1.42,1.58,g); ring.rotation.z=0.05;
+  cyl(0.58,0.58,0.42,socket,0,1.42,1.42,true);
+  const innerGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x3aff7a),transparent:true,opacity:0.75,depthWrite:false,fog:false}));
+  innerGlow.position.set(0,1.42,1.45); innerGlow.scale.set(2.4,2.4,1); g.add(innerGlow);
+  // exposed skeletal ribcage bursting out of the open smokebox
+  for(let r=0;r<4;r++){
+    const rz=1.52+r*0.18, rr=0.58-r*0.04;
+    for(const sx of [-1,1]){
+      const rib=mesh(new THREE.TorusGeometry(rr,0.048,6,14,Math.PI*0.62),bone,sx*0.04,1.38-r*0.05,rz,g);
+      rib.rotation.y=sx*0.42; rib.rotation.z=sx>0?-0.95:Math.PI+0.95-Math.PI*0.62;
+    }
+  }
+  box(0.11,0.92,0.10,bone,0,1.26,1.88);   // sternum / spine strut
+  // sculpted screaming skull bursting forward
+  const skull=new THREE.Group(); skull.position.set(0,1.48,2.08); g.add(skull);
+  const cran=mesh(new THREE.SphereGeometry(0.46,16,14),bone,0,0.06,0,skull); cran.scale.set(0.95,1.08,1.02);
+  const cheek=mesh(new THREE.SphereGeometry(0.32,14,10),bone,0,-0.20,0.16,skull); cheek.scale.set(1.05,0.62,0.82);   // rounded cheekbones / upper jaw
+  // hollow eye sockets + glowing bio-green pinpoints
+  const eyes=[];
+  for(const sx of [-1,1]){
+    const sock=mesh(new THREE.SphereGeometry(0.145,10,8),socket,sx*0.18,0.08,0.36,skull); sock.scale.set(1.0,1.15,0.65);
+    const e=mesh(new THREE.SphereGeometry(0.055,8,8),eyeMat,sx*0.18,0.07,0.44,skull); eyes.push(e);
+    const eg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x66ff88),transparent:true,opacity:0.85,depthWrite:false,fog:false}));
+    eg.position.set(sx*0.18,0.07,0.46); eg.scale.set(0.55,0.55,1); skull.add(eg); eyes.push(eg);
+  }
+  // dark triangular nose cavity
+  mesh(new THREE.ConeGeometry(0.075,0.16,3),socket,0,-0.10,0.42,skull);
+  // curved upper teeth arch
+  for(let i=-3;i<=3;i++){ const a=i*0.16; mesh(new THREE.BoxGeometry(0.054,0.11,0.055),bone,Math.sin(a)*0.34,-0.34,0.10+Math.cos(a)*0.27,skull).rotation.y=a; }
+  // articulated lower jaw (chatters / opens wide in the finale)
+  const jaw=new THREE.Group(); jaw.position.set(0,-0.32,0.08); skull.add(jaw);
+  const chin=mesh(new THREE.SphereGeometry(0.24,12,8),boneDark,0,-0.17,0.14,jaw); chin.scale.set(1.08,0.44,0.88);
+  for(let i=-3;i<=3;i++){ const a=i*0.16; mesh(new THREE.BoxGeometry(0.05,0.095,0.05),bone,Math.sin(a)*0.30,-0.08,0.04+Math.cos(a)*0.27,jaw).rotation.y=a; }
+  // eerie red headlamp + ground bio-green aura pool
+  box(0.22,0.22,0.18,dark,-0.44,0.92,1.62);
+  mesh(new THREE.CircleGeometry(0.075,10),lampMat,-0.44,0.92,1.72,g);
+  const pool=mesh(new THREE.CircleGeometry(5.2,20),new THREE.MeshBasicMaterial({map:glowTex,color:C(0x36ff76),transparent:true,opacity:0.55,depthWrite:false}),0,0.09,0.8,g);
+  pool.rotation.x=-Math.PI/2;
+  g.scale.setScalar(1.28);
+  g.userData={skull, jaw, eyes, innerGlow, pool};
+  return g;
+}
+function attachSkeletonThomas(parent, anim){
+  const m=buildSkeletonThomas();
+  const lx=T.px[0]+T.tx[0]*1.8, lz=T.pz[0]+T.tz[0]*1.8;
+  m.position.set(lx, -5.2, lz);
+  m.rotation.y=Math.atan2(-T.tx[0], -T.tz[0]);
+  m.visible=false; parent.add(m);
+  const st={ m, rise:0, shown:false, boomed:false, lx, lz, baseY:-5.2 };
+  shedSkel=st;
+  anim.push((dt,t)=>{
+    if(shedSkel!==st) return;
+    const want = state==='race' && player && (player.lap>=raceLaps || player.finished);
+    if(want && !st.shown){
+      st.shown=true; m.visible=true;
+      if(AC && !st.boomed){ st.boomed=true; clang(tnow(),145,0.16,sfxGain,2.2); }
+    }
+    if(!st.shown) return;
+    st.rise = Math.min(1, st.rise + dt*0.85);
+    const e = 1 - (1-st.rise)**3;
+    const jitter = player && player.finished ? 0.10 : 0.03;
+    m.position.set(lx+Math.sin(t*31)*jitter, st.baseY*(1-e)+Math.sin(t*5)*0.08, lz+Math.cos(t*27)*jitter);
+    const u=m.userData;
+    u.jaw.rotation.x = 0.28 + (player&&player.finished?0.48:0.18)*(0.5+0.5*Math.sin(t*(player&&player.finished?17:9)));
+    u.skull.rotation.z = Math.sin(t*13)*(player&&player.finished?0.09:0.03);
+    u.innerGlow.scale.setScalar(2.4 + Math.sin(t*8)*0.45);
+    u.pool.material.opacity = 0.35 + 0.25*(0.5+0.5*Math.sin(t*4.5));
+    const flicker = Math.sin(t*29)>-0.6 ? 1 : 0.25;
+    for(const em of u.eyes) if(em.isSprite) em.material.opacity=0.85*flicker;
+  });
+}
+function shed17FinishSound(){
+  if(!shed17Active()) return false;
+  if(AC){
+    const t=tnow();
+    // unsettling metallic shriek + dissonant ghost whistle chord instead of victory fanfare
+    clang(t,110,0.22,sfxGain,2.8);
+    clang(t+0.12,233,0.14,sfxGain,2.2);
+    for(const f of [311,329,622]) tone(t+0.05,'sawtooth',f,0.06,0.04,0.8,1.6,filt('bandpass',950,sfxGain,2.2),{f2:f*0.82,glide2:2.2,vib:9,vibDepth:0.025});
+    noiseHit(t,0.18,0.05,0.6,1.8,sfxGain,{type:'bandpass',f:650,f2:1900,q:1.8});
+    musicHold=t+3.2; musicMode='results'; musicStep=0;
+  }
+  if(shedSkel){ shedSkel.shown=true; shedSkel.rise=1; shedSkel.m.visible=true; shedSkel.m.position.y=0; shedSkel.m.userData.jaw.rotation.x=0.58; }
+  return true;
+}
+function shed17FinishCam(ox, oy){
+  if(!shed17Active() || !player || !player.finished || !shedSkel || !shedSkel.shown) return false;
+  if(shedSkel.rise>=1 && shedSkel.m.position.y<0) shedSkel.m.position.y=0;
+  const cx=T.px[0]-T.tx[0]*11.5+ox, cz=T.pz[0]-T.tz[0]*11.5;
+  camera.position.set(cx, 3.0+oy, cz);
+  camera.lookAt(shedSkel.lx, 2.05, shedSkel.lz);
+  return true;
+}
 try{ if(localStorage.getItem(SHED17_KEY)==='1') addShed17(false); }catch(e){}

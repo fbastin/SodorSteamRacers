@@ -52,7 +52,7 @@ const STYLES = [
   {step:0.118, swing:0,    lead:'celesta',   bass:'pluck',  drums:'sparkle', arp:'harp',    chord:'none', pad:true, gain:1.35}, // Starlight Summit: music box
 ];
 const MENU_STYLE = {step:0.15, swing:0, lead:'celesta', bass:'pluck', drums:'soft', arp:null, chord:'none', pad:true, gain:1.5};
-const LEADV = {clar:1, marimba:1.3, drive:0.75, accordion:0.85, flute:1.15, trumpet:0.95, celesta:1.25, brass:1, harp:1.2, pipes:0.8, organ:1, banjo:1.1, fiddle:0.9, chip:0.7};
+const LEADV = {clar:1, marimba:1.3, drive:0.75, accordion:0.85, flute:1.15, trumpet:0.95, celesta:1.25, brass:1, harp:1.2, pipes:0.8, organ:1, banjo:1.1, fiddle:0.9, chip:0.7, haunt:1.05};
 const MI = () => BUS.musicIn;
 const VOICES = {
   clar(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',f*3,MI()); dsend(fl,0.22);
@@ -87,6 +87,14 @@ const VOICES = {
     tone(t,'sawtooth',f,v*0.55,0.04,h,0.1,fl,{vib:6.2,vibDepth:0.006,vibDelay:0.1}); tone(t,'sawtooth',f*1.003,v*0.25,0.04,h,0.1,fl,{vib:5.6,vibDepth:0.005,vibDelay:0.12}); },
   chip(m,dur,t,v){ const f=m2f(m), h=Math.max(0,dur*0.7-0.02), fl=filt('lowpass',5000,MI()); tone(t,'square',f,v*0.45,0.004,h,0.05,fl); tone(t,'square',f*2,v*0.08,0.004,h*0.5,0.04,fl); },
   upright(m,dur,t,v){ const f=m2f(m); tone(t,'sine',f,v,0.008,0,dur*1.2,MI()); tone(t,'triangle',f*2,v*0.15,0.004,0,0.12,MI()); noiseHit(t,v*0.1,0.001,0,0.03,MI(),{type:'lowpass',f:1200}); },
+  haunt(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',f*3.2,MI()), h=Math.max(0,dur-0.08); dsend(fl,0.45);
+    tone(t,'sine',f,v*0.65,0.08,h,0.45,fl,{vib:4.6,vibDepth:0.014,vibDelay:0.06});
+    tone(t,'triangle',f*1.007,v*0.28,0.10,h,0.40,fl,{vib:5.3,vibDepth:0.018,vibDelay:0.04});
+    tone(t,'sine',f*0.5,v*0.25,0.08,h,0.45,fl); },
+  drone(m,dur,t,v){ const f=m2f(m), fl=filt('lowpass',280,MI(),1.4);
+    tone(t,'sawtooth',f,v*0.55,0.35,Math.max(0,dur-0.4),0.8,fl,{detune:-10});
+    tone(t,'sawtooth',f*1.004,v*0.45,0.35,Math.max(0,dur-0.4),0.8,fl,{detune:12});
+    tone(t,'sine',f*0.5,v*0.5,0.3,Math.max(0,dur-0.3),0.8,fl); },
 };
 const DRUM = {
   kick(t,v){ tone(t,'sine',150,v,0.002,0,0.28,MI(),{f2:42,glide2:0.12}); noiseHit(t,v*0.15,0.001,0,0.015,MI(),{type:'highpass',f:2500}); },
@@ -121,6 +129,7 @@ const DRUMS = {
   polka:  [['kick',[0,8],0.9],['snare',[4,12],0.5],['chug',[2,6,10,14],0.55],['hat',[2,6,10,14],0.25]],
   motor:  [['kick',[0,4,8,12],1],['snare',[4,12],0.7],['open',[2,6,10,14],0.3],['hat',[1,3,5,7,9,11,13,15],0.2],['anvil',[7,15],0.45]],
   sparkle:[['kick',[0,8],0.5],['jingle',[4,12],0.35],['shaker',[2,6,10,14],0.25],['ride',[0,8],0.25]],
+  dread:  [['kick',[0,2,8],0.95],['anvil',[4,13],0.85],['brush',[6,14],0.45],['ride',[0,12],0.35]],
 };
 const DV = 0.55;
 const rootAt = (bar,st) => { let r=bar.bass[0][1]; for(const [s,m] of bar.bass) if(s<=st) r=m; return r; };
@@ -142,6 +151,7 @@ function playStep(S,bar,next,st,t,sd,tr,v,fin){
   }
   if(S.chord==='skank'&&st%4===2) for(const n of chordAt(bar,st)) VOICES.organ(n+tr,sd*0.8,t,0.014*v);   // off-beat chords
   if(S.pad&&(st===0||st===8)) VOICES.pad(chordAt(bar,st).map(n=>n+tr),sd*8,t,0.03*v);
+  if(S.drone&&st===0) VOICES.drone(root-12+tr,sd*16,t,0.085*v);
   if(S.arp&&st%2===0){ const ch=chordAt(bar,st); VOICES[S.arp](ch[(st/2)%ch.length]+12+tr,sd*1.8,t,(S.arp==='marimba'?0.018:0.022)*v); }
   const P=DRUMS[S.drums]; if(P) for(const [inst,steps,vel] of P) if(steps.includes(st)) DRUM[inst](t,vel*v*DV);
   if(fin&&P&&st%2===1) DRUM.hat(t,0.25*v*DV);
@@ -159,7 +169,7 @@ function tickMusic(){
   if(now<musicHold){ musicNextT=musicHold; return; }   // a jingle is playing
   if(mode==='menu' && menuRec.state!=='none'){ musicNextT=now+0.04; return; }   // the recorded theme plays (or is still loading)
   if(mode!=='menu' && hollowOn()){ musicNextT=now+0.04; return; }   // Lantern Hollow has no music, only the wind
-  const race=mode==='race', fin=race&&player.lap>=raceLaps, def=trackDef(curTrack), S=race?(def.style||STYLES[curTrack]||STYLES[0]):MENU_STYLE, song=race?SONG:MENU_SONG;
+  const race=mode==='race', fin=race&&player.lap>=raceLaps, def=trackDef(curTrack), S=race?(def.style||STYLES[curTrack]||STYLES[0]):MENU_STYLE, song=race?(def.song||SONG):MENU_SONG;
   const sd=S.step*(fin?0.86:1), tr=(race?(def.key!=null?def.key:(TRACK_KEYS[curTrack]||0)):0)+(fin?2:0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
   if(musicNextT < now-0.05) musicNextT = now+0.02;
   while(musicNextT < now+0.12){

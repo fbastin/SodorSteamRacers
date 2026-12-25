@@ -89,6 +89,7 @@ function engineSoundStart(){ engineAudio.start(player); }
 function engineSoundUpdate(){ engineAudio.update(0); }
 function engineSoundStop(){ engineAudio.stop(); }
 function finishSound(k){
+  if(typeof shed17FinishSound==='function' && shed17FinishSound(k)) return;
   engineWhistle(k.c,{pattern:[[0,0.3],[0.4,0.9]]});
   const place=finishOrder.length;
   if(mode==='trial'){ const r=getRec(curTrack,'trial'); playJingle(!r||k.finishTime<r.total?'win':'podium'); }
@@ -287,6 +288,7 @@ function update(dt){
   const cd=(8.5+(player.mesh.userData.len-3.8)*0.55)*[0.82,1,1.22][settings.cam]+sp*0.8, ch=4.4+(cd-8.5)*0.25;
   if(shakeT>0) shakeT-=dt; const sk=Math.max(0,shakeT)*0.9, ox=rand(-sk,sk), oy=rand(-sk,sk)*0.6;
   if(input.look&&!player.finished){ camera.position.set(player.x+fx*cd*0.75+ox,ch*0.8+oy,player.z+fz*cd*0.75); camera.lookAt(player.x-fx*6,1.6,player.z-fz*6); }
+  else if(typeof shed17FinishCam==='function' && shed17FinishCam(ox,oy)){}
   else { camera.position.set(player.x-fx*cd+ox,ch+oy,player.z-fz*cd); camera.lookAt(player.x+fx*5,1.6,player.z+fz*5); }
   const fov=(player.boost>0?78:65)+sp*3; if(Math.abs(camera.fov-fov)>0.1){ camera.fov+=(fov-camera.fov)*Math.min(1,dt*4); camera.updateProjectionMatrix(); }
   placeSun(player.x,player.z); updateSnow(dt);
