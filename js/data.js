@@ -31,8 +31,7 @@ const CHARS = [
   {name:'Ben',    num:'',   badge:'BN', color:0xf4be18, type:'steam', saddle:true, scale:0.93, speed:26.9, acc:18.0, turn:2.22, line:0xd62f2c, trim:0xd62f2c, L:-0.25, drv:[-0.72,0.62], drvR:0.39, boilerR:0.58, dome:true, safetyV:true, cyl:true, nameplate:'BEN',  cabText:'S.C.C.', lampPos:'footC', wheelCol:0xf4be18, wheelRim:0xd62f2c, numFill:'#c6242a', kind:'Saddle tank 0-4-0'},
   // qtram: BR Class 04 quarry diesel with sideplates, cowcatchers, hazard ends and F.Q.C. cab lettering (Mavis)
   {name:'Mavis',  num:'',   badge:'M',  color:0x25262e, type:'box',   scale:0.99, speed:28.5, acc:15.0, turn:1.96, roof:0x1b1c22, smoke:0x777777, qtram:true, wheelCol:0x22232a, numFill:'#f5c418', kind:'Quarry diesel 0-6-0'},
-  // ovalBuffers: wide oval buffer heads · tripleWhistle: three graduated brass whistles · tallChimney: taller flared funnel · tenderText: bold lettering on the tender sides (Cheston)
-  {name:'Cheston',num:'',   badge:'CH', color:0x1ea896, type:'steam', scale:1.00, speed:28.2, acc:15.0, turn:1.96, line:0xd62f2c, lineEdge:0x1b1b20, tender:1.82, tenderText:'CHESTON', L:0.35, drv:[-0.6,0.5], drvR:0.5, lead:[1.25,1.7], boilerR:0.57, safetyV:true, tripleWhistle:true, tallChimney:true, ovalBuffers:true, dipFront:true, cyl:true, splashers:true, lampPos:'footC', numFill:'#ffd53d', kind:'Tender engine 4-4-0'},
+  // ovalBuffers: wide oval buffer heads · tripleWhistle: three graduated brass whistles · tallChimney: taller flared funnel · tenderText: bold lettering on the tender sides (used by Shed 17 engines)
   {name:'Douglas',num:'10', color:0x24262e, type:'steam', scale:1.00, speed:28.2, acc:14.4, turn:1.91, line:0xd62f2c, lineEdge:0xf2f2ec, tender:1.92, L:0.28, drv:[-0.9,0.05,1.0], drvR:0.44, boilerR:0.59, safetyV:true, splashers:true, nameplate:'DOUGLAS', lampPos:'footC', numOut:'#b3261e', kind:'Tender engine 0-6-0'},
 ];
 const TRACKS = [
