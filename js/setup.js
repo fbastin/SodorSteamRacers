@@ -10,7 +10,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, 1, 0.3, 1100);
-const hemi = new THREE.HemisphereLight(0xffffff, new THREE.Color(0x7a8a66).convertSRGBToLinear(), 0.72); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xffffff, new THREE.Color(0x787b82).convertSRGBToLinear(), 0.70); scene.add(hemi);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const sun = new THREE.DirectionalLight(new THREE.Color(0xfff1d6).convertSRGBToLinear(), 1.0); scene.add(sun); scene.add(sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;

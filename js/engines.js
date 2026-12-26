@@ -463,7 +463,7 @@ function buildEngine(c){
       // LNER Class A4 streamlined wedge (Spencer): metallic steel blue-silver shell, glossy black smokebox hood, curved silver buffer fenders, upper handrails & flush raked face
       const W=0.73, y0=0.82, y1=2.22, zb=-0.46, zc=0.25+L, zt=1.81+L;
       const a4Tex=getSpencerCasingTex(rl);
-      const a4Mat=rl ? new THREE.MeshPhysicalMaterial({map:a4Tex, roughness:0.26, metalness:0.35, clearcoat:0.9, clearcoatRoughness:0.14, envMapIntensity:0.95})
+      const a4Mat=rl ? new THREE.MeshPhysicalMaterial({map:a4Tex, roughness:0.26, metalness:0.32, clearcoat:0.82, clearcoatRoughness:0.16, envMapIntensity:0.62})
                      : new THREE.MeshToonMaterial({map:a4Tex, gradientMap:gradMap});
       const shell=mesh(makeA4Geo(W,y0,y1,zb,zc,zt),a4Mat,0,0,0,n); outline(shell,0.028);
       // sleek silver side running-plate ledge + subtle curved silver front buffer fenders (no boxy red front beam!)

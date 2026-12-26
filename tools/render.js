@@ -18,7 +18,7 @@ run(async () => {
     const shots = await page.evaluate(([style, name, views]) => {
       setGfx(style);
       const gs = new THREE.Scene(); gs.background = new THREE.Color(C(style === 'real' ? 0x5c8dc8 : 0x73beff)); gs.environment = scene.environment;
-      gs.add(new THREE.HemisphereLight(0xffffff, C(0x6e7c5a), 0.78));
+      gs.add(new THREE.HemisphereLight(0xffffff, C(0x66686e), 0.72));
       const dl = new THREE.DirectionalLight(C(0xfff4de), style === 'real' ? 1.2 : 1.0); dl.position.set(5, 8, 7); gs.add(dl);
       const bed = mesh(new THREE.PlaneGeometry(30, 16), new THREE.MeshLambertMaterial({ map: style === 'real' ? getBallastTex() : roadTex }), 0, 0.02, 0, gs); bed.rotation.x = -Math.PI / 2;
       const c = CHARS.find(e => e.name === name), m = buildEngine(c); gs.add(m);
