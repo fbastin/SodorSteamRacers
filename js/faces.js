@@ -11,7 +11,7 @@ const FACE_SPEC = {
   Emily:  { shape:'round',  ex:21,   ey:50, erx:15.5, ery:16.5, topLid:0.20, botLid:0.06, lidTilt:-0.8, lashes:'long', iris:'#1e3d33', brow:'elegant',   mouth:'refined',   cheeks:'soft',     nose:{y:69, rx:0.10,  ry:0.13,  rz:0.14, tipY:0.0} },
   Toby:   { shape:'square', ex:21.5, ey:53, erx:14,   ery:14.5, topLid:0.28, botLid:0.08, lidTilt:-2.2, lashes:'none', iris:'#2d323a', brow:'bushy',     mouth:'grandpa',   cheeks:'wrinkles', nose:{y:70, rx:0.145, ry:0.135, rz:0.15, tipY:0.01}, tone:'warm' },
   Diesel: { shape:'square', ex:21,   ey:52, erx:14.5, ery:14,   topLid:0.38, botLid:0.24, lidTilt:3.2,  lashes:'none', iris:'#1a1c24', brow:'devious',   mouth:'devious',   cheeks:'angular',  nose:{y:70, rx:0.095, ry:0.145, rz:0.19, tipY:-0.03}, tone:'steel' },
-  Kana:   { shape:'bullet', ex:26,   ey:48, erx:20,   ery:21,   topLid:0.06, botLid:0.02, lidTilt:-1.0, lashes:'long', iris:'#6c2fd9', brow:'sporty',    mouth:'energetic', cheeks:'blush',    nose:{y:69, rx:0.06,  ry:0.05,  rz:0.04, tipY:0.02}, tone:'bullet' },
+  Kana:   { shape:'round',  ex:21,   ey:50, erx:16.5, ery:18.5, topLid:0.08, botLid:0.02, lidTilt:-0.8, lashes:'long', iris:'#6b38c9', brow:'sporty',    mouth:'energetic', cheeks:'blush',    nose:{y:69, rx:0.11,  ry:0.105, rz:0.13, tipY:0.02}, tone:'kana' },
   Edward: { shape:'round',  ex:20.5, ey:50, erx:14,   ery:14.5, topLid:0.25, botLid:0.08, lidTilt:-1.3, lashes:'none', iris:'#243242', brow:'kind',      mouth:'wise',      cheeks:'kind',     nose:{y:69, rx:0.118, ry:0.15,  rz:0.155, tipY:0.0} },
   Rosie:  { shape:'round',  ex:21,   ey:50, erx:16,   ery:18,   topLid:0.08, botLid:0.02, lidTilt:-0.6, lashes:'long', iris:'#2a3c4a', brow:'warm',      mouth:'sweet',     cheeks:'freckles', nose:{y:69, rx:0.11,  ry:0.105, rz:0.125, tipY:0.01} },
   Rebecca:{ shape:'round',  ex:21,   ey:50, erx:16,   ery:17.5, topLid:0.10, botLid:0.03, lidTilt:-0.9, lashes:'long', iris:'#2f5a86', brow:'warm',      mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.115, rz:0.135, tipY:0.0} },
@@ -31,12 +31,14 @@ const FACE_SPEC = {
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat
-    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : ['#d6d7db','#cccdd2','#b6b7be'])
+    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#ebe8f2','#ddd8ea','#c5bed8'] : ['#d6d7db','#cccdd2','#b6b7be'])
     : sp.tone==='steel'
     ? (real ? ['#cecfd6','#a8aab4','#747782'] : ['#dadbe2','#b8bac4','#8d909c'])
     : sp.tone==='warm'
       ? (real ? ['#e2dfd8','#c3bfb7','#8c8982'] : ['#f1efea','#d6d3cb','#aba79f'])
-      : (real ? ['#e0e1e4','#bebfc5','#868890'] : ['#f3f3f6','#d5d6dc','#a8aab4']);
+      : sp.tone==='kana'
+        ? (real ? ['#ece8f4','#d4cde4','#a89ec0'] : ['#f7f4fc','#e3dcf2','#c4b9dc'])
+        : (real ? ['#e0e1e4','#bebfc5','#868890'] : ['#f3f3f6','#d5d6dc','#a8aab4']);
   const gr = g.createRadialGradient(54,46,6,64,64,65);
   gr.addColorStop(0,pal[0]); gr.addColorStop(0.66,pal[1]); gr.addColorStop(1,pal[2]);
   return gr;
