@@ -153,14 +153,14 @@ function getShed17SignTex(){   // weathered Shed 17 signboard with bio-research 
   });
 }
 function skyTexReal(def){   // sky dome with a perspective layer of noise clouds
-  const W=1024, H=512, top=new THREE.Color(def.top), hor=new THREE.Color(def.sky), cov=def.cloud!=null?def.cloud:0.5, night=!!def.night;
-  return canvasTex(W,H,(g)=>{ const img=g.createImageData(W,H), d=img.data;
-    for(let y=0;y<H;y++){ const e=Math.max(0,1-y/(H/2)), k=Math.pow(e,0.55), br=hor.r+(top.r-hor.r)*k, bg=hor.g+(top.g-hor.g)*k, bb=hor.b+(top.b-hor.b)*k;
+  const W=1024, H=512, hh=H/2, top=new THREE.Color(def.top), hor=new THREE.Color(def.sky), cov=def.cloud!=null?def.cloud:0.5, night=!!def.night;
+  return canvasTex(W,H,(g)=>{ const img=g.createImageData(W,hh), d=img.data;
+    for(let y=0;y<hh;y++){ const e=1-y/hh, k=Math.pow(e,0.55), br=hor.r+(top.r-hor.r)*k, bg=hor.g+(top.g-hor.g)*k, bb=hor.b+(top.b-hor.b)*k;
       const yy=256*0.33/(e+0.11), fade=clamp(e/0.1,0,1);
       for(let x=0;x<W;x++){ let r=br, gc=bg, b=bb;
-        if(e>0){ const n=nAt(x*0.5+yy*0.2,yy); let a=clamp((n-cov)/0.2,0,1); a=a*a*(3-2*a)*fade;
-          if(a>0){ const core=clamp((n-cov-0.1)/0.3,0,1), l=night?0.2-0.08*core:1-0.34*core;
-            r+=((night?l*0.75:(hor.r*0.25+0.75)*l)-r)*a; gc+=((night?l*0.85:(hor.g*0.25+0.75)*l)-gc)*a; b+=((night?l*1.3:(hor.b*0.25+0.75)*l)-b)*a; } }
+        const n=nAt(x*0.5+yy*0.2,yy); let a=clamp((n-cov)/0.2,0,1); a=a*a*(3-2*a)*fade;
+        if(a>0){ const core=clamp((n-cov-0.1)/0.3,0,1), l=night?0.2-0.08*core:1-0.34*core;
+          r+=((night?l*0.75:(hor.r*0.25+0.75)*l)-r)*a; gc+=((night?l*0.85:(hor.g*0.25+0.75)*l)-gc)*a; b+=((night?l*1.3:(hor.b*0.25+0.75)*l)-b)*a; }
         const i=(y*W+x)*4; d[i]=r*255; d[i+1]=gc*255; d[i+2]=b*255; d[i+3]=255; } }
-    g.putImageData(img,0,0); if(def.aurora) drawAurora(g,W,H); });
+    g.putImageData(img,0,0); g.fillStyle=hor.getStyle(); g.fillRect(0,hh,W,hh); if(def.aurora) drawAurora(g,W,H); });
 }

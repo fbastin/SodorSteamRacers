@@ -8,16 +8,18 @@ const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:
 const stars = (()=>{ const n=700, p=new Float32Array(n*3); for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, e=Math.asin(Math.random()*0.95+0.04); p[i*3]=Math.cos(a)*Math.cos(e)*850; p[i*3+1]=Math.sin(e)*850; p[i*3+2]=Math.sin(a)*Math.cos(e)*850; }
   const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p,3));
   const st=new THREE.Points(g, new THREE.PointsMaterial({color:C(0xffffff), size:2.2, sizeAttenuation:false, fog:false, depthWrite:false})); st.frustumCulled=false; st.visible=false; scene.add(st); return st; })();
-let pmrem=null, envRT=null;
+let pmrem=null, envRT=null, lastEnvKey=null;
 function makeEnv(def){
+  const k=def.top+'|'+def.sky+'|'+def.ground+'|'+!!def.night;
+  if(envRT && k===lastEnvKey) return;
   try{
     if(!pmrem) pmrem=new THREE.PMREMGenerator(renderer);
     const css=x=>new THREE.Color(x).getStyle(), sc=new THREE.Scene();
     const tex=canvasTex(4,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,css(def.top)); gr.addColorStop(0.46,css(def.sky)); gr.addColorStop(0.5,css(def.sky)); gr.addColorStop(0.54,css(def.ground)); gr.addColorStop(1,css(new THREE.Color(def.ground).multiplyScalar(0.55))); g.fillStyle=gr; g.fillRect(0,0,w,h); });
     sc.add(new THREE.Mesh(new THREE.SphereGeometry(50,24,16), new THREE.MeshBasicMaterial({map:tex, side:THREE.BackSide})));
     const sb=new THREE.Mesh(new THREE.SphereGeometry(def.night?2.5:5,12,10), new THREE.MeshBasicMaterial({color:0xffffff})); sb.position.copy(SUN_DIR).multiplyScalar(44); sc.add(sb);
-    const rt=pmrem.fromScene(sc,0.03); if(envRT) envRT.dispose(); envRT=rt; scene.environment=rt.texture; tex.dispose(); freeTree(sc);
-  }catch(e){ scene.environment=null; for(const k in E_R){ const m=E_R[k]; if(m.isMeshStandardMaterial&&m.metalness>0.5) m.metalness=0.5; } }
+    const rt=pmrem.fromScene(sc,0.03); if(envRT) envRT.dispose(); envRT=rt; lastEnvKey=k; scene.environment=rt.texture; tex.dispose(); freeTree(sc);
+  }catch(e){ lastEnvKey=null; scene.environment=null; for(const k in E_R){ const m=E_R[k]; if(m.isMeshStandardMaterial&&m.metalness>0.5) m.metalness=0.5; } }
 }
 function placeSun(x,z){ sun.position.set(x+SUN_DIR.x*100, SUN_DIR.y*100, z+SUN_DIR.z*100); sun.target.position.set(x,0,z); sun.target.updateMatrixWorld();
   sky.position.copy(camera.position); stars.position.copy(camera.position); sunSprite.position.copy(camera.position).addScaledVector(sunView,760); }

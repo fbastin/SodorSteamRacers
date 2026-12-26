@@ -37,7 +37,7 @@ function frame(now){
   if(state==='race'&&paused&&now-drawnAt<200) return;   // paused, the race stands still: drawn 5 times a second rather than at every frame, so a phone stays cool and a laptop quiet
   if(state!=='race'&&$('gallery').style.display==='flex') return;   // behind the opaque gallery overlay: keep GPU/CPU free and never fight progressive portrait rendering
   if(state==='race'){ if(!paused) update(dt); }
-  else if(previewEngine){ const a=now/2500   /* menu camera: around the engine; higher and slower on the track screen */, p=previewEngine.position; camera.fov=50; camera.updateProjectionMatrix(); const wide=menuStep==='track', pr=wide?38:5.5+previewEngine.userData.len*0.65, aa=wide?a*0.4:a; camera.position.set(p.x+Math.sin(aa)*pr,wide?20:3.2,p.z+Math.cos(aa)*pr); camera.lookAt(p.x,menuStep==='engine'?0.9:wide?-6:1.9,p.z); placeSun(p.x,p.z); updateSnow(dt); animEngine(previewEngine,now/300,Math.sin(now/900)); }
+  else if(previewEngine){ const a=now/2500   /* menu camera: around the engine; higher and slower on the track screen */, p=previewEngine.position; if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } const wide=menuStep==='track', pr=wide?38:5.5+previewEngine.userData.len*0.65, aa=wide?a*0.4:a; camera.position.set(p.x+Math.sin(aa)*pr,wide?20:3.2,p.z+Math.cos(aa)*pr); camera.lookAt(p.x,menuStep==='engine'?0.9:wide?-6:1.9,p.z); placeSun(p.x,p.z); updateSnow(dt); animEngine(previewEngine,now/300,Math.sin(now/900)); }
   if(T&&T.anim) for(const f of T.anim) f(dt,now/1000);
   renderView(); drawnAt=now;
 }

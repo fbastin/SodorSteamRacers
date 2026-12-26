@@ -1,7 +1,7 @@
 // Sodor Steam Racers · tracks and scenery: terrain, rails, trees, landmarks, weather, smoke
 'use strict';
 /* ---------- world / track ---------- */
-let world=null, T=null, snow=null, groundGeo=null; // T: current track data
+let world=null, T=null, snow=null, groundGeo=null, lastSkyKey=null; // T: current track data
 const groundGeos={};
 const FENCE = HW+6;
 function ribbon(latA,yA,latB,yB,vScale,keep){
@@ -18,8 +18,11 @@ function buildWorld(ti){
   const def = trackDef(ti), real = gfx==='real';
   if(AC) amb.start(ti);
   scene.background = new THREE.Color(def.sky); scene.fog = def.fog ? new THREE.Fog(new THREE.Color(def.sky), def.fog[0], def.fog[1]) : new THREE.Fog(C(def.sky), 170, 720); makeEnv(def);   // three.js r128 adds fog after the sRGB encoding: a dense fog takes the sky colour as it is, to melt into it
-  if(skyMat.map) skyMat.map.dispose();
-  skyMat.map = real ? skyTexReal(def) : skyTex(def.top, def.sky, def.aurora); skyMat.needsUpdate = true;
+  const skyKey = (real?'r|':'t|')+def.top+'|'+def.sky+'|'+(real?def.cloud+'|'+!!def.night+'|':'')+!!def.aurora;
+  if(!skyMat.map || skyKey!==lastSkyKey){
+    if(skyMat.map) skyMat.map.dispose();
+    skyMat.map = real ? skyTexReal(def) : skyTex(def.top, def.sky, def.aurora); skyMat.needsUpdate = true; lastSkyKey = skyKey;
+  }
   const night=!!def.night; stars.visible=night&&!def.fog;
   hemi.intensity=night?0.5:0.72; hemi.color.setS(night?0x9fb2ff:0xffffff); sun.intensity=night?0.55:1.0; sun.color.setS(night?0xc2d0ff:0xfff1d6);
   sunSprite.material.color.setS(night?0xe6edff:0xfff4c8); sunSprite.scale.set(night?80:170, night?80:170, 1);
