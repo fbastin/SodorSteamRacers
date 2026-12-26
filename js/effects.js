@@ -5,15 +5,15 @@
    Ambient occlusion is worked out from that depth at half resolution (scalable ambient obscurance), then smoothed
    without bleeding across edges; the bloom is a chain of five ever smaller images added back together.
    Needs WebGL 2; without it the picture is drawn as before. */
-const FX = { ready:null, w:0, h:0 };
+const FX = { ready:null, w:0, h:0, aoStep:2 };
 const FX_VERT = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
-// Pixel (i,j) of the half-size occlusion image stands for depth texel (2i,2j): sampling between two depth texels would pick either at random.
+// Pixel (i,j) of the downscaled occlusion image stands for depth texel (i*uAoStep,j*uAoStep): sampling between depth texels would pick either at random.
 // The depth is read through a highp sampler. One declared without a precision is lowp, which Safari on an iPhone reads as a 16-bit
 // float: so coarse that every flat surface near the camera seemed hidden and turned dark (three.js r128 sets only float and int precision).
-const FX_DEPTH = `uniform highp sampler2D tDepth; uniform mat4 uInvProj; uniform float uNear, uFar; uniform vec2 uFull, uHalf;
+const FX_DEPTH = `uniform highp sampler2D tDepth; uniform mat4 uInvProj; uniform float uNear, uFar, uAoStep; uniform vec2 uFull, uHalf;
   vec3 viewPos(vec2 uv){ float d=texture2D(tDepth,uv).x; vec4 p=uInvProj*vec4(vec3(uv,d)*2.0-1.0,1.0); return p.xyz/p.w; }
   float viewZ(vec2 uv){ float d=texture2D(tDepth,uv).x; return (uNear*uFar)/((uFar-uNear)*d-uFar); }
-  vec2 depthUV(vec2 hp){ return (floor(hp)*2.0+0.5)/uFull; }
+  vec2 depthUV(vec2 hp){ return (floor(hp)*uAoStep+0.5)/uFull; }
   float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715)))); }`;
 function fxMat(frag, uniforms, extra){
   return new THREE.ShaderMaterial(Object.assign({ vertexShader:FX_VERT, fragmentShader:'varying vec2 vUv;\n'+frag, uniforms, depthTest:false, depthWrite:false, toneMapped:false }, extra));
@@ -29,7 +29,7 @@ function fxInit(){
   FX.scene.depthTexture = new THREE.DepthTexture(1,1); FX.scene.depthTexture.type = THREE.UnsignedIntType;   // 24-bit depth
   FX.aoA = rt({minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter}); FX.aoB = rt({minFilter:THREE.NearestFilter, magFilter:THREE.NearestFilter});
   FX.bloom = [0,1,2,3,4].map(()=>rt({type:fl}));
-  const depthU = () => ({ tDepth:{value:FX.scene.depthTexture}, uInvProj:{value:new THREE.Matrix4()}, uNear:{value:0.3}, uFar:{value:1100}, uFull:{value:new THREE.Vector2()}, uHalf:{value:new THREE.Vector2()} });
+  const depthU = () => ({ tDepth:{value:FX.scene.depthTexture}, uInvProj:{value:new THREE.Matrix4()}, uNear:{value:0.3}, uFar:{value:1100}, uAoStep:{value:2}, uFull:{value:new THREE.Vector2()}, uHalf:{value:new THREE.Vector2()} });
   FX.ao = fxMat(FX_DEPTH+`
     uniform mat4 uProj; uniform float uRadius, uIntensity, uBias, uFade;
     const int NS = 12;
@@ -63,9 +63,9 @@ function fxInit(){
   FX.mul = fxMat(FX_DEPTH+`
     uniform sampler2D tAO; uniform float uAO;
     void main(){
-      float z0=viewZ(gl_FragCoord.xy/uFull); vec2 hp=(gl_FragCoord.xy-0.5)*0.5, i0=floor(hp), f=hp-i0; float s=0.0, ws=0.0;
+      float z0=viewZ(gl_FragCoord.xy/uFull); vec2 hp=(gl_FragCoord.xy-0.5)/uAoStep, i0=floor(hp), f=hp-i0; float s=0.0, ws=0.0;
       for(int k=0;k<4;k++){ vec2 o=vec2(float(k-(k/2)*2),float(k/2)), q=i0+o;
-        float w=(o.x>0.5?f.x:1.0-f.x)*(o.y>0.5?f.y:1.0-f.y)/(abs(viewZ((q*2.0+0.5)/uFull)-z0)/(abs(z0)*0.02+0.02)+0.05)+1e-5;
+        float w=(o.x>0.5?f.x:1.0-f.x)*(o.y>0.5?f.y:1.0-f.y)/(abs(viewZ((q*uAoStep+0.5)/uFull)-z0)/(abs(z0)*0.02+0.02)+0.05)+1e-5;
         s+=texture2D(tAO,(q+0.5)/uHalf).r*w; ws+=w; }
       float ao=mix(1.0,s/ws,uAO);
       gl_FragColor=vec4(vec3(pow(ao,1.0/2.2)),1.0);   // the scene image holds sRGB values
@@ -101,9 +101,9 @@ function fxInit(){
   FX.quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2), FX.comp); FX.quad.frustumCulled = false; FX.qScene.add(FX.quad);
   return FX.ready=true;
 }
-function fxSize(w,h){
-  FX.w=w; FX.h=h; FX.scene.setSize(w,h);
-  const aw=Math.max(1,w>>1), ah=Math.max(1,h>>1); FX.aoA.setSize(aw,ah); FX.aoB.setSize(aw,ah);
+function fxSize(w,h,aoStep=2){
+  FX.w=w; FX.h=h; FX.aoStep=aoStep; FX.scene.setSize(w,h);
+  const aw=Math.max(1,Math.ceil(w/aoStep)), ah=Math.max(1,Math.ceil(h/aoStep)); FX.aoA.setSize(aw,ah); FX.aoB.setSize(aw,ah);
   FX.bloom.forEach((t,i)=>t.setSize(Math.max(1,w>>(i+1)),Math.max(1,h>>(i+1))));
 }
 function fxPass(mat, target, clear=true){ FX.quad.material=mat; renderer.setRenderTarget(target); const ac=renderer.autoClear; renderer.autoClear=clear; renderer.render(FX.qScene,FX.qCam); renderer.autoClear=ac; }
@@ -131,11 +131,13 @@ function fxLayers(o){   // see-through things (smoke, glows, snow, decals) go on
 }
 function renderView(){
   if(!settings.fx || !fxInit()){ camera.layers.enableAll(); renderer.setRenderTarget(null); renderer.render(scene,camera); return; }
-  renderer.getDrawingBufferSize(_fxV); if(_fxV.x!==FX.w||_fxV.y!==FX.h) fxSize(_fxV.x,_fxV.y);
+  renderer.getDrawingBufferSize(_fxV);
+  const aoStep=Math.max(2,Math.ceil(_fxV.x/(settings.quality==='high'?800:settings.quality==='medium'?640:480)));
+  if(_fxV.x!==FX.w||_fxV.y!==FX.h||aoStep!==FX.aoStep) fxSize(_fxV.x,_fxV.y,aoStep);
   const real=gfx==='real', def=T&&T.def||{}, night=!!def.night, dusk=!!def.dusk, w=FX.w, h=FX.h, aw=FX.aoA.width, ah=FX.aoA.height;
   scene.traverse(fxLayers);
   camera.layers.set(0); renderer.setRenderTarget(FX.scene); renderer.render(scene,camera);   // solid things, with their depth
-  for(const m of [FX.ao,FX.blur,FX.mul]){ const u=m.uniforms; u.uInvProj.value.copy(camera.projectionMatrixInverse); u.uNear.value=camera.near; u.uFar.value=camera.far; u.uFull.value.set(w,h); u.uHalf.value.set(aw,ah); }
+  for(const m of [FX.ao,FX.blur,FX.mul]){ const u=m.uniforms; u.uInvProj.value.copy(camera.projectionMatrixInverse); u.uNear.value=camera.near; u.uFar.value=camera.far; u.uAoStep.value=aoStep; u.uFull.value.set(w,h); u.uHalf.value.set(aw,ah); }
   const u=FX.ao.uniforms; u.uProj.value.copy(camera.projectionMatrix); u.uIntensity.value=real?1.0:0.6; u.uFade.value=def.fog?Math.min(150,def.fog[1]*0.5):150;
   fxPass(FX.ao, FX.aoA);
   FX.blur.uniforms.tAO.value=FX.aoA.texture; FX.blur.uniforms.uDir.value.set(1,0); fxPass(FX.blur, FX.aoB);
