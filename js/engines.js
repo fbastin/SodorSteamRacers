@@ -82,6 +82,15 @@ function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge 
   g.setIndex(idx); g.computeVertexNormals();
   return texCache[k]=g;
 }
+function makeCabRoofGeo(w, len, rise=0.22, thick=0.065){   // thin curved overhanging cab roof shell (matches official model series)
+  const k='cabRoof|'+[w,len,rise,thick].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  const hw=w/2, N=16, sh=new THREE.Shape();
+  for(let i=0;i<=N;i++){ const u=i/N, x=-hw+w*u, y=rise*(1-(x/hw)*(x/hw)); i?sh.lineTo(x,y):sh.moveTo(x,y); }
+  for(let i=N;i>=0;i--){ const u=i/N, x=-hw+w*u, y=rise*(1-(x/hw)*(x/hw))-thick; sh.lineTo(x,y); }
+  sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false,curveSegments:12});
+  g.translate(0,0,-len/2); return texCache[k]=g;
+}
 function makeRampGeo(h, d, w){
   const k='ramp|'+h.toFixed(3)+'|'+d.toFixed(3)+'|'+w.toFixed(3); if(texCache[k]) return texCache[k];
   const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(d,0); sh.lineTo(d,h); sh.closePath();
@@ -341,10 +350,12 @@ function buildEngine(c){
       cyl(0.11,0.13,0.06,E.black,x,0.66,z+s*0.09,true,false);
       cyl(0.065,0.065,0.20,E.black,x,0.66,z+s*0.16,true,false);
       const bh=cyl(0.17,0.17,0.06,giltOr(E.iron),x,0.66,z+s*0.28,true);
-      if(c.ovalBuffers) bh.scale.set(1.32,1,0.78);
+      const bf=cyl(0.15,0.15,0.015,giltOr(E.steel),x,0.66,z+s*0.308,true,false);
+      if(c.ovalBuffers){ bh.scale.set(1.32,1,0.78); bf.scale.set(1.32,1,0.78); }
     }
-    // central coupling hook
-    box(0.06,0.14,0.14,E.iron,0,0.63,z+s*0.13,false);
+    // central coupling hook & hanging steel link
+    box(0.06,0.14,0.14,E.iron,0,0.64,z+s*0.13,false);
+    const lk=mesh(cachedGeo('tk|0.055|0.016',()=>new THREE.TorusGeometry(0.055,0.016,6,14)),E.steel,0,0.56,z+s*0.18,n); lk.scale.set(0.75,1.25,1); lk.userData.noShadow=true;
   };
 
   const frontLamp = (x,y,z) => {   // a front lamp on the buffer beam, moved forward onto a lamp iron when it would stand in the face
@@ -484,11 +495,15 @@ function buildEngine(c){
         for(const sx of [-1,1]) mesh(makeNameplateGeo(bR+0.052, 0.42, 0.145, sx), nm, 0, by, 1.44+L, n).userData.noShadow=true;
       }
       face(bR-0.02, by, 1.675+L);
-      if(rl && !c.saddle) for(const x of [-bR*0.82, bR*0.82]){ cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false); }
+      if(rl && !c.saddle) for(const x of [-bR*0.82, bR*0.82]){
+        cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false);
+        for(const kz of [-0.22+L*0.1, 0.38+L*0.5, 0.98+L*0.9]) ball(0.032,E.brass,x*0.96,by+bR*0.55,kz,false);
+      }
 
-      // chimney & cap
+      // chimney, flared base skirt & cap
       const chH = c.saddle ? 0.78 : (c.bigSplash ? 0.74 : c.tallChimney ? 0.76 : c.gwr ? 0.68 : 0.62);
       const chY = by + bR + chH*0.42;
+      cyl(c.saddle?0.19:0.22, c.saddle?0.23:0.27, 0.08, darkMat, 0, by+bR+0.02, funnelZ, false, false);
       cyl(c.saddle?0.16:c.tallChimney?0.185:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
       if(c.gwr) cyl(0.235, 0.20, 0.2, E.copper, 0, chY+chH*0.5-0.02, funnelZ, false, false);   // the Great Western copper cap
       else cyl(c.tallChimney?0.26:0.24, 0.18, c.tallChimney?0.13:0.11, (c.dome||c.tallChimney)?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
@@ -540,11 +555,11 @@ function buildEngine(c){
         box(0.10,0.82,0.12,body,sx*0.69,1.82,-1.40); // rear cab corner pillar
       }
       box(1.48,0.52,0.12,body,0,1.10,-1.40);
-      const roof=cyl(0.84,0.84,1.22,darkMat,0,2.28,-0.95,true); roof.scale.set(1,1,0.26);
+      const roof=mesh(makeCabRoofGeo(1.72,1.28,0.22,0.065),darkMat,0,2.27,-0.95,n); outline(roof);
       disc(0.16,0.40,1.94,-0.39,0,E.brass); disc(0.16,-0.40,1.94,-0.39,0,E.brass);
     } else {
       box(1.5,1.45,1.05,body,0,1.6,-0.95);
-      const roof=cyl(0.86,0.86,tl?1.5:1.25,darkMat,0,2.3,tl?-1.05:-0.95,true); roof.scale.set(1,1,0.3);
+      const roof=mesh(makeCabRoofGeo(1.74,tl?1.52:1.28,0.23,0.065),darkMat,0,2.30,tl?-1.05:-0.95,n); outline(roof);
       for(const sx of [-1,1]){
         const wx = sx*0.755;
         win(0.56,0.52,wx,1.96,-0.95,sx*Math.PI/2, winTrim);
@@ -622,12 +637,12 @@ function buildEngine(c){
     const hzB = mesh(new THREE.PlaneGeometry(1.48,0.24),hzMat,0,0.66,-1.715,n); hzB.rotation.y=Math.PI; hzB.userData.noShadow=true;
     // taller rear cab
     box(1.50,1.58,1.10,body,0,1.57,-1.02);
-    const roof=cyl(0.84,0.84,1.16,toon(c.roof),0,2.35,-1.02,true); roof.scale.set(1,1,0.24);
+    const roof=mesh(makeCabRoofGeo(1.70,1.22,0.20,0.06),toon(c.roof),0,2.35,-1.02,n); outline(roof);
     for(const sx of [-1,1]) win(0.62,0.48,sx*0.756,1.95,-1.02,sx*Math.PI/2);
     for(const x of [-0.36,0.36]){ win(0.42,0.34,x,2.08,-0.465,0); win(0.42,0.38,x,1.95,-1.575,Math.PI); }
     // lower narrower front engine bonnet (hood)
     box(1.26,1.04,2.14,body,0,1.30,0.58);
-    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); if(c.sideCol) hoodTop.scale.set(1,1,0.22); else hoodTop.scale.set(1,0.22,1);
+    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); hoodTop.scale.set(1,1,0.22);
     const dSideMat = c.sideCol ? toon(c.sideCol) : (rl ? new THREE.MeshLambertMaterial({map:getDieselSideTex(true)}) : new THREE.MeshBasicMaterial({map:getDieselSideTex(false)}));
     for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(2.04,0.96),dSideMat,sx*0.635,1.30,0.58,n); p.rotation.y=sx*Math.PI/2; p.userData.noShadow=true; }
     if(c.cabText){ const ct=textTex(c.cabText, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', '#f2c84b', '#181920', 8, 50, 1, texCache, 'cabText|'+c.cabText+'|gold|'+rl), cm=new THREE.MeshBasicMaterial({map:ct, transparent:true});
@@ -670,7 +685,7 @@ function buildEngine(c){
     }
     // taller rear cab with curved roof, windows & F.Q.C. lettering
     box(1.52,1.54,1.12,body,0,1.55,-0.96);
-    const roof=cyl(0.84,0.84,1.24,toon(c.roof),0,2.32,-0.96,true); roof.scale.set(1,1,0.25);
+    const roof=mesh(makeCabRoofGeo(1.72,1.28,0.21,0.06),toon(c.roof),0,2.32,-0.96,n); outline(roof);
     const yTrim = toon(nat(0xf5c418));
     for(const sx of [-1,1]){
       win(0.66,0.52,sx*0.764,1.94,-0.96,sx*Math.PI/2,yTrim);
@@ -703,7 +718,7 @@ function buildEngine(c){
     // Toby: wooden steam tram with square face, front & rear cowcatchers, grey sideplates, brass bell
     funnelZ = 0.85; smokeY = 2.8; frontEdge = 1.95;
     box(1.54,1.36,2.92,body,0,1.48,0);
-    const roof=cyl(0.88,0.88,3.24,toon(c.roof),0,2.16,0,true); roof.scale.set(1,1,0.25);
+    const roof=mesh(makeCabRoofGeo(1.78,3.28,0.22,0.065),toon(c.roof),0,2.16,0,n); outline(roof);
     const tSideMat = rl ? new THREE.MeshLambertMaterial({map:getTobySideTex(c.num,true)}) : new THREE.MeshBasicMaterial({map:getTobySideTex(c.num,false)});
     for(const sx of [-1,1]){
       const pan=mesh(new THREE.PlaneGeometry(2.84,1.32),tSideMat,sx*0.774,1.48,0,n); pan.rotation.y=sx*Math.PI/2; pan.userData.noShadow=true;

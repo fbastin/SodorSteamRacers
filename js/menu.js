@@ -7,11 +7,16 @@ function trackSvg(def,w=70,h=36){   // small outline of the track for the track 
   const s=Math.min(70/(b-a),34/(d-c)), path=pts.map((p,j)=>(j?'L':'M')+(39-(p.x-(a+b)/2)*s).toFixed(1)+' '+(20-(p.z-(c+d)/2)*s).toFixed(1)).join('')+'Z';
   return '<svg viewBox="0 0 78 40" width="'+w+'" height="'+h+'" aria-hidden="true"><path d="'+path+'" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 }
+const charNum = c => /^\d+$/.test(c.num||'') ? +c.num : Infinity;
+const orderedCharIndices = () => CHARS.map((_,i)=>i).sort((a,b)=>{
+  const na=charNum(CHARS[a]), nb=charNum(CHARS[b]);
+  return na!==nb ? na-nb : CHARS[a].name.localeCompare(CHARS[b].name);
+});
 function buildMenu(){
   const mxS=30.5, mnS=25;
   $('modes').innerHTML=MODES.map(m=>'<div class="mbtn" data-i="'+m.id+'"><b>'+m.name+'</b><span>'+m.tag+'</span></div>').join('');
   const sw=c=>'<div class="sw" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div>', bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
-  $('chars').innerHTML=CHARS.map((c,i)=>'<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>').join('');   // the details of the chosen one are in #engInfo
+  $('chars').innerHTML=orderedCharIndices().map(i=>{ const c=CHARS[i]; return '<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>'; }).join('');   // sorted by number; data-i keeps the save-stable CHARS index
   $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
   $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
   $('cups').innerHTML=CUPS.map((c,i)=>'<div class="trk ccard" data-i="'+i+'"><b>'+c.icon+' '+c.name+'</b><div class="minis">'+c.tracks.map(ti=>trackSvg(TRACKS[ti],44,23)).join('')+'</div>'+
@@ -33,7 +38,7 @@ function buildMenu(){
     setTitle($('trkTitle'), mode==='cup' ? 'Cup · choose a cup' : mode==='season' ? 'Season · '+TRACKS.length+' races' : mName+' · choose a track');
     $('engInfo').innerHTML=sw(c)+'<div><b>'+c.name+'</b><div class="kind">'+c.kind+'</div></div><div class="st">Speed'+bar((c.speed-mnS)/(mxS-mnS))+'Acceleration'+bar(c.acc/18)+'Handling'+bar((c.turn-1.2)/1.1)+'</div>';
     $('seasonList').style.display = mode==='season' ? 'flex' : 'none';
-    document.querySelectorAll('#chars .card').forEach((e,i)=>e.classList.toggle('sel',i===selChar));
+    document.querySelectorAll('#chars .card').forEach(e=>e.classList.toggle('sel',+e.dataset.i===selChar));
     document.querySelectorAll('#tracks .trk').forEach((e,i)=>e.classList.toggle('sel',i===selTrack));
     document.querySelectorAll('#diffs .trk').forEach((e,i)=>e.classList.toggle('sel',i===diff));
     document.querySelectorAll('#gfx .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===gfx));
@@ -241,7 +246,8 @@ function renderGallery(progressive=false){
   if(!progressive) ensureGalleryPortraits();
   $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+(f.id==='all'?'All ('+CHARS.length+')':f.name)+'</div>').join('');
   const mxS=30.5, mnS=25, bar=(v,col='#6f6',cls='')=>'<div class="bar"><i'+(cls?' class="'+cls+'"':'')+' style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
-  $('galGrid').innerHTML = CHARS.map((c,i)=>{
+  $('galGrid').innerHTML = orderedCharIndices().map(i=>{
+    const c = CHARS[i];
     const info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};
     if(galFilter!=='all' && info.cat!==galFilter) return '';
     const src = galCache[c.name+'|'+gfx], pending = !src;
@@ -446,6 +452,34 @@ function answerAsk(yes){ const then=askThen; askThen=null; $('ask').style.displa
 $('askNo').onclick=()=>answerAsk(false); $('askYes').onclick=()=>answerAsk(true);
 $('clearRec').onclick=()=>ask('Delete every Hall of Fame time and every ghost?','DELETE',()=>{
   hofData={}; try{ localStorage.removeItem(HOF_KEY); localStorage.removeItem(HOF_OLD); localStorage.removeItem(HOLLOW_KEY); TRACKS.forEach((t,i)=>localStorage.removeItem(ghostKey(i))); }catch(e){} recCache.ti=-1; if(window.refreshMenu) refreshMenu(); });
+const isSaveKey = k => typeof k==='string' && k.startsWith('ssr_');
+function exportSaveData(){
+  const data={};
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(isSaveKey(k)) data[k]=localStorage.getItem(k); } }catch(e){}
+  const payload=JSON.stringify({app:'Sodor Steam Racers', version:1, exported:new Date().toISOString(), data}, null, 2);
+  const blob=new Blob([payload],{type:'application/json'}), url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='sodor-steam-racers-save-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  if(typeof toast==='function') toast('💾 Save exported', 1.8);
+}
+function importSaveText(txt){
+  let parsed; try{ parsed=JSON.parse(txt); }catch(e){ return ask('That file is not a valid Sodor Steam Racers save.','OK',null); }
+  const data=parsed&&typeof parsed==='object'&&(parsed.data&&typeof parsed.data==='object'?parsed.data:parsed);
+  const keys=Object.keys(data||{}).filter(k=>isSaveKey(k)&&typeof data[k]==='string');
+  if(!keys.length) return ask('No Sodor Steam Racers save data was found in that file.','OK',null);
+  ask('Import '+keys.length+' saved item'+(keys.length>1?'s':'')+' and overwrite matching progress on this device?','IMPORT',()=>{
+    try{ for(const k of keys) localStorage.setItem(k, data[k]); }catch(e){}
+    if(typeof loadAchs==='function') achData=loadAchs();
+    hofData=null; recCache.ti=-1;
+    try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
+    if(localStorage.getItem(SHED17_KEY)==='1'&&typeof addShed17==='function') addShed17(false);
+    if(window.refreshMenu) refreshMenu();
+    setTimeout(()=>ask('Imported '+keys.length+' saved item'+(keys.length>1?'s':'')+'. Reload the page to apply graphics, audio and control settings.','OK',null), 0);
+  });
+}
+$('exportSave').onclick=()=>{ initAudio(); sfx.click(); exportSaveData(); };
+$('importSave').onclick=()=>{ initAudio(); sfx.click(); $('importFile').value=''; $('importFile').click(); };
+$('importFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>importSaveText(String(r.result||'')); r.readAsText(f); };
 $('mvol').value=Math.round(settings.musicVol*100); $('svol').value=Math.round(settings.sfxVol*100);
 $('mvol').oninput=()=>{ settings.musicVol=clamp($('mvol').value/100,0,1); saveSettings(); syncMusicGain(); };
 $('svol').oninput=()=>{ settings.sfxVol=clamp($('svol').value/100,0,1); saveSettings(); applyVolumes(); };

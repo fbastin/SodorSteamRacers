@@ -259,7 +259,7 @@ const CHECKS = [
     mode = mode0; setStep('engine');
     const cards = document.querySelectorAll('#chars .card').length;
     const down = (sel, get) => {   // the down arrow goes to the card straight below, the up arrow comes back
-      const box = () => document.querySelectorAll(sel)[get()].getBoundingClientRect(), i = get(), a = box();
+      const list = () => [...document.querySelectorAll(sel)], box = () => { const ls = list(), id = get(); return (ls.find(e => +e.dataset.i === id) || ls[id]).getBoundingClientRect(); }, i = get(), a = box();
       menuNav(0, 1); const b = box(); menuNav(0, -1);
       return b.top > a.top && Math.abs(b.left - a.left) < a.width / 2 && get() === i;
     };

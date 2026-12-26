@@ -84,7 +84,11 @@ function menuNav(dx,dy,stop){   // arrows and controller on the menu's cards: le
   if(!d) return true;
   if(menuStep==='home'){ const i=MODES.findIndex(m=>m.id===mode)+d; if(stop&&dy&&(i<0||i>=MODES.length)) return false;
     mode=MODES[wrap(i,MODES.length)].id; sfx.click(); showMenuTrack(); }
-  else if(menuStep==='engine'){ selChar=dy?lineStep(cards('#chars .card'),selChar,dy,true):wrap(selChar+dx,CHARS.length); showPreview(); sfx.select(CHARS[selChar]); }
+  else if(menuStep==='engine'){
+    const cs=cards('#chars .card'), at=Math.max(0,cs.findIndex(e=>+e.dataset.i===selChar));
+    const to=dy?lineStep(cs,at,dy,true):wrap(at+dx,cs.length);
+    selChar=+cs[to].dataset.i; showPreview(); sfx.select(CHARS[selChar]);
+  }
   else if(mode==='cup'){ const j=dy?lineStep(cards('#cups .ccard'),selCup,dy,!stop):wrap(selCup+dx,CUPS.length); if(j<0) return false; selCup=j; sfx.click(); showMenuTrack(); }
   else if(mode!=='season'){ const j=dy?lineStep(cards('#tracks .trk'),selTrack,dy,!stop):wrap(selTrack+dx,TRACKS.length); if(j<0) return false; selTrack=j; sfx.click(); showMenuTrack(); }
   else return false;
@@ -107,7 +111,7 @@ const shownEl = e => !!e && e.getClientRects().length>0;
 function navLines(){   // the lines of the screen shown, top to bottom. main: the menu's cards; pick: choices; slider; keys: buttons
   const all=sel=>[...document.querySelectorAll(sel)].filter(shownEl), ov=openOverlay();
   if(ov) return all(PAGE_LINES[ov]).map(el=>el.tagName==='BUTTON'?{kind:'keys', items:[el]} : el.tagName==='INPUT'?{kind:'slider', items:[el]}
-    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : el.id==='jukeList'?{kind:'keys', items:all('#jukeList button')} : el.classList.contains('btns')?{kind:'keys', items:[...el.children].filter(shownEl)} : {kind:'pick', items:[...el.children]});
+    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : el.id==='jukeList'?{kind:'keys', items:all('#jukeList button')} : (el.id==='recBtns'||el.classList.contains('btns'))?{kind:'keys', items:[...el.children].filter(shownEl)} : {kind:'pick', items:[...el.children]});
   if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
   if(state!=='menu') return [];
   if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
