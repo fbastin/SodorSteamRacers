@@ -126,17 +126,20 @@ function getMavisCabTex(real){   // Ffarquhar Quarry Company lettering on Mavis'
 function getKanaSideTex(real){
   const k='kanaSide|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,256,(g,w,h)=>{
-    g.fillStyle = real ? '#8846c4' : '#9a4be0'; g.fillRect(0,0,w,h);
-    // sleek white & yellow Shinkansen speed stripes
-    g.fillStyle='#ffffff'; g.fillRect(0,136,w,16);
-    g.fillStyle='#ffd53d'; g.fillRect(0,152,w,12);
-    // lighter lilac lower fairing
-    g.fillStyle = real ? '#a674d8' : '#b785f0'; g.fillRect(0,178,w,h-178);
-    // sleek single tinted express visor-band along side
-    g.fillStyle='#24133e';
-    g.beginPath(); g.moveTo(90,72); g.lineTo(w-40,72); g.quadraticCurveTo(w-12,72,w-10,104);
-    g.lineTo(75,104); g.quadraticCurveTo(65,104,90,72); g.closePath(); g.fill();
-    g.strokeStyle='#b785f0'; g.lineWidth=4; g.stroke();
+    // v=0 (top of image) is crown y=2.08; v=1 (bottom) is skirt y=0.42
+    g.fillStyle = real ? '#8f49cf' : '#9b54db'; g.fillRect(0,0,w,h);
+    // subtle glossy top highlight along rounded bullet roof
+    const hi=g.createLinearGradient(0,0,0,h*0.32);
+    hi.addColorStop(0,'rgba(255,255,255,0.22)'); hi.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=hi; g.fillRect(0,0,w,h*0.32);
+    // sleek Shinkansen E8 white & bright yellow speed stripes along the waistline
+    g.fillStyle='#ffffff'; g.fillRect(0,h*0.52,w,h*0.065);
+    g.fillStyle='#ffd53d'; g.fillRect(0,h*0.585,w,h*0.05);
+    // lighter lilac lower fairing wrapping down to the wheels
+    g.fillStyle = real ? '#c19eec' : '#ccadf5'; g.fillRect(0,h*0.68,w,h*0.32);
+    g.fillStyle='rgba(44,18,74,0.25)'; g.fillRect(0,h*0.675,w,h*0.012);
+    // dark recessed bogie shadow band right above rail height
+    g.fillStyle='rgba(36,16,58,0.16)'; g.fillRect(0,h*0.92,w,h*0.08);
   });
 }
 let crownGeo = null;

@@ -98,32 +98,34 @@ function makeNameplateGeo(r, len, h, sx){   // a curved plate hugging one side (
   g.computeVertexNormals(); return texCache[k]=g;
 }
 function kanaNosePt(t, a){
-  const z = 0.52 + t*1.82;
-  const rx = 0.77 * Math.pow(Math.max(0.01, 1 - t*0.80), 0.52);
-  const ry = 1.40 * Math.pow(Math.max(0.01, 1 - t*0.92), 0.70);
+  // Seamless Shinkansen bullet profile: t=0 joins the main body (z=0.35), t=1 meets the smooth rounded snout (z=2.25)
+  const y0 = 0.42, y1 = 2.08;
+  const z = 0.35 + t*1.90;
+  const rx = 0.78 * Math.pow(Math.max(0.002, 1 - t*0.82), 0.56);
+  const ry = (y1 - y0) * Math.pow(Math.max(0.002, 1 - t*0.92), 0.66);
   const sa = Math.sin(a), ca = Math.cos(a);
-  const x = rx * Math.sign(sa) * Math.pow(Math.abs(sa), 0.76);
-  const y = 0.76 + ry * Math.pow(Math.max(0, ca), 0.66);
+  const x = rx * Math.sign(sa) * Math.pow(Math.abs(sa), 0.70);
+  const y = y0 + ry * Math.pow(Math.max(0, ca), 0.58);
   return new THREE.Vector3(x, y, z);
 }
 function kanaNoseNorm(t, a){
-  const p0=kanaNosePt(t,a), pt=kanaNosePt(t+0.01,a).sub(p0), pa=kanaNosePt(t,a+0.01).sub(p0);
+  const p0=kanaNosePt(t,a), pt=kanaNosePt(Math.min(1,t+0.01),a).sub(p0), pa=kanaNosePt(t,a+0.01).sub(p0);
   return pt.cross(pa).normalize();
 }
 function getKanaNoseGeo(){
   if(texCache.kanaNoseGeo) return texCache.kanaNoseGeo;
-  const NT=16, NA=24, pos=[], uv=[], idx=[];
+  const NT=20, NA=28, pos=[], uv=[], idx=[];
   for(let i=0;i<=NT;i++){ const t=i/NT;
     for(let j=0;j<=NA;j++){ const a=-Math.PI/2 + (j/NA)*Math.PI, p=kanaNosePt(t,a);
       pos.push(p.x,p.y,p.z); uv.push(j/NA, 1-t); } }
   const row=NA+1;
   for(let i=0;i<NT;i++) for(let j=0;j<NA;j++){ const a=i*row+j, b=(i+1)*row+j; idx.push(a,b,b+1, a,b+1,a+1); }
-  // bottom floor and tip cap so solid is watertight
+  // watertight bottom floor and smooth nose tip cap
   const botStart=pos.length/3;
   for(let i=0;i<=NT;i++){ const t=i/NT, pL=kanaNosePt(t,-Math.PI/2), pR=kanaNosePt(t,Math.PI/2);
-    pos.push(pL.x,0.76,pL.z, pR.x,0.76,pR.z); uv.push(0,1-t, 1,1-t);
+    pos.push(pL.x,0.42,pL.z, pR.x,0.42,pR.z); uv.push(0,1-t, 1,1-t);
     if(i<NT){ const q=botStart+i*2; idx.push(q,q+1,q+3, q,q+3,q+2); } }
-  const tipC=pos.length/3, pTip=kanaNosePt(1,0); pos.push(pTip.x,0.76,pTip.z+0.05); uv.push(0.5,0);
+  const tipC=pos.length/3, pTip=kanaNosePt(1,0); pos.push(0,0.48,pTip.z+0.04); uv.push(0.5,0);
   const lastRow=NT*row;
   for(let j=0;j<NA;j++) idx.push(lastRow+j, tipC, lastRow+j+1);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
@@ -131,45 +133,60 @@ function getKanaNoseGeo(){
 }
 function getKanaBodyGeo(){
   if(texCache.kanaBodyGeo) return texCache.kanaBodyGeo;
-  const NT=2, NA=24, pos=[], uv=[], idx=[], z0=-1.72, z1=0.52;
+  const NT=2, NA=28, pos=[], uv=[], idx=[], z0=-1.88, z1=0.35;
   for(let i=0;i<=NT;i++){ const t=i/NT, z=z0+(z1-z0)*t;
     for(let j=0;j<=NA;j++){ const a=-Math.PI/2+(j/NA)*Math.PI, p=kanaNosePt(0,a);
-      pos.push(p.x,p.y,z); uv.push(t, 1-Math.abs(a)/(Math.PI/2)); } }
+      // vertical-height UV so stripes run straight along the sides (never across the roof!)
+      const vy = clamp((p.y - 0.42) / (2.08 - 0.42), 0, 1);
+      pos.push(p.x,p.y,z); uv.push(t, vy); } }
   const row=NA+1;
   for(let i=0;i<NT;i++) for(let j=0;j<NA;j++){ const a=i*row+j, b=(i+1)*row+j; idx.push(a,b,b+1, a,b+1,a+1); }
+  // watertight flat belly
+  const b0=pos.length/3, pL=kanaNosePt(0,-Math.PI/2), pR=kanaNosePt(0,Math.PI/2);
+  pos.push(pL.x,0.42,z0, pR.x,0.42,z0, pL.x,0.42,z1, pR.x,0.42,z1); uv.push(0,0, 1,0, 0,0, 1,0);
+  idx.push(b0,b0+1,b0+3, b0,b0+3,b0+2);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx);
   g.computeVertexNormals(); return texCache.kanaBodyGeo=g;
 }
 function getKanaBackGeo(){
   if(texCache.kanaBackGeo) return texCache.kanaBackGeo;
   const sh=new THREE.Shape();
-  for(let j=0;j<=24;j++){ const a=-Math.PI/2+(j/24)*Math.PI, p=kanaNosePt(0,a); j?sh.lineTo(p.x,p.y):sh.moveTo(p.x,p.y); }
+  for(let j=0;j<=28;j++){ const a=-Math.PI/2+(j/28)*Math.PI, p=kanaNosePt(0,a); j?sh.lineTo(p.x,p.y):sh.moveTo(p.x,p.y); }
   sh.closePath();
-  return texCache.kanaBackGeo=new THREE.ExtrudeGeometry(sh,{depth:0.12,bevelEnabled:true,bevelThickness:0.04,bevelSize:0.03,bevelSegments:2});
+  return texCache.kanaBackGeo=new THREE.ExtrudeGeometry(sh,{depth:0.08,bevelEnabled:true,bevelThickness:0.03,bevelSize:0.015,bevelSegments:2});
 }
 function getKanaNoseTex(real){
   const k='kanaNoseTex|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,512,(g,w,h)=>{
-    g.fillStyle = real ? '#8846c4' : '#9a4be0'; g.fillRect(0,0,w,h);
-    // tinted wraparound Shinkansen windshield on upper slope
-    g.fillStyle='#24133e';
-    g.beginPath(); g.moveTo(w*0.17,h*0.03); g.quadraticCurveTo(w*0.5,h*0.01,w*0.83,h*0.03);
-    g.lineTo(w*0.87,h*0.25); g.quadraticCurveTo(w*0.5,h*0.32,w*0.13,h*0.25); g.closePath(); g.fill();
-    g.strokeStyle='#b785f0'; g.lineWidth=4; g.stroke();
-    // white & yellow speed stripes + lilac skirt matching body UVs seamlessly
-    for(const side of [0,1]){
-      g.save(); if(side){ g.translate(w,0); g.scale(-1,1); }
-      g.fillStyle='#ffffff';
-      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.235,0); g.quadraticCurveTo(w*0.20,h*0.55,w*0.30,h*0.92);
-      g.lineTo(0,h*0.92); g.closePath(); g.fill();
-      g.fillStyle='#ffd53d';
-      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.19,0); g.quadraticCurveTo(w*0.15,h*0.55,w*0.23,h*0.92);
-      g.lineTo(0,h*0.92); g.closePath(); g.fill();
-      g.fillStyle = real ? '#a674d8' : '#b785f0';
-      g.beginPath(); g.moveTo(0,0); g.lineTo(w*0.145,0); g.quadraticCurveTo(w*0.10,h*0.55,w*0.16,h*0.95);
-      g.lineTo(0,h*0.95); g.closePath(); g.fill();
-      g.restore();
+    const img=g.createImageData(w,h), d=img.data;
+    const base = real ? [143,73,207] : [155,84,219];
+    const lilac = real ? [193,158,236] : [204,173,245];
+    const y0 = 0.42, span = 2.08 - y0;
+    for(let py=0;py<h;py++){
+      const t = py / (h - 1);   // matches v = 1 - t (top of canvas is t=0 seam)
+      for(let px=0;px<w;px++){
+        const a = (px / (w - 1) - 0.5) * Math.PI;
+        const vy = (kanaNosePt(t, a).y - y0) / span;   // exact vertical height matching getKanaSideTex!
+        const skirtH = 0.32 * (1 - 0.12*t);   // gentle downward sweep near snout
+        const strLo = 0.365 * (1 - 0.18*t), strMid = 0.415 * (1 - 0.18*t), strHi = 0.48 * (1 - 0.18*t);
+        let r=base[0], gr=base[1], b=base[2];
+        if(vy < skirtH){ r=lilac[0]; gr=lilac[1]; b=lilac[2]; }
+        else if(vy < skirtH + 0.012){ r=110; gr=72; b=150; }
+        else if(vy >= strLo && vy < strMid){ r=255; gr=213; b=61; }
+        else if(vy >= strMid && vy < strHi){ r=255; gr=255; b=255; }
+        else if(t < 0.35){ const s = (1 - t/0.35) * 0.16; r += (255-r)*s; gr += (255-gr)*s; b += (255-b)*s; }
+        const i = (py*w + px)*4; d[i]=r; d[i+1]=gr; d[i+2]=b; d[i+3]=255;
+      }
     }
+    g.putImageData(img,0,0);
+    // sleek wraparound purple-tinted Shinkansen windshield above the face
+    g.fillStyle='#21113b';
+    g.beginPath(); g.moveTo(w*0.20,h*0.03); g.quadraticCurveTo(w*0.5,h*0.005,w*0.80,h*0.03);
+    g.lineTo(w*0.84,h*0.20); g.quadraticCurveTo(w*0.5,h*0.26,w*0.16,h*0.20); g.closePath(); g.fill();
+    g.fillStyle='rgba(190,160,255,0.22)';
+    g.beginPath(); g.moveTo(w*0.26,h*0.055); g.quadraticCurveTo(w*0.5,h*0.035,w*0.68,h*0.06);
+    g.lineTo(w*0.58,h*0.13); g.quadraticCurveTo(w*0.42,h*0.11,w*0.24,h*0.13); g.closePath(); g.fill();
+    g.strokeStyle='#ccadf5'; g.lineWidth=4; g.stroke();
   });
 }
 function makeKanaFacePatch(offset){
@@ -177,7 +194,7 @@ function makeKanaFacePatch(offset){
   const g=new THREE.PlaneGeometry(1,1,12,12), p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const u=p.getX(i)*2, v=p.getY(i)*2;
-    const t=0.60 - v*0.22, a=u*0.72;
+    const t=0.52 - v*0.21, a=u*0.64;
     const pt=kanaNosePt(t,a), nr=kanaNoseNorm(t,a);
     p.setXYZ(i, pt.x+nr.x*offset, pt.y+nr.y*offset, pt.z+nr.z*offset);
   }
@@ -399,23 +416,27 @@ function buildEngine(c){
     funnelZ = 1.38+L; smokeY = 2.8;
     const by = c.bigSplash ? 1.48 : 1.42;
     if(c.a4){
-      // LNER Class A4 streamlined wedge (Spencer): smooth silver shell sloping gracefully down to a rounded chisel nose, with side valances and cowled chimney
-      const W=0.74, y0=0.76, y1=2.24, zb=-0.46, zc=0.45+L, zt=1.78+L;
+      // LNER Class A4 streamlined wedge (Spencer): smooth silver shell sloping gracefully down to a rounded chisel nose, with clean lower skirting & square A4 face
+      const W=0.74, y0=0.80, y1=2.24, zb=-0.46, zc=0.45+L, zt=1.78+L;
       const shell=mesh(makeA4Geo(W,y0,y1,zb,zc,zt),body,0,0,0,n); outline(shell);
-      // sweeping full-length lower side valances (skirts) with crisp charcoal speed stripes
+      // post-WWII A4 higher side edging showing driving wheels cleanly, with sleek charcoal speed stripes
       for(const sx of [-1,1]){
-        box(0.06,0.34,zt-zb-0.36,body,sx*(W-0.01),0.60,(zb+zt-0.36)/2);
-        box(0.025,0.065,zt-zb-0.46,line,sx*(W+0.028),0.96,(zb+zt-0.46)/2,false);
-        box(0.025,0.045,zt-zb-0.52,line,sx*(W+0.028),0.64,(zb+zt-0.52)/2,false);
+        box(0.05,0.16,zt-zb-0.36,body,sx*(W-0.01),0.72,(zb+zt-0.36)/2);
+        box(0.025,0.06,zt-zb-0.46,line,sx*(W+0.028),0.96,(zb+zt-0.46)/2,false);
+        box(0.025,0.04,zt-zb-0.52,line,sx*(W+0.028),0.74,(zb+zt-0.52)/2,false);
       }
-      // tilted circular face + recessed black smokebox bezel sitting flush on the A4 wedge nose
+      // red-and-gold SPENCER nameplates on both sides of the streamlined casing
+      const nt=getNameplateTex('SPENCER',rl);
+      const nm=rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
+                  : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
+      for(const sx of [-1,1]){ const pm=mesh(new THREE.PlaneGeometry(0.76,0.22),nm,sx*(W+0.014),1.38,0.42+L*0.45,n); pm.rotation.y=sx*Math.PI/2; pm.userData.noShadow=true; }
+      // rounded-square Spencer face + matching dark square bezel flush on the A4 wedge nose
       const fz=1.63+L, fy=1.42, tilt=-0.34;
       const fg=new THREE.Group(); fg.position.set(0,fy,fz); fg.rotation.x=tilt; n.add(fg);
-      const backGeo=new THREE.CylinderGeometry(0.51,0.56,0.54,28); backGeo.rotateX(Math.PI/2);
-      mesh(backGeo,E.black,0,0,-0.28,fg);
-      mesh(new THREE.TorusGeometry(0.50,0.042,10,28),E.black,0,0,-0.01,fg);
+      mesh(makeCasingGeo(0.50, -0.50, 0.50, 0.14, 0.52, 0), E.black, 0, 0, -0.53, fg);
+      mesh(makeCasingGeo(0.52, -0.52, 0.52, 0.16, 0.08, 0.065), E.black, 0, 0, -0.05, fg);
       const before=n.children.length;
-      face(0.47, 0, rl?0:0.012);
+      face(0.46, 0, rl?0.005:0.02, false);
       const added=n.children.slice(before);
       for(const ch of added) fg.add(ch);
       if(faceAt){ faceAt.y=fy; faceAt.z=fz; }
@@ -708,41 +729,42 @@ function buildEngine(c){
     box(0.22,0.24,0.18,E.black,0,2.16,1.54);
     const tl=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,0,2.16,1.635,n); tl.userData.noShadow=true;
   } else if(c.nose){
-    // Kana: sleek Shinkansen bullet train with tapered nose, white/yellow stripes, tinted windshield & integrated face
-    funnelZ = -0.3; smokeY = 2.4; frontEdge = 2.40;
+    // Kana: sleek lavender E8 Shinkansen bullet train with seamless lilac lower skirt, white/yellow stripes, wraparound windshield & glowing oval headlights
+    funnelZ = -0.35; smokeY = 2.25; frontEdge = 2.30;
     const kBodyMat = rl ? new THREE.MeshLambertMaterial({map:getKanaSideTex(true)}) : new THREE.MeshToonMaterial({map:getKanaSideTex(false), gradientMap:gradMap});
     const kNoseMat = rl ? new THREE.MeshLambertMaterial({map:getKanaNoseTex(true)}) : new THREE.MeshToonMaterial({map:getKanaNoseTex(false), gradientMap:gradMap});
-    const kBody = mesh(getKanaBodyGeo(), kBodyMat, 0,0,0, n); outlineNorm(kBody, 0.028);
-    const kNose = mesh(getKanaNoseGeo(), kNoseMat, 0,0,0, n); outlineNorm(kNose, 0.028);
-    const kBack = mesh(getKanaBackGeo(), body, 0,0,-1.84, n); outline(kBack, 0.028);
-    // lilac aerodynamic lower skirt covering wheel arches
-    const skirtMat = toon(nat(0xb47ff0));
-    box(1.56,0.36,3.46,skirtMat,0,0.58,-0.04);
-    // sleek rounded aerodynamic roof fairing
-    const rf = cyl(0.24,0.24,1.25,toon(nat(0xc79cf7)),0,2.16,-0.55,true); rf.scale.set(1.2,0.55,1);
-    // twin headlights recessed into front nose skirt
+    const kBody = mesh(getKanaBodyGeo(), kBodyMat, 0,0,0, n); outlineNorm(kBody, 0.020);
+    const kNose = mesh(getKanaNoseGeo(), kNoseMat, 0,0,0, n); outlineNorm(kNose, 0.020);
+    const kBack = mesh(getKanaBackGeo(), body, 0,0,-1.96, n); outline(kBack, 0.020);
+    // sleek low aerodynamic roof fairing (subtle battery pod)
+    const roofPodMat = toon(nat(0xc6a4f2));
+    const rf = cyl(0.22,0.24,0.92,roofPodMat,0,2.04,-0.65,true); rf.scale.set(1.05,0.26,1);
+    // twin bright oval headlights set cleanly on the sloping front cheeks
+    const bezelMat = toon(nat(0xc8aaf5));
     for(const sx of [-1,1]){
-      const bz=mesh(new THREE.SphereGeometry(0.115,12,10),skirtMat,sx*0.40,0.82,2.01,n); bz.scale.set(1.2,0.85,0.65);
-      const hl=mesh(new THREE.SphereGeometry(0.088,12,10),E.lamp,sx*0.40,0.82,2.04,n);
-      hl.scale.set(1.15,0.78,0.55); hl.userData.noShadow=true;
+      const hp = kanaNosePt(0.74, sx*0.86), hn = kanaNoseNorm(0.74, sx*0.86);
+      const hg = new THREE.Group(); hg.position.copy(hp).addScaledVector(hn, 0.01);
+      hg.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), hn); n.add(hg);
+      const bz = mesh(new THREE.SphereGeometry(0.11,12,10), bezelMat, 0,0,0, hg); bz.scale.set(1.35,0.72,0.38);
+      const hl = mesh(new THREE.SphereGeometry(0.088,12,10), E.lamp, 0,0,0.022, hg); hl.scale.set(1.22,0.62,0.30); hl.userData.noShadow=true;
     }
-    // rear window, trim & tail lights
-    win(0.84,0.34,0,1.60,-1.885,Math.PI,E.kanaGlass);
-    box(1.42,0.06,0.02,toon(0xffffff),0,1.28,-1.88,false);
-    box(1.42,0.05,0.02,toon(0xf0c420),0,1.22,-1.88,false);
-    for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.085,12),E.red,sx*0.44,1.02,-1.885,n); rl2.rotation.y=Math.PI; rl2.userData.noShadow=true; }
-    // Kana's face mapped directly onto the curved front nose slope!
+    // rear window, wraparound stripes & red tail lights
+    win(0.84,0.32,0,1.58,-1.995,Math.PI,E.kanaGlass);
+    box(1.42,0.075,0.02,toon(0xffffff),0,1.26,-1.99,false);
+    box(1.42,0.055,0.02,toon(0xffd53d),0,1.19,-1.99,false);
+    for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.08,12),E.red,sx*0.44,0.98,-1.995,n); rl2.rotation.y=Math.PI; rl2.userData.noShadow=true; }
+    // Kana's face mapped directly onto the curved front nose slope below the windshield
     const fp = getFacePair(c.name, rl), sp = fp.sp;
-    const mBase = mesh(makeKanaFacePatch(0.004), faceMatFor(fp.base, false), 0,0,0, n); mBase.renderOrder=1; mBase.userData.noShadow=true;
+    const mBase = mesh(makeKanaFacePatch(0.006), faceMatFor(fp.base, false), 0,0,0, n); mBase.renderOrder=1; mBase.userData.noShadow=true;
     const irisMat = new THREE.MeshBasicMaterial({color:new THREE.Color(sp.iris).convertSRGBToLinear()});
     const toNose = (cx,cy,off) => {
-      const u=(cx/128)*2-1, v=1-(cy/128)*2, t=0.60-v*0.22, a=u*0.72;
+      const u=(cx/128)*2-1, v=1-(cy/128)*2, t=0.52-v*0.21, a=u*0.64;
       const nr=kanaNoseNorm(t,a);
       return { p:kanaNosePt(t,a).addScaledVector(nr, off), nr };
     };
-    const ir = (fp.ry/128)*0.78*0.64, pr = ir*0.58;
+    const ir = (fp.ry/128)*0.78*0.60, pr = ir*0.58;
     for(const e of [fp.eyeL, fp.eyeR]){
-      const ep = toNose(e.x, e.y, 0.008);
+      const ep = toNose(e.x, e.y, 0.010);
       const fg2 = new THREE.Group(); fg2.position.copy(ep.p); fg2.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), ep.nr); n.add(fg2);
       const p = mesh(new THREE.CircleGeometry(ir, 20), irisMat, 0,0,0, fg2); p.scale.set(0.92,1.18,1); p.renderOrder=2; p.userData.noShadow=true;
       const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.002, p); pu.renderOrder=2; pu.userData.noShadow=true;
@@ -750,8 +772,8 @@ function buildEngine(c){
       const sh2 = mesh(new THREE.CircleGeometry(ir*0.14, 8), E.shine, ir*0.24, -ir*0.22, 0.003, p); sh2.renderOrder=2; sh2.userData.noShadow=true;
       pupils.push({m:p, x0:0, d:0.025});
     }
-    const mOver = mesh(makeKanaFacePatch(0.020), faceMatFor(fp.over, true), 0,0,0, n); mOver.renderOrder=3; mOver.userData.noShadow=true;
-    const np = toNose(64, sp.nose.y, 0.020).p;
+    const mOver = mesh(makeKanaFacePatch(0.022), faceMatFor(fp.over, true), 0,0,0, n); mOver.renderOrder=3; mOver.userData.noShadow=true;
+    const np = toNose(64, sp.nose.y, 0.022).p;
     const kNoseCol = nat(0xa864e8);
     const nMat = rl ? new THREE.MeshLambertMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.46})
       : new THREE.MeshToonMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.58, gradientMap:gradMap});
