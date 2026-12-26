@@ -36,6 +36,52 @@ function makeCasingFrontGeo(W, y0, y1, rc){
   const k='casingF|'+[W,y0,y1,rc].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
   return texCache[k]=new THREE.ShapeGeometry(casingPath(new THREE.Shape(),W,y0,y1,rc),10);
 }
+function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge casing (Spencer): rounded boiler crown tapering smoothly down to a chisel nose
+  const k='a4|'+[W,y0,y1,zb,zc,zt].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  const NU=20, NZ=24, pos=[], idx=[];
+  const ring=[];
+  for(let j=0;j<=NZ;j++){
+    const f=j/NZ, z=zb+(zt-zb)*f;
+    let yTop=y1, hw=W;
+    if(z>zc){
+      const t=Math.min(1,(z-zc)/(zt-zc));
+      yTop = y0 + (y1-y0)*Math.pow(Math.max(0,1-t*t),0.56);
+      hw = W*(1 - 0.14*t*t);   // gentle inward nose taper
+    }
+    const ry=Math.max(0.04, Math.min(hw, (yTop-y0)*0.72));
+    const yMid=Math.max(y0, yTop-ry);
+    const pts=[];
+    // right skirt bottom -> right shoulder -> arch over top -> left shoulder -> left skirt bottom
+    pts.push([hw,y0]);
+    for(let i=0;i<=NU;i++){
+      const a=Math.PI*(i/NU);   // 0 (right) -> PI (left)
+      pts.push([Math.cos(a)*hw, yMid+Math.sin(a)*ry]);
+    }
+    pts.push([-hw,y0]);
+    ring.push({z, pts});
+  }
+  const per=ring[0].pts.length;
+  for(let j=0;j<=NZ;j++) for(let i=0;i<per;i++) pos.push(ring[j].pts[i][0], ring[j].pts[i][1], ring[j].z);
+  for(let j=0;j<NZ;j++) for(let i=0;i<per-1;i++){
+    const a=j*per+i, b=a+1, c=a+per, d=c+1;
+    idx.push(a,b,d, a,d,c);
+  }
+  // back cap at zb
+  const bCenter=pos.length/3; pos.push(0,(y0+y1)*0.5,zb);
+  for(let i=0;i<per-1;i++) idx.push(bCenter, i+1, i);
+  // front tip cap at zt
+  const fBase=NZ*per, fCenter=pos.length/3; pos.push(0,y0+0.03,zt);
+  for(let i=0;i<per-1;i++) idx.push(fCenter, fBase+i, fBase+i+1);
+  // bottom cap closing the shell cleanly
+  for(let j=0;j<NZ;j++){
+    const r0=j*per, r1=r0+per-1, r2=(j+1)*per, r3=r2+per-1;
+    idx.push(r0,r2,r3, r0,r3,r1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return texCache[k]=g;
+}
 function makeRampGeo(h, d, w){
   const k='ramp|'+h.toFixed(3)+'|'+d.toFixed(3)+'|'+w.toFixed(3); if(texCache[k]) return texCache[k];
   const sh=new THREE.Shape(); sh.moveTo(0,0); sh.lineTo(d,0); sh.lineTo(d,h); sh.closePath();
@@ -352,7 +398,37 @@ function buildEngine(c){
     // boiler, firebox, smokebox & saddle
     funnelZ = 1.38+L; smokeY = 2.8;
     const by = c.bigSplash ? 1.48 : 1.42;
-    if(c.casing){
+    if(c.a4){
+      // LNER Class A4 streamlined wedge (Spencer): smooth silver shell sloping gracefully down to a rounded chisel nose, with side valances and cowled chimney
+      const W=0.74, y0=0.76, y1=2.24, zb=-0.46, zc=0.45+L, zt=1.78+L;
+      const shell=mesh(makeA4Geo(W,y0,y1,zb,zc,zt),body,0,0,0,n); outline(shell);
+      // sweeping full-length lower side valances (skirts) with crisp charcoal speed stripes
+      for(const sx of [-1,1]){
+        box(0.06,0.34,zt-zb-0.36,body,sx*(W-0.01),0.60,(zb+zt-0.36)/2);
+        box(0.025,0.065,zt-zb-0.46,line,sx*(W+0.028),0.96,(zb+zt-0.46)/2,false);
+        box(0.025,0.045,zt-zb-0.52,line,sx*(W+0.028),0.64,(zb+zt-0.52)/2,false);
+      }
+      // tilted circular face + recessed black smokebox bezel sitting flush on the A4 wedge nose
+      const fz=1.63+L, fy=1.42, tilt=-0.34;
+      const fg=new THREE.Group(); fg.position.set(0,fy,fz); fg.rotation.x=tilt; n.add(fg);
+      const backGeo=new THREE.CylinderGeometry(0.51,0.56,0.54,28); backGeo.rotateX(Math.PI/2);
+      mesh(backGeo,E.black,0,0,-0.28,fg);
+      mesh(new THREE.TorusGeometry(0.50,0.042,10,28),E.black,0,0,-0.01,fg);
+      const before=n.children.length;
+      face(0.47, 0, rl?0:0.012);
+      const added=n.children.slice(before);
+      for(const ch of added) fg.add(ch);
+      if(faceAt){ faceAt.y=fy; faceAt.z=fz; }
+      // sleek round front headlamp on the nose apron below the face
+      const lpGeo=new THREE.CylinderGeometry(0.095,0.105,0.08,16); lpGeo.rotateX(Math.PI/2);
+      mesh(lpGeo,E.black,0,0.78,1.81+L,n);
+      const ml=mesh(new THREE.CircleGeometry(0.072,14),E.lamp,0,0.78,1.855+L,n); ml.userData.noShadow=true;
+      // sleek oval double-chimney cowl flush in the crest behind the slope, plus low chime whistle
+      funnelZ = 0.56+L; smokeY = y1+0.14;
+      const ch=cyl(0.16,0.22,0.16,E.black,0,y1+0.04,funnelZ); ch.scale.set(0.85,1,1.65);
+      cyl(0.04,0.04,0.22,E.brass,0.24,y1+0.04,-0.16,false,false);
+      frontEdge = 1.98+L;
+    } else if(c.casing){
       // Bulleid air-smoothed casing (Rebecca): one flat-sided shell from the cab forward, ending in a hollow cowl round the smokebox door
       const W=0.75, y0=0.85, y1=2.2, rc=0.42, zb=-0.43, zf=1.40+L, cowl=0.22, wall=0.07;
       outline(mesh(makeCasingGeo(W,y0,y1,rc,zf-zb,0),body,0,0,zb,n));
@@ -420,8 +496,9 @@ function buildEngine(c){
       }
     }
 
-    // authentic headlamp placement per engine
-    if(c.lampPos==='top'){
+    // authentic headlamp placement per engine (A4 places its own streamlined headlamp)
+    if(c.a4){}
+    else if(c.lampPos==='top'){
       box(0.24,0.22,0.24,E.black,0,by+bR+0.14,1.58+L);
       const l=mesh(new THREE.CircleGeometry(0.10,14),E.lamp,0,by+bR+0.14,1.705+L,n); l.userData.noShadow=true;
     } else if(c.lampPos==='twin'){
@@ -511,7 +588,7 @@ function buildEngine(c){
     } else if(!tl){
       num(0.758,1.38,-0.95,Math.PI/2,0.5); num(-0.758,1.38,-0.95,-Math.PI/2,0.5);
     } else {
-      for(const x of [-0.758,0.758]) for(const y of c.casing?[0.95,1.65]:[1.2]) stripe(x,y,0.9,-0.95);
+      for(const x of [-0.758,0.758]) for(const y of (c.casing||c.a4)?[0.96,1.65]:[1.2]) stripe(x,y,0.9,-0.95);
     }
   } else if(c.shunter){
     // Diesel: BR Class 08 stepped shunter silhouette (narrower lower bonnet + taller rear cab + square recessed face)
@@ -700,7 +777,7 @@ function buildEngine(c){
         const jw=mesh(WG.hub, E.black, x+sx*0.03, R, -1.35, n); jw.rotation.z=Math.PI/2; jw.scale.set(1,1.6,1.6);
       }
     }
-    if(steam && !c.tanks && !c.saddle && !c.pannier && !c.casing){   // the casing comes down over the wheels itself; a pannier engine's wheels stay under its running plate
+    if(steam && !c.tanks && !c.saddle && !c.pannier && !c.casing && !c.a4){   // the casing comes down over the wheels itself; a pannier engine's wheels stay under its running plate
       if(c.bigSplash){
         const sg=makeArchGeo(R+0.13, 0.28);
         const s=mesh(sg, body, sx*0.68, R, drv[0], n); outline(s);
@@ -722,9 +799,14 @@ function buildEngine(c){
     box(0.3,0.12,0.5,E.black,0,0.66,-1.65,false);
     box(1.56,0.26,tl,E.black,0,0.66,zc); box(1.6,0.07,tl+0.04,line,0,0.81,zc,false);
     box(1.46,0.94,tl-0.1,body,0,1.29,zc);
-    // flared tender top lip
-    box(1.54,0.07,tl-0.04,body,0,1.78,zc);
-    coal(zc-tl/2+0.38,zc+tl/2-0.38,1.86);
+    // flared tender top lip (or streamlined rounded roof for Spencer's A4 corridor tender)
+    if(c.a4){
+      const tr=cyl(0.73,0.73,tl-0.1,body,0,1.76,zc,true); tr.scale.set(1,1,0.34);
+      box(0.92,0.06,tl-0.55,E.coal,0,1.98,zc+0.12,false);   // neat recessed coal bunker slot along the streamlined top
+    } else {
+      box(1.54,0.07,tl-0.04,body,0,1.78,zc);
+      coal(zc-tl/2+0.38,zc+tl/2-0.38,1.86);
+    }
     const tTrim = c.trim ? trimMat : line;
     for(const x of [-0.735,0.735]){ for(const y of [0.95,1.65]) stripe(x,y,tl-0.25,zc,tTrim); }
     if(c.tenderText){
