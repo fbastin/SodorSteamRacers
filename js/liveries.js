@@ -48,21 +48,11 @@ function getNameplateTex(text, real){   // red-backed brass nameplate with gold 
   });
 }
 function getCabTextTex(text, col, real){   // crisp company lettering on cab/bunker sides (S.C.C. on Bill & Ben)
-  const k='cabText|'+text+'|'+col+'|'+real; if(texCache[k]) return texCache[k];
   const hex='#'+(col!=null?col:0xd62f2c).toString(16).padStart(6,'0');
-  return texCache[k]=canvasTex(256,96,(g,w,h)=>{
-    g.font='bold 58px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
-    g.lineWidth=8; g.lineJoin='round'; g.strokeStyle='#181920'; g.strokeText(text,w/2,h/2+2);
-    g.fillStyle=real ? '#c42422' : hex; g.fillText(text,w/2,h/2+2);
-  });
+  return textTex(text, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', real?'#c42422':hex, '#181920', 8, 50, 1, texCache, 'cabText|'+text+'|'+col+'|'+real);
 }
 function getTenderTextTex(text, real){   // bold gold lettering along a tender side (Cheston)
-  const k='tenderText|'+text+'|'+real; if(texCache[k]) return texCache[k];
-  return texCache[k]=canvasTex(384,96,(g,w,h)=>{
-    g.font='bold 62px Georgia, "Times New Roman", serif'; g.textAlign='center'; g.textBaseline='middle';
-    g.lineWidth=9; g.lineJoin='round'; g.strokeStyle='#142220'; g.strokeText(text,w/2,h/2+2);
-    g.fillStyle=real ? '#e8c448' : '#ffd53d'; g.fillText(text,w/2,h/2+2);
-  });
+  return textTex(text, 384, 96, 'bold 62px Georgia, "Times New Roman", serif', real?'#e8c448':'#ffd53d', '#142220', 9, 50, 1, texCache, 'tenderText|'+text+'|'+real);
 }
 function getTobySideTex(num, real){
   const k='tobySide|'+real; if(texCache[k]) return texCache[k];

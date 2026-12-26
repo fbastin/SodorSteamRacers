@@ -22,9 +22,18 @@ function faceTex(grumpy){
   });
 }
 const numCache = {};
+function textTex(text, w, h, font, fill, stroke, lw, y=h/2+2, scale=1, cache=texCache, key=null){
+  const k = key || `txt|${text}|${w}x${h}|${font}|${fill}|${stroke}|${lw}|${y}|${scale}`;
+  if(cache[k]) return cache[k];
+  return cache[k]=canvasTex(w,h,(g)=>{
+    if(scale!==1) g.scale(scale,scale);
+    g.font=font; g.textAlign='center'; g.textBaseline='middle';
+    g.lineWidth=lw; g.lineJoin='round'; g.strokeStyle=stroke; g.strokeText(text,w/(2*scale),y);
+    g.fillStyle=fill; g.fillText(text,w/(2*scale),y);
+  });
+}
 function numTex(n, out='#b3261e', fill='#ffd53d'){
-  const key=n+'|'+out+'|'+fill; if(numCache[key]) return numCache[key];
-  return numCache[key]=canvasTex(128,128,(g)=>{ g.scale(2,2); g.font='bold 52px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=8; g.lineJoin='round'; g.strokeStyle=out; g.strokeText(n,32,35); g.fillStyle=fill; g.fillText(n,32,35); });
+  return textTex(n, 128, 128, 'bold 52px Arial', fill, out, 8, 35, 2, numCache, n+'|'+out+'|'+fill);
 }
 const roadTex = canvasTex(512,256,(g)=>{
   g.scale(2,2); const w=256,h=128;

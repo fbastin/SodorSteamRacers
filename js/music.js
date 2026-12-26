@@ -36,7 +36,7 @@ const MENU_SONG = [
 const STYLES = [
   {step:0.11,  swing:0,    lead:'clar',      bass:'pluck',  drums:'pop',     arp:'celesta', chord:'stab', gain:0.9},        // Sodor Meadows: bright and bouncy
   {step:0.105, swing:0.12, lead:'marimba',   bass:'pluck',  drums:'calypso', arp:'marimba', chord:'marimba'},     // Seaside Line: calypso
-  {step:0.1,   swing:0,    lead:'drive',     bass:'dist',   drums:'rock',    arp:null,      chord:'power', gain:0.8},       // Quarry Run: rock
+  {step:0.1,   swing:0,    lead:'drive',     bass:'dist',   drums:'rock',    arp:null,      chord:'power', gain:0.74},      // Quarry Run: rock
   {step:0.115, swing:0.08, lead:'accordion', bass:'oompah', drums:'brush',   arp:null,      chord:'accordion', gain:1.4},   // Autumn Woods: folk
   {step:0.112, swing:0,    lead:'flute',     bass:'pluck',  drums:'bells',   arp:'glock',   chord:'stab', pad:true, gain:1.2}, // Snowy Pass: sleigh bells
   {step:0.125, swing:0.22, lead:'trumpet',   bass:'walk',   drums:'swing',   arp:null,      chord:'none', pad:true, gain:1.55}, // Moonlight Yard: night swing
