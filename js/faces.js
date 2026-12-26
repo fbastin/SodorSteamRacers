@@ -360,15 +360,15 @@ function getFaceRelief(name){   // the face as a displaced grid of radius 1, wit
     if(withMouth) f += mouthRelief(mouth, (x+1)*64, (1-y)*64);
     return base + f*Math.min(1,(1-r)/0.16);   // the features fade out before the edge
   };
-  // the grid: squares of a pixel of the 128-px face round the mouth, as the lips need, and of two to four elsewhere (80 x 76 squares, not 128 x 128)
+  // the grid: denser round the mouth where the lips need relief, coarser elsewhere (48 x 44 squares)
   const runs = (...rs) => { const a = [rs[0][0]]; for(const [from, to, n] of rs) for(let i=1;i<=n;i++) a.push(from + (to-from)*i/n); return a; };
-  const xs = runs([-1,-0.5,8], [-0.5,0.5,64], [0.5,1,8]), ys = runs([1,-0.18,32], [-0.18,-0.78,38], [-0.78,-1,6]);   // ys from the top, as PlaneGeometry orders its rows
+  const xs = runs([-1,-0.5,6], [-0.5,0.5,36], [0.5,1,6]), ys = runs([1,-0.18,18], [-0.18,-0.78,22], [-0.78,-1,4]);   // ys from the top, as PlaneGeometry orders its rows
   const geo = new THREE.PlaneGeometry(2,2,xs.length-1,ys.length-1), p = geo.attributes.position, uv = geo.attributes.uv;
   for(let i=0;i<p.count;i++){ const x = xs[i%xs.length], y = ys[Math.floor(i/xs.length)]; p.setXYZ(i, x, y, h(x,y)); uv.setXY(i, (x+1)/2, (y+1)/2); }
   geo.computeVertexNormals();
   return texCache[k] = { geo, h, eyes, square, mouth };
 }
-const EYE_GEO = new THREE.SphereGeometry(1,32,24).rotateX(Math.PI/2);   // its pole, where the pupil is drawn, looks forward
+const EYE_GEO = new THREE.SphereGeometry(1,20,14).rotateX(Math.PI/2);   // its pole, where the pupil is drawn, looks forward
 function getEyeTex(iris){   // the eyeball unrolled: rows are angles from the front, so the pupil, iris and rim are bands
   const k='eyeTex|'+iris; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(64,256,(g,w,h)=>{
