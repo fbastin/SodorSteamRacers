@@ -86,6 +86,19 @@ function getDieselSideTex(real){
     g.fillStyle='rgba(170,175,185,.25)'; g.fillRect(0,h-14,w,6);
   });
 }
+function getSaltySideTex(real){
+  const k='saltySide|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(512,256,(g,w,h)=>{
+    g.fillStyle = real ? '#a4231e' : '#b82924'; g.fillRect(0,0,w,h);
+    for(let x=20;x<w-20;x+=78){
+      g.strokeStyle='rgba(45,8,8,.55)'; g.lineWidth=4; g.strokeRect(x,18,66,h-36);
+      g.strokeStyle='rgba(255,215,190,.16)'; g.lineWidth=2; g.strokeRect(x+3,21,60,h-42);
+      g.fillStyle='#2a0c0c';
+      for(let y=34;y<102;y+=11) g.fillRect(x+12,y,42,5);
+    }
+    g.fillStyle='#e8b82e'; g.fillRect(0,h-18,w,6);
+  });
+}
 function getHazardTex(){
   if(texCache.hazard) return texCache.hazard;
   return texCache.hazard=canvasTex(256,64,(g,w,h)=>{

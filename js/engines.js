@@ -397,11 +397,14 @@ function buildEngine(c){
     }
     lamp(x,y,z);
   };
-  const lamp = (x,y,z) => {
+  const lamp = (x,y,z) => {   // classic BR/Sodor railway oil headlamp: slim enamel housing, bezel ring, stepped cap & wire handle
     const l=new THREE.Group(); l.position.set(x,y,z); n.add(l);
-    mesh(cachedGeo('bx|0.17|0.22|0.16',()=>new THREE.BoxGeometry(0.17,0.22,0.16)), giltOr(M.wood), 0,0.11,0, l);
-    mesh(cachedGeo('cy|0.06|0.08|0.07|10',()=>new THREE.CylinderGeometry(0.06,0.08,0.07,10)), E.brass, 0,0.25,0, l);
-    const lens=mesh(cachedGeo('ci|0.065|12',()=>new THREE.CircleGeometry(0.065,12)), E.lamp, 0,0.11,0.082, l); lens.userData.noShadow=true;
+    mesh(cachedGeo('bx|0.15|0.19|0.14',()=>new THREE.BoxGeometry(0.15,0.19,0.14)), giltOr(M.wood), 0,0.095,0, l);
+    mesh(cachedGeo('cy|0.052|0.072|0.05|10',()=>new THREE.CylinderGeometry(0.052,0.072,0.05,10)), giltOr(E.brass), 0,0.21,0, l);
+    mesh(cachedGeo('cy|0.062|0.062|0.02|10',()=>new THREE.CylinderGeometry(0.062,0.062,0.02,10)), giltOr(E.iron), 0,0.238,0, l);
+    const hd=mesh(cachedGeo('hd|0.036|0.008',()=>new THREE.TorusGeometry(0.036,0.008,5,10,Math.PI)), E.iron, 0,0.245,0, l); hd.rotation.y=Math.PI/2; hd.userData.noShadow=true;
+    const bz=mesh(cachedGeo('tk|0.056|0.011',()=>new THREE.TorusGeometry(0.056,0.011,6,14)), giltOr(E.iron), 0,0.098,0.072, l); bz.userData.noShadow=true;
+    const lens=mesh(cachedGeo('ci|0.052|12',()=>new THREE.CircleGeometry(0.052,12)), E.lamp, 0,0.098,0.074, l); lens.userData.noShadow=true;
   };
 
   const wheel = (x,z,r,mat) => {
@@ -523,10 +526,16 @@ function buildEngine(c){
       outline(mesh(makeCasingGeo(W,y0,y1,rc,cowl,wall),body,0,0,zf,n));
       mesh(makeCasingFrontGeo(W-wall,y0+wall,y1-wall,rc-wall),E.black,0,0,zf+0.008,n).userData.noShadow=true;
       face(0.57, 1.52, zf+0.02);
-      for(const sx of [-1,1]) for(const y of [0.95,1.65]) stripe(sx*(W+0.008),y,zf+cowl-zb-0.12,(zb+zf+cowl)/2);
-      // a short chimney just showing above the casing, and the whistle in front of the cab
-      funnelZ = 1.05+L; smokeY = y1+0.14;
-      cyl(0.22,0.20,0.14,E.black,0,y1+0.02,funnelZ);
+      for(const sx of [-1,1]){
+        for(const y of [0.95,1.65]) stripe(sx*(W+0.008),y,zf+cowl-zb-0.12,(zb+zf+cowl)/2);
+        // subtle Bulleid stainless-steel upper handrail running cleanly along each casing side
+        cyl(0.015,0.015,zf-zb-0.18,E.steel,sx*(W+0.022),1.82,(zb+zf)/2,true,false);
+        for(const kz of [zb+0.25, (zb+zf)/2, zf-0.25]) ball(0.024,E.steel,sx*(W+0.008),1.82,kz,false);
+      }
+      // a short flared chimney just showing above the casing, and the whistle in front of the cab
+      funnelZ = 1.05+L; smokeY = y1+0.16;
+      cyl(0.24,0.22,0.05,E.black,0,y1+0.01,funnelZ,false,false);
+      cyl(0.21,0.19,0.14,E.black,0,y1+0.08,funnelZ);
       cyl(0.04,0.04,0.2,E.brass,0.24,y1+0.06,-0.2,false,false);
     } else {
       cyl(bR,bR,1.72+L,body,0,by,0.38+L/2,true);
@@ -544,7 +553,7 @@ function buildEngine(c){
       // smokebox + saddle beneath
       box(0.94,0.42,0.42,E.black,0,0.96,1.42+L);
       cyl(bR+0.04,bR+0.04,0.46,giltOr(E.black),0,by,1.44+L,true);
-      if(c.nameplate && !c.saddle){
+      if(c.nameplate && !c.saddle && !c.smokeDefl){
         const nt = getNameplateTex(c.nameplate, rl);
         const nm = rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
                       : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
@@ -698,8 +707,9 @@ function buildEngine(c){
     for(const x of [-0.36,0.36]){ win(0.42,0.34,x,2.08,-0.465,0); win(0.42,0.38,x,1.95,-1.575,Math.PI); }
     // lower narrower front engine bonnet (hood)
     box(1.26,1.04,2.14,body,0,1.30,0.58);
-    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); hoodTop.scale.set(1,1,0.22);
-    const dSideMat = c.sideCol ? toon(c.sideCol) : (rl ? new THREE.MeshLambertMaterial({map:getDieselSideTex(true)}) : new THREE.MeshBasicMaterial({map:getDieselSideTex(false)}));
+    const hoodTop=cyl(0.63,0.63,2.08,body,0,1.82,0.56,true,false); hoodTop.scale.set(1,1,0.22);
+    const sTex = c.sideCol ? getSaltySideTex(rl) : getDieselSideTex(rl);
+    const dSideMat = rl ? new THREE.MeshLambertMaterial({map:sTex}) : new THREE.MeshBasicMaterial({map:sTex});
     for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(2.04,0.96),dSideMat,sx*0.635,1.30,0.58,n); p.rotation.y=sx*Math.PI/2; p.userData.noShadow=true; }
     if(c.cabText){ const ct=textTex(c.cabText, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', '#f2c84b', '#181920', 8, 50, 1, texCache, 'cabText|'+c.cabText+'|gold|'+rl), cm=new THREE.MeshBasicMaterial({map:ct, transparent:true});
       for(const sx of [-1,1]){ const m=mesh(new THREE.PlaneGeometry(0.84,0.31),cm,sx*0.758,1.34,-1.02,n); m.rotation.y=sx*Math.PI/2; m.userData.noShadow=true; } }
@@ -755,7 +765,7 @@ function buildEngine(c){
     const hzR = mesh(new THREE.PlaneGeometry(1.42,0.18),hzMat,0,0.96,-1.528,n); hzR.rotation.y=Math.PI; hzR.userData.noShadow=true;
     // lower engine hood (bonnet) with MAVIS nameplates, exhaust stack & radiator grille
     box(1.30,1.06,2.02,body,0,1.31,0.56);
-    const hoodTop=cyl(0.65,0.65,1.98,body,0,1.84,0.55,true); hoodTop.scale.set(1,1,0.22);
+    const hoodTop=cyl(0.65,0.65,1.94,body,0,1.84,0.54,true,false); hoodTop.scale.set(1,1,0.22);
     const mSideMat = rl ? new THREE.MeshLambertMaterial({map:getMavisSideTex(true)}) : new THREE.MeshBasicMaterial({map:getMavisSideTex(false)});
     for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(1.94,0.96),mSideMat,sx*0.655,1.31,0.56,n); p.rotation.y=sx*Math.PI/2; p.userData.noShadow=true; }
     cyl(0.08,0.09,0.34,E.iron,0,2.08,-0.18,false,false);
@@ -795,8 +805,10 @@ function buildEngine(c){
     }
     // short tram chimney, prominent brass bell in bracket on roof, front roof headlamp
     cyl(0.11,0.13,0.42,E.black,0,2.54,0.85);
-    box(0.06,0.26,0.28,E.black,0,2.48,0.22,false);
-    cyl(0.09,0.16,0.20,E.brass,0,2.50,0.22,false,false);
+    // open U-frame bracket flanking Toby's brass bell so it hangs cleanly without clipping
+    for(const sz of [-0.17,0.17]) box(0.05,0.26,0.04,E.black,0,2.48,0.22+sz,false);
+    box(0.05,0.04,0.38,E.black,0,2.62,0.22,false);
+    cyl(0.09,0.15,0.20,E.brass,0,2.49,0.22,false,false);
     box(0.22,0.24,0.18,E.black,0,2.16,1.54);
     const tl=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,0,2.16,1.635,n); tl.userData.noShadow=true;
   } else if(c.nose){
