@@ -25,7 +25,7 @@ const FACE_SPEC = {
   Cheston:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.02, botLid:0.00, lidTilt:-1.6, lashes:'none', iris:'#244b48', brow:'worried',   mouth:'worried',   cheeks:'earnest',  nose:{y:69, rx:0.12,  ry:0.135, rz:0.15,  tipY:0.0} },
   Douglas:{ shape:'round',  ex:20.5, ey:50, erx:15,   ery:15.5, topLid:0.14, botLid:0.04, lidTilt:-1.1, lashes:'none', iris:'#24313f', brow:'kind',      mouth:'gentle',    cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.145, rz:0.165, tipY:0.0}, tone:'warm' },
   'Chuff Captain':{ shape:'round', ex:20.5, ey:50, erx:14.5, ery:14.5, topLid:0.34, botLid:0.16, lidTilt:2.8, lashes:'none', iris:'#4d6b48', brow:'devious', mouth:'devious', cheeks:'angular', nose:{y:69, rx:0.105, ry:0.15, rz:0.19, tipY:-0.02}, tone:'steel' },
-  Spencer:{ shape:'square', ex:20.5, ey:51, erx:14.5, ery:15,   topLid:0.30, botLid:0.10, lidTilt:1.8,  lashes:'none', iris:'#2d3644', brow:'vain',      mouth:'smirk',     cheeks:'jaw',      nose:{y:69, rx:0.11,  ry:0.15,  rz:0.18, tipY:-0.02}, tone:'steel' },
+  Spencer:{ shape:'square', ex:20.5, ey:50, erx:15.5, ery:16.5, topLid:0.14, botLid:0.04, lidTilt:0.6,  lashes:'none', iris:'#242933', brow:'spencer',   mouth:'spencer',   cheeks:'clean',    nose:{y:67, rx:0.13,  ry:0.14,  rz:0.18, tipY:-0.01}, tone:'steel' },
   Hiro:   { shape:'round',  ex:20.5, ey:50, erx:14.5, ery:15,   topLid:0.24, botLid:0.08, lidTilt:-1.2, lashes:'none', iris:'#2e2820', brow:'kind',      mouth:'wise',      cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.14,  rz:0.16, tipY:0.0}, tone:'warm' },
   Salty:  { shape:'square', ex:21.5, ey:52, erx:14.5, ery:15,   topLid:0.22, botLid:0.08, lidTilt:-1.8, lashes:'none', iris:'#263844', brow:'bushy',     mouth:'beam',      cheeks:'wrinkles', nose:{y:70, rx:0.14,  ry:0.13,  rz:0.15, tipY:0.01}, tone:'warm' },
 };
@@ -197,6 +197,9 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
     } else if(sp.brow==='stern'){
       bStroke(real?4.6:5.6, '#262934');
       g.beginPath(); g.moveTo(25,31); g.quadraticCurveTo(42,26,57,33); g.moveTo(103,31); g.quadraticCurveTo(86,26,71,33); g.stroke();
+    } else if(sp.brow==='spencer'){
+      bStroke(real?2.6:3.4, '#22252e');
+      g.beginPath(); g.moveTo(26,28); g.quadraticCurveTo(42,19,56,26); g.moveTo(102,28); g.quadraticCurveTo(86,19,72,26); g.stroke();
     } else if(sp.brow==='vain'){
       bStroke(real?3.4:4.5, '#252834');
       g.beginPath(); g.moveTo(26,30); g.quadraticCurveTo(38,16,56,28); g.moveTo(102,30); g.quadraticCurveTo(90,16,72,28); g.stroke();
@@ -282,6 +285,11 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
       g.beginPath(); g.moveTo(41,96); g.quadraticCurveTo(66,97,89,86); g.stroke();
       g.strokeStyle='rgba(35,37,48,.55)'; g.lineWidth=1.8;
       g.beginPath(); g.moveTo(86,82); g.quadraticCurveTo(92,86,90,92); g.moveTo(54,103); g.quadraticCurveTo(65,105,74,101); g.stroke();
+    } else if(m==='spencer'){
+      g.strokeStyle='#2b2e3a'; g.lineWidth=real?2.6:3.2; g.lineCap='round';
+      g.beginPath(); g.moveTo(43,92); g.quadraticCurveTo(64,104,85,90); g.stroke();
+      g.strokeStyle='rgba(70,72,84,.30)'; g.lineWidth=1.4;
+      g.beginPath(); g.moveTo(54,100); g.quadraticCurveTo(64,103,74,100); g.stroke();
     } else if(m==='smirk'){
       g.strokeStyle='#2b2e3a'; g.lineWidth=real?3.0:3.6; g.lineCap='round';
       g.beginPath(); g.moveTo(43,94); g.quadraticCurveTo(69,98,89,84); g.stroke();
@@ -354,7 +362,7 @@ function faceDome(x, y, square){   // unit coordinates (1 = the face's edge): a 
 const MOUTH_3D = {   // the mouths as the realistic painted face draws them, on its 128-px face
   energetic:{open:[28,34,86]}, sweet:{open:[21,24,90]}, beam:{open:[25,25,89]}, cheeky:{open:[24,24,89]},   // open smiles: half-width, height, top
   kana:{line:[46,87,64,99,82,87]},
-  devious:{line:[41,96,66,97,89,86]}, smirk:{line:[43,94,69,98,89,84]}, dignified:{line:[41,96,64,90,87,96]}, refined:{line:[44,91,64,103,84,91]},   // closed: a quadratic curve
+  devious:{line:[41,96,66,97,89,86]}, spencer:{line:[43,92,64,104,85,90]}, smirk:{line:[43,94,69,98,89,84]}, dignified:{line:[41,96,64,90,87,96]}, refined:{line:[44,91,64,103,84,91]},   // closed: a quadratic curve
   grandpa:{line:[41,90,64,107,87,90]}, wise:{line:[41,90,64,107,87,90]}, gentle:{line:[41,90,64,102,87,90]}, worried:{line:[41,98,64,86,87,98]} };
 const sstep = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-2*t); };
 function mouthRelief(M, px, py){   // in 128-px face coordinates: the cavity and lips of an open smile, or the crease and lips of a closed mouth

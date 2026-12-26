@@ -123,6 +123,35 @@ function getMavisCabTex(real){   // Ffarquhar Quarry Company lettering on Mavis'
     g.fillStyle = real ? '#e6b828' : '#f5c418'; g.fillText('F.Q.C.',w/2,h/2+2);
   });
 }
+function getSpencerCasingTex(real){
+  // LNER Class A4 streamlined metallic steel blue-silver shell with Spencer's iconic glossy black smokebox front hood
+  const k='spencerA4|'+real; if(texCache[k]) return texCache[k];
+  return texCache[k]=canvasTex(512,256,(g,w,h)=>{
+    const sil = real ? '#8c9db3' : '#9fb0c6';
+    const hi  = real ? '#b8c5d6' : '#c6d3e3';
+    const blk = real ? '#181b21' : '#1f222a';
+    // brushed metallic steel-silver vertical sheen gradient
+    const gr=g.createLinearGradient(0,0,0,h);
+    gr.addColorStop(0,hi); gr.addColorStop(0.28,sil); gr.addColorStop(0.76,real?'#78899f':'#8b9cb2'); gr.addColorStop(1,real?'#5c6b7f':'#728298');
+    g.fillStyle=gr; g.fillRect(0,0,w,h);
+    // subtle casing panel seams
+    g.fillStyle='rgba(24,28,36,0.16)';
+    for(const u of [0.15,0.28,0.41]) g.fillRect(w*u, 0, 2, h);
+    // iconic curved glossy black smokebox hood wrapping from behind the chimney down toward the front fender
+    g.fillStyle=blk;
+    g.beginPath();
+    g.moveTo(w*0.52, 0);
+    g.lineTo(w, 0);
+    g.lineTo(w, h);
+    g.lineTo(w*0.64, h);
+    g.quadraticCurveTo(w*0.65, h*0.56, w*0.58, h*0.28);
+    g.quadraticCurveTo(w*0.55, h*0.12, w*0.52, 0);
+    g.closePath(); g.fill();
+    // crisp subtle metallic highlight along black nose edge
+    g.strokeStyle='rgba(195,210,230,0.22)'; g.lineWidth=3;
+    g.beginPath(); g.moveTo(w*0.52, 0); g.quadraticCurveTo(w*0.55, h*0.12, w*0.58, h*0.28); g.quadraticCurveTo(w*0.65, h*0.56, w*0.64, h); g.stroke();
+  });
+}
 function getKanaSideTex(real){
   // Streamlined All Engines Go livery mapped onto kanaBody2: u=0 (rear z=-1.96) -> u=1 (front z=1.48), v=0 (bottom y=0.62) -> v=1 (top crest)
   const k='kanaSide2|'+real; if(texCache[k]) return texCache[k];

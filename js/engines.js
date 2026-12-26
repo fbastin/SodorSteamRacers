@@ -36,17 +36,17 @@ function makeCasingFrontGeo(W, y0, y1, rc){
   const k='casingF|'+[W,y0,y1,rc].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
   return texCache[k]=new THREE.ShapeGeometry(casingPath(new THREE.Shape(),W,y0,y1,rc),10);
 }
-function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge casing (Spencer): rounded boiler crown tapering smoothly down to a chisel nose
-  const k='a4|'+[W,y0,y1,zb,zc,zt].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
-  const NU=20, NZ=24, pos=[], idx=[];
+function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge casing (Spencer): sleek metallic shell tapering gracefully down to a sloped chisel nose
+  const k='a4v2|'+[W,y0,y1,zb,zc,zt].map(v=>v.toFixed(3)).join('|'); if(texCache[k]) return texCache[k];
+  const NU=22, NZ=28, pos=[], uv=[], idx=[];
   const ring=[];
   for(let j=0;j<=NZ;j++){
     const f=j/NZ, z=zb+(zt-zb)*f;
     let yTop=y1, hw=W;
     if(z>zc){
       const t=Math.min(1,(z-zc)/(zt-zc));
-      yTop = y0 + (y1-y0)*Math.pow(Math.max(0,1-t*t),0.56);
-      hw = W*(1 - 0.14*t*t);   // gentle inward nose taper
+      yTop = y0 + (y1-y0)*Math.pow(Math.max(0,1-t*t),0.72);
+      hw = W*(1 - 0.12*t*t);   // gentle inward aerodynamic taper
     }
     const ry=Math.max(0.04, Math.min(hw, (yTop-y0)*0.72));
     const yMid=Math.max(y0, yTop-ry);
@@ -61,16 +61,23 @@ function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge 
     ring.push({z, pts});
   }
   const per=ring[0].pts.length;
-  for(let j=0;j<=NZ;j++) for(let i=0;i<per;i++) pos.push(ring[j].pts[i][0], ring[j].pts[i][1], ring[j].z);
+  for(let j=0;j<=NZ;j++){
+    const z=ring[j].z, u=(z-zb)/(zt-zb);
+    for(let i=0;i<per;i++){
+      const px=ring[j].pts[i][0], py=ring[j].pts[i][1];
+      pos.push(px, py, z);
+      uv.push(u, Math.max(0, Math.min(1, (py-y0)/(y1-y0))));
+    }
+  }
   for(let j=0;j<NZ;j++) for(let i=0;i<per-1;i++){
     const a=j*per+i, b=a+1, c=a+per, d=c+1;
     idx.push(a,b,d, a,d,c);
   }
   // back cap at zb
-  const bCenter=pos.length/3; pos.push(0,(y0+y1)*0.5,zb);
+  const bCenter=pos.length/3; pos.push(0,(y0+y1)*0.5,zb); uv.push(0,0.5);
   for(let i=0;i<per-1;i++) idx.push(bCenter, i+1, i);
   // front tip cap at zt
-  const fBase=NZ*per, fCenter=pos.length/3; pos.push(0,y0+0.03,zt);
+  const fBase=NZ*per, fCenter=pos.length/3; pos.push(0,y0+0.03,zt); uv.push(1,0);
   for(let i=0;i<per-1;i++) idx.push(fCenter, fBase+i, fBase+i+1);
   // bottom cap closing the shell cleanly
   for(let j=0;j<NZ;j++){
@@ -79,6 +86,7 @@ function makeA4Geo(W, y0, y1, zb, zc, zt){   // LNER Class A4 streamlined wedge 
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals();
   return texCache[k]=g;
 }
@@ -433,7 +441,7 @@ function buildEngine(c){
       box(1.64,0.14,0.22,darkMat,0,0.66,-1.52);
       box(1.68,0.06,0.24,line,0,0.74,-1.52,false);
     }
-    beam(1.6+L,1); if(!tl) beam(-1.62,-1);
+    if(!c.a4) beam(1.6+L,1); if(!tl) beam(-1.62,-1);
     if(c.cowcatcher){
       for(let i=-3;i<=3;i++){ const bar=mesh(new THREE.BoxGeometry(0.05,0.32,0.05),E.iron,i*0.21,0.38,1.76+L,n); bar.rotation.x=-0.52; }
       box(1.52,0.07,0.1,E.iron,0,0.24,1.84+L,false);
@@ -449,39 +457,65 @@ function buildEngine(c){
     funnelZ = 1.38+L; smokeY = 2.8;
     const by = c.bigSplash ? 1.48 : 1.42;
     if(c.a4){
-      // LNER Class A4 streamlined wedge (Spencer): smooth silver shell sloping gracefully down to a rounded chisel nose, with clean lower skirting & square A4 face
-      const W=0.74, y0=0.80, y1=2.24, zb=-0.46, zc=0.45+L, zt=1.78+L;
-      const shell=mesh(makeA4Geo(W,y0,y1,zb,zc,zt),body,0,0,0,n); outline(shell);
-      // post-WWII A4 higher side edging showing driving wheels cleanly, with sleek charcoal speed stripes
+      // LNER Class A4 streamlined wedge (Spencer): metallic steel blue-silver shell, glossy black smokebox hood, curved silver buffer fenders, upper handrails & flush raked face
+      const W=0.73, y0=0.82, y1=2.22, zb=-0.46, zc=0.25+L, zt=1.81+L;
+      const a4Tex=getSpencerCasingTex(rl);
+      const a4Mat=rl ? new THREE.MeshPhysicalMaterial({map:a4Tex, roughness:0.26, metalness:0.35, clearcoat:0.9, clearcoatRoughness:0.14, envMapIntensity:0.95})
+                     : new THREE.MeshToonMaterial({map:a4Tex, gradientMap:gradMap});
+      const shell=mesh(makeA4Geo(W,y0,y1,zb,zc,zt),a4Mat,0,0,0,n); outline(shell,0.028);
+      // sleek silver side running-plate ledge + subtle curved silver front buffer fenders (no boxy red front beam!)
       for(const sx of [-1,1]){
-        box(0.05,0.16,zt-zb-0.36,body,sx*(W-0.01),0.72,(zb+zt-0.36)/2);
-        box(0.025,0.06,zt-zb-0.46,line,sx*(W+0.028),0.96,(zb+zt-0.46)/2,false);
-        box(0.025,0.04,zt-zb-0.52,line,sx*(W+0.028),0.74,(zb+zt-0.52)/2,false);
+        box(0.11,0.075,zt-zb-0.46,body,sx*(W+0.045),0.83,(zb+zt-0.46)/2);
+        // curved metallic silver buffer fender arching cleanly over the corner
+        const fnd=cyl(0.24,0.24,0.44,body,sx*0.52,0.68,zt-0.14,false); fnd.rotation.z=Math.PI/2; fnd.scale.set(1.0,0.95,1.25);
+        box(0.44,0.28,0.24,body,sx*0.52,0.62,zt-0.10);
+        // slim vertical silver lamp iron with disc base seated solidly on top of each fender
+        cyl(0.055,0.06,0.02,E.steel,sx*0.54,0.89,zt+0.02,false,false);
+        cyl(0.016,0.016,0.22,E.steel,sx*0.54,0.99,zt+0.02,false,false);
+        // heavy metallic silver front buffer + square housing
+        box(0.18,0.18,0.08,body,sx*0.52,0.66,zt+0.07);
+        cyl(0.062,0.062,0.18,E.steel,sx*0.52,0.66,zt+0.15,true,false);
+        cyl(0.165,0.165,0.05,E.steel,sx*0.52,0.66,zt+0.24,true);
       }
-      // red-and-gold SPENCER nameplates on both sides of the streamlined casing
+      // sleek glossy black center apron valence curving between both silver buffer fenders + coupling hook & hose
+      box(0.74,0.38,0.28,E.black,0,0.63,zt-0.08);
+      box(0.05,0.16,0.12,E.iron,0,0.58,zt+0.12,false);
+      const hk=mesh(cachedGeo('tk|0.055|0.016',()=>new THREE.TorusGeometry(0.055,0.016,6,14)),E.black,0,0.48,zt+0.14,n); hk.scale.set(0.75,1.25,1); hk.userData.noShadow=true;
+      // continuous smooth silver handrail running along each flank and curving neatly down onto the glossy black nose beside the face
+      for(const sx of [-1,1]){
+        const hrGeo=cachedGeo('spHR|'+sx, ()=>{
+          const curve=new THREE.CatmullRomCurve3([
+            new THREE.Vector3(sx*(W+0.028), 1.78, -0.34),
+            new THREE.Vector3(sx*(W+0.028), 1.78, 0.56+L*0.5),
+            new THREE.Vector3(sx*(W+0.02),  1.78, 1.06+L),
+            new THREE.Vector3(sx*0.68,      1.72, 1.24+L),
+            new THREE.Vector3(sx*0.59,      1.52, 1.38+L),
+          ]);
+          return new THREE.TubeGeometry(curve, 18, 0.018, 6, false);
+        });
+        mesh(hrGeo, E.steel, 0,0,0, n).userData.noShadow=true;
+        for(const [kx,ky,kz] of [[W+0.01,1.78,-0.30],[W+0.01,1.78,0.40+L*0.4],[W+0.01,1.78,1.04+L],[0.59,1.52,1.38+L]]) ball(0.028,E.steel,sx*kx,ky,kz,false);
+      }
+      // high-mounted red-and-gold SPENCER nameplates right beneath the upper silver handrails
       const nt=getNameplateTex('SPENCER',rl);
       const nm=rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6})
                   : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap});
-      for(const sx of [-1,1]){ const pm=mesh(new THREE.PlaneGeometry(0.76,0.22),nm,sx*(W+0.014),1.38,0.42+L*0.45,n); pm.rotation.y=sx*Math.PI/2; pm.userData.noShadow=true; }
-      // rounded-square Spencer face + matching dark square bezel flush on the A4 wedge nose
-      const fz=1.63+L, fy=1.42, tilt=-0.34;
+      for(const sx of [-1,1]){ const pm=mesh(new THREE.PlaneGeometry(0.72,0.20),nm,sx*(W+0.015),1.58,0.22+L*0.48,n); pm.rotation.y=sx*Math.PI/2; pm.userData.noShadow=true; }
+      // flush raked rounded-square Spencer face sitting 100% cleanly on the glossy black nose wedge
+      const fz=1.62+L, fy=1.46, tilt=-0.46;
       const fg=new THREE.Group(); fg.position.set(0,fy,fz); fg.rotation.x=tilt; n.add(fg);
-      mesh(makeCasingGeo(0.50, -0.50, 0.50, 0.14, 0.52, 0), E.black, 0, 0, -0.53, fg);
-      mesh(makeCasingGeo(0.52, -0.52, 0.52, 0.16, 0.08, 0.065), E.black, 0, 0, -0.05, fg);
+      mesh(makeCasingGeo(0.45, -0.50, 0.50, 0.17, 0.58, 0), E.black, 0, 0, -0.59, fg);
       const before=n.children.length;
-      face(0.46, 0, rl?0.005:0.02, false);
+      face(0.45, 0, rl?0.004:0.016, false);
       const added=n.children.slice(before);
-      for(const ch of added) fg.add(ch);
+      for(const ch of added){ ch.scale.set(0.95, 1.07, 1.0); fg.add(ch); }
       if(faceAt){ faceAt.y=fy; faceAt.z=fz; }
-      // sleek round front headlamp on the nose apron below the face
-      const lpGeo=new THREE.CylinderGeometry(0.095,0.105,0.08,16); lpGeo.rotateX(Math.PI/2);
-      mesh(lpGeo,E.black,0,0.78,1.81+L,n);
-      const ml=mesh(new THREE.CircleGeometry(0.072,14),E.lamp,0,0.78,1.855+L,n); ml.userData.noShadow=true;
-      // sleek oval double-chimney cowl flush in the crest behind the slope, plus low chime whistle
-      funnelZ = 0.56+L; smokeY = y1+0.14;
-      const ch=cyl(0.16,0.22,0.16,E.black,0,y1+0.04,funnelZ); ch.scale.set(0.85,1,1.65);
-      cyl(0.04,0.04,0.22,E.brass,0.24,y1+0.04,-0.16,false,false);
-      frontEdge = 1.98+L;
+      // tall sleek oval black A4 double chimney + brass chime whistle tucked right in front of the chimney base
+      funnelZ = 0.46+L; smokeY = y1+0.26;
+      const ch=cyl(0.16,0.21,0.26,E.black,0,y1+0.08,funnelZ); ch.scale.set(0.80,1,1.58);
+      cyl(0.036,0.044,0.14,E.brass,0,y1+0.08,funnelZ+0.30,false,false);
+      ball(0.040,E.brass,0,y1+0.16,funnelZ+0.30,false);
+      frontEdge = zt+0.25;
     } else if(c.casing){
       // Bulleid air-smoothed casing (Rebecca): one flat-sided shell from the cab forward, ending in a hollow cowl round the smokebox door
       const W=0.75, y0=0.85, y1=2.2, rc=0.42, zb=-0.43, zf=1.40+L, cowl=0.22, wall=0.07;
