@@ -23,7 +23,7 @@ const rand = (a,b) => a + Math.random()*(b-a);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const angDiff = (a,b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
 /* ---------- settings: quality, volumes, camera (kept in the browser) ---------- */
-const QUAL = { low:{pr:1, shadow:0, veg:0.35, snow:500}, medium:{pr:1.5, shadow:1024, veg:0.65, snow:900}, high:{pr:2, shadow:2048, veg:1, snow:1400} };
+const QUAL = { low:{pr:1, shadow:0, veg:0.35, snow:500, ground:120}, medium:{pr:1.5, shadow:1024, veg:0.65, snow:900, ground:150}, high:{pr:2, shadow:2048, veg:1, snow:1400, ground:200} };
 const touchDevice = typeof navigator!=='undefined' && ((navigator.maxTouchPoints||0)>0 || 'ontouchstart' in window);
 const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice, autoQ:true, fpsShow:false,
   steer:'stick', swap:false, laps:3, rivals:7, items:true };   // laps/rivals/items: configurable race settings; steer/swap: touch controls

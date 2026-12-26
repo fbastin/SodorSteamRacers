@@ -760,7 +760,7 @@ let sharedUpTo=null;   // the last geometry, material and texture ids made while
 function markShared(){ sharedUpTo={geo:new THREE.BufferGeometry().id, mat:new THREE.Material().id, tex:new THREE.Texture().id}; }
 function freeTree(root){
   if(!root||!sharedUpTo) return;
-  const keep=new Set([crownGeo, groundGeo]);
+  const keep=new Set([crownGeo, groundGeo, ...Object.values(groundGeos)]);
   for(const c of [texCache, numCache, engGeoCache, engMatCache]) for(const v of Object.values(c)){ if(!v) continue; if(v.isTexture||v.isBufferGeometry||v.isMaterial) keep.add(v); else for(const k in v) keep.add(v[k]); }   // face textures are cached as records
   const done=new Set(), free=(r,kind)=>{ if(r&&r.id>sharedUpTo[kind]&&!keep.has(r)&&!done.has(r)){ done.add(r); r.dispose(); } };
   root.traverse(o=>{

@@ -2,6 +2,7 @@
 'use strict';
 /* ---------- world / track ---------- */
 let world=null, T=null, snow=null, groundGeo=null; // T: current track data
+const groundGeos={};
 const FENCE = HW+6;
 function ribbon(latA,yA,latB,yB,vScale,keep){
   const {N,px,pz,nx,nz}=T, pos=[], uv=[], nr=[], idx=[];
@@ -39,12 +40,27 @@ function buildWorld(ti){
   const batch=(geo,mat,shadow=true)=>{ const b={geo,mat,shadow,m:[]}; batches.push(b); return b; };
   const put=(b,x,y,z,sx=1,sy=sx,sz=sx,ry=0,col)=>{ if(col) (b.c||(b.c=[]))[b.m.length]=col; obj.position.set(x,y+hgt(x,z),z); obj.scale.set(sx,sy,sz); obj.rotation.set(0,ry,0); obj.updateMatrix(); b.m.push(obj.matrix.clone()); };
   // ground, verge, road
-  const trackDist=(x,z)=>{ let m=1e9; for(let i=0;i<N;i+=16){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } if(m>150*150) return Math.sqrt(m);   // far away: a coarse answer is enough
-    for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return Math.sqrt(m); };
   const flatR=FENCE+22;   // the ground stays level this far from the centre line
+  // exact spatial grid of track sample indices (i+=2): O(1) lookup, bit-exact within MAX_D (handles hairpins & loops)
+  const MAX_D=flatR+72, MAX_D2=MAX_D*MAX_D, CS=32, DIAG=CS*Math.SQRT2, HD=DIAG*0.5;
+  let mnX=1e9, mxX=-1e9, mnZ=1e9, mxZ=-1e9;
+  for(let i=0;i<N;i+=2){ const x=px[i], z=pz[i]; if(x<mnX)mnX=x; if(x>mxX)mxX=x; if(z<mnZ)mnZ=z; if(z>mxZ)mxZ=z; }
+  const gx0=mnX-MAX_D, gz0=mnZ-MAX_D, gw=Math.ceil((mxX-mnX+MAX_D*2)/CS), gh=Math.ceil((mxZ-mnZ+MAX_D*2)/CS);
+  const tGrid=new Array(gw*gh).fill(null), nearIdx=[];
+  for(let cz=0;cz<gh;cz++){ const mz=gz0+(cz+0.5)*CS;
+    for(let cx=0;cx<gw;cx++){ const mx=gx0+(cx+0.5)*CS; let min2=1e9; nearIdx.length=0;
+      for(let i=0;i<N;i+=2){ const dx=px[i]-mx, dz=pz[i]-mz, d2=dx*dx+dz*dz; if(d2<min2) min2=d2; }
+      if(min2>(MAX_D+HD)*(MAX_D+HD)) continue;
+      const thr=Math.sqrt(min2)+DIAG, thr2=thr*thr;
+      for(let i=0;i<N;i+=2){ const dx=px[i]-mx, dz=pz[i]-mz; if(dx*dx+dz*dz<=thr2) nearIdx.push(i); }
+      tGrid[cz*gw+cx]=new Uint16Array(nearIdx); } }
+  const trackDist2=(x,z)=>{ const cx=Math.floor((x-gx0)/CS), cz=Math.floor((z-gz0)/CS);
+    if(cx<0||cz<0||cx>=gw||cz>=gh) return MAX_D2;
+    const list=tGrid[cz*gw+cx]; if(!list) return MAX_D2;
+    let m=MAX_D2; for(let k=0;k<list.length;k++){ const i=list[k], dx=px[i]-x, dz=pz[i]-z, d=dx*dx+dz*dz; if(d<m) m=d; } return m; };
   const lake=(def.lake||[]).map(([x,z,r])=>[x*1.25,z*1.25,r*1.25]);
   const lakeT=(x,z)=>{ let t=0; for(const [cx,cz,r] of lake) t=Math.max(t,clamp((r-Math.hypot(x-cx,z-cz))/15+0.3,0,1)); return t; };   // 0.3 at the shore, 1 out in deep water
-  const hgt=(x,z)=>{ let m=clamp((trackDist(x,z)-flatR)/70,0,1); m=m*m*(3-2*m);
+  const hgt=(x,z)=>{ const d2=trackDist2(x,z); let m=d2>=MAX_D2?1:clamp((Math.sqrt(d2)-flatR)/70,0,1); m=m*m*(3-2*m);
     let h=(Math.sin(x*0.021+1.3)*Math.cos(z*0.017+0.5)*9+Math.sin(x*0.047+z*0.039)*4+Math.sin(x*0.11-z*0.09)*1.2+5)*m;
     if(real){ h+=(nAt(x*0.25+31,z*0.25+77)-0.5)*9*m;   // uneven ground, then a ring of mountains around the valley
       let mt=clamp((Math.hypot(x,z)-330)/270,0,1); mt=mt*mt*(3-2*mt);
@@ -54,7 +70,9 @@ function buildWorld(ti){
     if(def.sea){ const t=clamp((z-166)/24,0,1); h=h*(1-t)-3*t; }
     if(lake.length){ const t=lakeT(x,z); h=Math.max(h,-0.6)*(1-t)-4*t; }
     return h; };
-  if(!groundGeo){ groundGeo=new THREE.PlaneGeometry(2400,2400,200,200); groundGeo.rotateX(-Math.PI/2); } const gg=groundGeo;
+  const gSeg=QUAL[settings.quality].ground;
+  if(!groundGeos[gSeg]){ const g=new THREE.PlaneGeometry(2400,2400,gSeg,gSeg); g.rotateX(-Math.PI/2); groundGeos[gSeg]=g; }
+  groundGeo=groundGeos[gSeg]; const gg=groundGeo;
   { const p=gg.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,hgt(p.getX(i),p.getZ(i))); p.needsUpdate=true; gg.computeVertexNormals(); gg.computeBoundingSphere(); }
   const fieldC=(def.fields||[]).map(h=>C(nat(h))), fieldAt=(x,z)=>{ const i=Math.floor((x+13)/56), j=Math.floor((z+7)/46); return fieldC[Math.floor(Math.abs(Math.sin(i*12.9898+j*78.233)*43758.5453)%1*fieldC.length)]; };   // a patchwork of fields
   if(real){   // ground colour per vertex: grass or sand, rock on steep or high ground, snow on the summits
@@ -112,7 +130,7 @@ function buildWorld(ti){
   for(const z of [-6,0,6]) mesh(new THREE.CylinderGeometry(0.12,0.12,3,8), M.white, 5.2,2.1,z, stn);
   sg.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow=true; });
   // scenery
-  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; let m=1e9; for(let i=0;i<N;i+=2){ const d=(px[i]-x)**2+(pz[i]-z)**2; if(d<m)m=d; } return m; };
+  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; return trackDist2(x,z); };
   const trunkB=batch(new THREE.CylinderGeometry(0.35,0.5,2.4,7), M.trunk);
   const pineG=new THREE.ConeGeometry(1,1,9);
   const pineLo=batch(pineG, lam(def.snow?0x2e6b3a:def.tree)), pineHi=batch(pineG, lam(def.snow?0xf4f8fb:new THREE.Color(def.tree).offsetHSL(0,0,0.06).getHex()));
