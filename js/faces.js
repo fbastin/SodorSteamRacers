@@ -11,7 +11,7 @@ const FACE_SPEC = {
   Emily:  { shape:'round',  ex:21,   ey:50, erx:15.5, ery:16.5, topLid:0.20, botLid:0.06, lidTilt:-0.8, lashes:'long', iris:'#1e3d33', brow:'elegant',   mouth:'refined',   cheeks:'soft',     nose:{y:69, rx:0.10,  ry:0.13,  rz:0.14, tipY:0.0} },
   Toby:   { shape:'square', ex:21.5, ey:53, erx:14,   ery:14.5, topLid:0.28, botLid:0.08, lidTilt:-2.2, lashes:'none', iris:'#2d323a', brow:'bushy',     mouth:'grandpa',   cheeks:'wrinkles', nose:{y:70, rx:0.145, ry:0.135, rz:0.15, tipY:0.01}, tone:'warm' },
   Diesel: { shape:'square', ex:21,   ey:52, erx:14.5, ery:14,   topLid:0.38, botLid:0.24, lidTilt:3.2,  lashes:'none', iris:'#1a1c24', brow:'devious',   mouth:'devious',   cheeks:'angular',  nose:{y:70, rx:0.095, ry:0.145, rz:0.19, tipY:-0.03}, tone:'steel' },
-  Kana:   { shape:'bullet', ex:23,   ey:51, erx:17.5, ery:22,   topLid:0.12, botLid:0.04, lidTilt:-1.5, lashes:'long', iris:'#5828b5', brow:'sporty',    mouth:'energetic', cheeks:'blush',    nose:{y:70, rx:0.085, ry:0.08,  rz:0.09, tipY:0.02}, tone:'bullet' },
+  Kana:   { shape:'bullet', ex:26,   ey:48, erx:20,   ery:21,   topLid:0.06, botLid:0.02, lidTilt:-1.0, lashes:'long', iris:'#6c2fd9', brow:'sporty',    mouth:'energetic', cheeks:'blush',    nose:{y:69, rx:0.06,  ry:0.05,  rz:0.04, tipY:0.02}, tone:'bullet' },
   Edward: { shape:'round',  ex:20.5, ey:50, erx:14,   ery:14.5, topLid:0.25, botLid:0.08, lidTilt:-1.3, lashes:'none', iris:'#243242', brow:'kind',      mouth:'wise',      cheeks:'kind',     nose:{y:69, rx:0.118, ry:0.15,  rz:0.155, tipY:0.0} },
   Rosie:  { shape:'round',  ex:21,   ey:50, erx:16,   ery:18,   topLid:0.08, botLid:0.02, lidTilt:-0.6, lashes:'long', iris:'#2a3c4a', brow:'warm',      mouth:'sweet',     cheeks:'freckles', nose:{y:69, rx:0.11,  ry:0.105, rz:0.125, tipY:0.01} },
   Rebecca:{ shape:'round',  ex:21,   ey:50, erx:16,   ery:17.5, topLid:0.10, botLid:0.03, lidTilt:-0.9, lashes:'long', iris:'#2f5a86', brow:'warm',      mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.115, rz:0.135, tipY:0.0} },
@@ -79,8 +79,8 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
     }
     // white eye sclera (slightly larger than visible opening so eyelid overlay seals cleanly)
     if(!cgi) for(const e of [eyeL,eyeR]){
-      g.fillStyle = real ? '#f4f4f0' : '#ffffff';
-      g.beginPath(); g.ellipse(e.x,e.y,rx*1.04,ry*1.04,0,0,7); g.fill();
+      g.fillStyle = real ? '#f6f6f2' : '#ffffff';
+      g.beginPath(); g.ellipse(e.x,e.y,rx*(sp.shape==='bullet'?1.12:1.04),ry*(sp.shape==='bullet'?1.06:1.04),0,0,7); g.fill();
     }
   };
 
@@ -103,7 +103,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
         g.lineTo(rx2, side<0?topY1:topY0);
         g.quadraticCurveTo(e.x, (topY0+topY1)/2 - ry*(sp.topLid>0.3?0.05:0.18), lx, side<0?topY0:topY1);
         g.closePath();
-        if(sp.shape==='bullet'){ g.fillStyle = real ? '#9453cc' : '#a763e6'; }
+        if(sp.shape==='bullet'){ g.fillStyle = real ? '#8f49cf' : '#9b54db'; }
         else g.fillStyle = faceGrad(g, sp, real);
         g.fill();
         g.fillStyle='rgba(40,42,54,.18)'; g.fill();
@@ -117,7 +117,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
         g.lineTo(rx2, side<0?botY1:botY0);
         g.quadraticCurveTo(e.x, (botY0+botY1)/2 + ry*0.08, lx, side<0?botY0:botY1);
         g.closePath();
-        g.fillStyle = sp.shape==='bullet' ? (real ? '#9453cc' : '#a763e6') : faceGrad(g, sp, real);
+        g.fillStyle = sp.shape==='bullet' ? (real ? '#8f49cf' : '#9b54db') : faceGrad(g, sp, real);
         g.fill();
         g.restore();
       }
@@ -125,11 +125,11 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
       g.strokeStyle = sp.shape==='bullet' ? '#2c154a' : (real ? '#3b3e48' : '#252834');
       g.lineWidth = real ? 1.8 : 2.6;
       g.beginPath(); g.ellipse(e.x,e.y,rx*1.02,ry*1.02,0,0,7); g.stroke();
-      // crisp upper eyelid lash line
+      // crisp upper eyelid lash line (bold winged anime arch for Kana)
       const uyL = side<0?topY0:topY1, uyR = side<0?topY1:topY0, uyMid = (uyL+uyR)/2 - ry*(sp.topLid>0.3?0.05:0.18);
       if(sp.topLid>0.02 || Math.abs(tilt)>0.1 || sp.lashes!=='none'){
-        g.strokeStyle = sp.shape==='bullet' ? '#251042' : '#242733';
-        g.lineWidth = sp.lashes==='long' ? (real?2.4:3.2) : (real?2.0:2.6);
+        g.strokeStyle = sp.shape==='bullet' ? '#1e0c36' : '#242733';
+        g.lineWidth = sp.shape==='bullet' ? 3.8 : sp.lashes==='long' ? (real?2.4:3.2) : (real?2.0:2.6);
         g.lineCap='round'; g.beginPath();
         if(sp.topLid<=0.02 && Math.abs(tilt)<=0.1){
           g.ellipse(e.x,e.y,rx*1.02,ry*1.02,0,Math.PI*1.08,Math.PI*1.92);
@@ -220,7 +220,9 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
       ng.addColorStop(0,'rgba(40,42,54,.28)'); ng.addColorStop(1,'rgba(40,42,54,0)');
       g.fillStyle=ng; g.beginPath(); g.ellipse(64,ny,11,7,0,0,7); g.fill();
     } else {
-      g.strokeStyle='rgba(40,16,70,.35)'; g.lineWidth=1.6; g.beginPath(); g.arc(64,sp.nose.y+3,4,0.3,Math.PI-0.3); g.stroke();
+      // cute subtle AEG button nose highlight & tiny underside curve (no bulging marble)
+      g.fillStyle='rgba(255,235,255,0.28)'; g.beginPath(); g.ellipse(64,sp.nose.y-1,4.5,2.6,0,0,7); g.fill();
+      g.strokeStyle='rgba(36,12,64,0.48)'; g.lineWidth=1.8; g.lineCap='round'; g.beginPath(); g.arc(64,sp.nose.y+1.5,4.2,0.35,Math.PI-0.35); g.stroke();
     }
 
     // 4. Cheeks / blush / facial folds

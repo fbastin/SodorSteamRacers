@@ -203,11 +203,29 @@ function makeKanaFacePatch(offset){
   const g=new THREE.PlaneGeometry(1,1,12,12), p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const u=p.getX(i)*2, v=p.getY(i)*2;
-    const t=0.52 - v*0.21, a=u*0.64;
+    const t=0.50 - v*0.21, a=u*0.68;   // taller patch lower on the steeper front nose so face reads round from straight-on & 3/4
     const pt=kanaNosePt(t,a), nr=kanaNoseNorm(t,a);
     p.setXYZ(i, pt.x+nr.x*offset, pt.y+nr.y*offset, pt.z+nr.z*offset);
   }
   g.computeVertexNormals(); return texCache[k]=g;
+}
+function getKanaIrisTex(){   // glossy anime-style violet gradient iris for Kana
+  if(texCache.kanaIris) return texCache.kanaIris;
+  return texCache.kanaIris=canvasTex(128,128,(g,w,h)=>{
+    const cx=w/2, cy=h/2, r=w*0.48;
+    const gr=g.createRadialGradient(cx,cy*0.85,r*0.15,cx,cy,r);
+    gr.addColorStop(0,'#2c1060'); gr.addColorStop(0.45,'#5e26c4'); gr.addColorStop(0.82,'#9b5cf2'); gr.addColorStop(1,'#3a1475');
+    g.fillStyle=gr; g.beginPath(); g.arc(cx,cy,r,0,7); g.fill();
+    // glowing lower lavender crescent
+    g.fillStyle='rgba(220,185,255,0.58)'; g.beginPath(); g.ellipse(cx,cy+r*0.42,r*0.52,r*0.24,0,0,7); g.fill();
+    // crisp dark pupil
+    g.fillStyle='#130824'; g.beginPath(); g.arc(cx,cy-r*0.04,r*0.48,0,7); g.fill();
+    // double anime catchlights
+    g.fillStyle='#ffffff'; g.beginPath(); g.ellipse(cx-r*0.28,cy-r*0.30,r*0.22,r*0.24,-0.3,0,7); g.fill();
+    g.beginPath(); g.arc(cx+r*0.26,cy+r*0.18,r*0.10,0,7); g.fill();
+    // clean outer dark rim
+    g.strokeStyle='#1d0b36'; g.lineWidth=6; g.beginPath(); g.arc(cx,cy,r-3,0,7); g.stroke();
+  });
 }
 /* Engine spec fields: L = extra length of boiler/frame, tender = tender length (0 = tank engine), drv = driving wheel positions,
    drvR = their radius, lead / trail = small carrying wheels, tanks = side tanks (tankLen: short ones, from the cab forward), saddle = saddle tank,
@@ -768,33 +786,23 @@ function buildEngine(c){
     box(1.42,0.075,0.02,toon(0xffffff),0,1.26,-1.99,false);
     box(1.42,0.055,0.02,toon(0xffd53d),0,1.19,-1.99,false);
     for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.08,12),E.red,sx*0.44,0.98,-1.995,n); rl2.rotation.y=Math.PI; rl2.userData.noShadow=true; }
-    // Kana's face mapped directly onto the curved front nose slope below the windshield
+    // Kana's face mapped directly onto the curved front nose slope below the windshield (1:1 aspect, glossy anime eyes, no floating ball nose)
     const fp = getFacePair(c.name, rl), sp = fp.sp;
-    const mBase = mesh(makeKanaFacePatch(0.006), faceMatFor(fp.base, false), 0,0,0, n); mBase.renderOrder=1; mBase.userData.noShadow=true;
-    const irisMat = new THREE.MeshBasicMaterial({color:new THREE.Color(sp.iris).convertSRGBToLinear()});
+    const mBase = mesh(makeKanaFacePatch(0.008), faceMatFor(fp.base, false), 0,0,0, n); mBase.renderOrder=1; mBase.userData.noShadow=true;
+    const irisMat = new THREE.MeshBasicMaterial({map:getKanaIrisTex(), transparent:true});
     const toNose = (cx,cy,off) => {
-      const u=(cx/128)*2-1, v=1-(cy/128)*2, t=0.52-v*0.21, a=u*0.64;
+      const u=(cx/128)*2-1, v=1-(cy/128)*2, t=0.50-v*0.21, a=u*0.68;
       const nr=kanaNoseNorm(t,a);
       return { p:kanaNosePt(t,a).addScaledVector(nr, off), nr };
     };
-    const ir = (fp.ry/128)*0.78*0.60, pr = ir*0.58;
+    const ir = 0.095;
     for(const e of [fp.eyeL, fp.eyeR]){
-      const ep = toNose(e.x, e.y, 0.010);
+      const ep = toNose(e.x, e.y, 0.015);
       const fg2 = new THREE.Group(); fg2.position.copy(ep.p); fg2.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), ep.nr); n.add(fg2);
-      const p = mesh(new THREE.CircleGeometry(ir, 20), irisMat, 0,0,0, fg2); p.scale.set(0.92,1.18,1); p.renderOrder=2; p.userData.noShadow=true;
-      const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.002, p); pu.renderOrder=2; pu.userData.noShadow=true;
-      const sh1 = mesh(new THREE.CircleGeometry(ir*0.30, 10), E.shine, -ir*0.26, ir*0.28, 0.003, p); sh1.renderOrder=2; sh1.userData.noShadow=true;
-      const sh2 = mesh(new THREE.CircleGeometry(ir*0.14, 8), E.shine, ir*0.24, -ir*0.22, 0.003, p); sh2.renderOrder=2; sh2.userData.noShadow=true;
-      pupils.push({m:p, x0:0, d:0.025});
+      const p = mesh(new THREE.CircleGeometry(ir, 24), irisMat, 0,0,0, fg2); p.scale.set(0.95,1.16,1); p.renderOrder=2; p.userData.noShadow=true;
+      pupils.push({m:p, x0:0, d:0.028});
     }
-    const mOver = mesh(makeKanaFacePatch(0.022), faceMatFor(fp.over, true), 0,0,0, n); mOver.renderOrder=3; mOver.userData.noShadow=true;
-    const np = toNose(64, sp.nose.y, 0.022).p;
-    const kNoseCol = nat(0xa864e8);
-    const nMat = rl ? new THREE.MeshLambertMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.46})
-      : new THREE.MeshToonMaterial({color:C(kNoseCol), emissive:C(kNoseCol), emissiveIntensity:0.58, gradientMap:gradMap});
-    const kn = mesh(new THREE.SphereGeometry(0.45,12,10), nMat, np.x, np.y, np.z, n);
-    kn.scale.set(sp.nose.rx, sp.nose.ry, sp.nose.rz);
-    if(!rl) outline(kn, 0.010);
+    const mOver = mesh(makeKanaFacePatch(0.024), faceMatFor(fp.over, true), 0,0,0, n); mOver.renderOrder=3; mOver.userData.noShadow=true;
   }
 
   // wheels, splashers and coupling rods
