@@ -11,7 +11,7 @@ const FACE_SPEC = {
   Emily:  { shape:'round',  ex:21,   ey:50, erx:15.5, ery:16.5, topLid:0.20, botLid:0.06, lidTilt:-0.8, lashes:'long', iris:'#1e3d33', brow:'elegant',   mouth:'refined',   cheeks:'soft',     nose:{y:69, rx:0.10,  ry:0.13,  rz:0.14, tipY:0.0} },
   Toby:   { shape:'square', ex:21.5, ey:53, erx:14,   ery:14.5, topLid:0.28, botLid:0.08, lidTilt:-2.2, lashes:'none', iris:'#2d323a', brow:'bushy',     mouth:'grandpa',   cheeks:'wrinkles', nose:{y:70, rx:0.145, ry:0.135, rz:0.15, tipY:0.01}, tone:'warm' },
   Diesel: { shape:'square', ex:21,   ey:52, erx:14.5, ery:14,   topLid:0.38, botLid:0.24, lidTilt:3.2,  lashes:'none', iris:'#1a1c24', brow:'devious',   mouth:'devious',   cheeks:'angular',  nose:{y:70, rx:0.095, ry:0.145, rz:0.19, tipY:-0.03}, tone:'steel' },
-  Kana:   { shape:'round',  ex:21,   ey:50, erx:16.5, ery:18.5, topLid:0.08, botLid:0.02, lidTilt:-0.8, lashes:'long', iris:'#6b38c9', brow:'sporty',    mouth:'energetic', cheeks:'blush',    nose:{y:69, rx:0.11,  ry:0.105, rz:0.13, tipY:0.02}, tone:'kana' },
+  Kana:   { shape:'round',  ex:22,   ey:54, erx:17.5, ery:16.0, topLid:0.14, botLid:0.05, lidTilt:-1.0, lashes:'wing', iris:'#b86814', brow:'kana',      mouth:'kana',      cheeks:'kana',     nose:{y:66, rx:0.10,  ry:0.08,  rz:0.11, tipY:0.02}, tone:'kana' },
   Edward: { shape:'round',  ex:20.5, ey:50, erx:14,   ery:14.5, topLid:0.25, botLid:0.08, lidTilt:-1.3, lashes:'none', iris:'#243242', brow:'kind',      mouth:'wise',      cheeks:'kind',     nose:{y:69, rx:0.118, ry:0.15,  rz:0.155, tipY:0.0} },
   Rosie:  { shape:'round',  ex:21,   ey:50, erx:16,   ery:18,   topLid:0.08, botLid:0.02, lidTilt:-0.6, lashes:'long', iris:'#2a3c4a', brow:'warm',      mouth:'sweet',     cheeks:'freckles', nose:{y:69, rx:0.11,  ry:0.105, rz:0.125, tipY:0.01} },
   Rebecca:{ shape:'round',  ex:21,   ey:50, erx:16,   ery:17.5, topLid:0.10, botLid:0.03, lidTilt:-0.9, lashes:'long', iris:'#2f5a86', brow:'warm',      mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.115, rz:0.135, tipY:0.0} },
@@ -31,13 +31,13 @@ const FACE_SPEC = {
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat
-    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#ebe8f2','#ddd8ea','#c5bed8'] : ['#d6d7db','#cccdd2','#b6b7be'])
+    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#d4d7de','#c6cad3','#b0b4be'] : ['#d6d7db','#cccdd2','#b6b7be'])
     : sp.tone==='steel'
     ? (real ? ['#cecfd6','#a8aab4','#747782'] : ['#dadbe2','#b8bac4','#8d909c'])
     : sp.tone==='warm'
       ? (real ? ['#e2dfd8','#c3bfb7','#8c8982'] : ['#f1efea','#d6d3cb','#aba79f'])
       : sp.tone==='kana'
-        ? (real ? ['#ece8f4','#d4cde4','#a89ec0'] : ['#f7f4fc','#e3dcf2','#c4b9dc'])
+        ? (real ? ['#d2d5dd','#bcc0ca','#989ca8'] : ['#dfe2e8','#c8ccd4','#a4a8b4'])
         : (real ? ['#e0e1e4','#bebfc5','#868890'] : ['#f3f3f6','#d5d6dc','#a8aab4']);
   const gr = g.createRadialGradient(54,46,6,64,64,65);
   gr.addColorStop(0,pal[0]); gr.addColorStop(0.66,pal[1]); gr.addColorStop(1,pal[2]);
@@ -58,7 +58,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
   const sp = FACE_SPEC[name] || FACE_SPEC.Thomas;
   const rx = sp.erx * (cgi ? 0.95 : real ? 0.80 : 1.0), ry = sp.ery * (cgi ? 0.8 : real ? 0.68 : 1.0);
   const eyeL = {x:64-sp.ex, y:sp.ey}, eyeR = {x:64+sp.ex, y:sp.ey};
-  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : (real ? 0xc8c9cf : 0xe0e1e6);
+  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : sp.tone==='kana' ? (real ? 0xc2c6cf : 0xd0d4dc) : (real ? 0xc8c9cf : 0xe0e1e6);
 
   const drawBase = (g)=>{ g.scale(2,2);
     if(sp.shape!=='bullet'){
@@ -123,15 +123,17 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
         g.fill();
         g.restore();
       }
-      // outer socket rim so iris never leaks outside eye oval
-      g.strokeStyle = sp.shape==='bullet' ? '#2c154a' : (real ? '#3b3e48' : '#252834');
-      g.lineWidth = real ? 1.8 : 2.6;
-      g.beginPath(); g.ellipse(e.x,e.y,rx*1.02,ry*1.02,0,0,7); g.stroke();
+      // outer socket rim so iris never leaks outside eye oval (skip full round circle for Kana's sleek almond eyes)
+      if(sp.lashes!=='wing'){
+        g.strokeStyle = sp.shape==='bullet' ? '#2c154a' : (real ? '#3b3e48' : '#252834');
+        g.lineWidth = real ? 1.8 : 2.6;
+        g.beginPath(); g.ellipse(e.x,e.y,rx*1.02,ry*1.02,0,0,7); g.stroke();
+      }
       // crisp upper eyelid lash line (bold winged anime arch for Kana)
-      const uyL = side<0?topY0:topY1, uyR = side<0?topY1:topY0, uyMid = (uyL+uyR)/2 - ry*(sp.topLid>0.3?0.05:0.18);
+      const uyL = side<0?topY0:topY1, uyR = side<0?topY1:topY0, uyMid = (uyL+uyR)/2 - ry*(sp.lashes==='wing'?0.42:sp.topLid>0.3?0.05:0.18);
       if(sp.topLid>0.02 || Math.abs(tilt)>0.1 || sp.lashes!=='none'){
-        g.strokeStyle = sp.shape==='bullet' ? '#1e0c36' : '#242733';
-        g.lineWidth = sp.shape==='bullet' ? 3.8 : sp.lashes==='long' ? (real?2.4:3.2) : (real?2.0:2.6);
+        g.strokeStyle = sp.shape==='bullet' ? '#1e0c36' : sp.lashes==='wing' ? '#181922' : '#242733';
+        g.lineWidth = sp.shape==='bullet' ? 3.8 : sp.lashes==='wing' ? 3.2 : sp.lashes==='long' ? (real?2.4:3.2) : (real?2.0:2.6);
         g.lineCap='round'; g.beginPath();
         if(sp.topLid<=0.02 && Math.abs(tilt)<=0.1){
           g.ellipse(e.x,e.y,rx*1.02,ry*1.02,0,Math.PI*1.08,Math.PI*1.92);
@@ -140,13 +142,20 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
         }
         g.stroke();
       }
-      if(sp.botLid>0.02){
+      if(sp.lashes==='wing'){
+        g.strokeStyle='rgba(40,42,54,.45)'; g.lineWidth=1.4; g.beginPath();
+        g.moveTo(e.x-rx*0.80, e.y+ry*0.72); g.quadraticCurveTo(e.x, e.y+ry*0.98, e.x+rx*0.80, e.y+ry*0.72); g.stroke();
+      } else if(sp.botLid>0.02){
         const byL = side<0?botY0:botY1, byR = side<0?botY1:botY0;
         g.strokeStyle='#343744'; g.lineWidth=real?1.5:2.2; g.beginPath();
         g.moveTo(e.x-rx*0.94, byL); g.quadraticCurveTo(e.x,(byL+byR)/2+ry*0.08,e.x+rx*0.94,byR); g.stroke();
       }
       // feminine eyelashes
-      if(sp.lashes!=='none'){
+      if(sp.lashes==='wing'){
+        const ox = e.x + side*rx*0.92, oy = (side<0?uyL:uyR);
+        g.fillStyle = '#181922';
+        g.beginPath(); g.moveTo(ox - side*rx*0.35, oy - 1.5); g.lineTo(ox + side*8.5, oy - 5.2); g.lineTo(ox, oy + 2.2); g.closePath(); g.fill();
+      } else if(sp.lashes!=='none'){
         const len = sp.lashes==='long' ? (real?5.5:7.0) : (real?3.8:4.8);
         const ox = e.x + side*rx*0.86, oy = (side<0?uyL:uyR);
         g.strokeStyle = sp.shape==='bullet' ? '#251042' : '#232632';
@@ -198,6 +207,13 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
     } else if(sp.brow==='elegant'){
       bStroke(real?2.3:3.0, '#232632');
       g.beginPath(); g.moveTo(26,27); g.quadraticCurveTo(42,17,56,26); g.moveTo(102,27); g.quadraticCurveTo(86,17,72,26); g.stroke();
+    } else if(sp.brow==='kana'){
+      g.fillStyle='#191a22';
+      for(const s of [-1,1]){
+        const x0=64+s*11, x1=64+s*33;
+        g.beginPath(); g.moveTo(x0,31); g.quadraticCurveTo(64+s*22,22,x1,29);
+        g.quadraticCurveTo(64+s*22,27,x0,34); g.closePath(); g.fill();
+      }
     } else if(sp.brow==='sporty'){
       bStroke(real?3.8:4.8, '#2b134a');
       g.beginPath(); g.moveTo(22,22); g.quadraticCurveTo(38,13,56,21); g.moveTo(106,22); g.quadraticCurveTo(90,13,72,21); g.stroke();
@@ -297,6 +313,11 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
       g.beginPath(); g.moveTo(41,90); g.quadraticCurveTo(64,m==='gentle'?102:107,87,90); g.stroke();
       g.strokeStyle='rgba(60,62,74,.38)'; g.lineWidth=1.6;
       g.beginPath(); g.arc(40,89,4,2.1,4.1); g.moveTo(88,85); g.arc(88,89,4,-1.0,1.0); g.stroke();
+    } else if(m==='kana'){
+      g.strokeStyle='#2c2f3a'; g.lineWidth=real?2.3:2.8; g.lineCap='round';
+      g.beginPath(); g.moveTo(46,87); g.quadraticCurveTo(64,99,82,87); g.stroke();
+      g.strokeStyle='rgba(55,58,68,.42)'; g.lineWidth=1.5;
+      g.beginPath(); g.arc(46,86,3.5,2.0,3.9); g.moveTo(85,84); g.arc(82,86,3.5,-0.8,1.1); g.stroke();
     } else if(m==='energetic'){
       drawOpenSmile(28, 34, 86, true, true, real?2.4:3.0);
     } else if(m==='sweet'){
@@ -332,6 +353,7 @@ function faceDome(x, y, square){   // unit coordinates (1 = the face's edge): a 
 }
 const MOUTH_3D = {   // the mouths as the realistic painted face draws them, on its 128-px face
   energetic:{open:[28,34,86]}, sweet:{open:[21,24,90]}, beam:{open:[25,25,89]}, cheeky:{open:[24,24,89]},   // open smiles: half-width, height, top
+  kana:{line:[46,87,64,99,82,87]},
   devious:{line:[41,96,66,97,89,86]}, smirk:{line:[43,94,69,98,89,84]}, dignified:{line:[41,96,64,90,87,96]}, refined:{line:[44,91,64,103,84,91]},   // closed: a quadratic curve
   grandpa:{line:[41,90,64,107,87,90]}, wise:{line:[41,90,64,107,87,90]}, gentle:{line:[41,90,64,102,87,90]}, worried:{line:[41,98,64,86,87,98]} };
 const sstep = (a, b, v) => { const t = clamp((v-a)/(b-a), 0, 1); return t*t*(3-2*t); };
@@ -356,7 +378,7 @@ function getFaceRelief(name){   // the face as a displaced grid of radius 1, wit
   const eyes = [-1,1].map(s => ({ side:s, x:U(64+s*sp.ex), y:V(sp.ey), rx:sp.erx*0.95/64, ry:sp.ery*0.8/64 }));   // the same eye size as getFacePair's cgi faces
   const mouth = MOUTH_3D[sp.mouth] || MOUTH_3D.cheeky, L = mouth.line;
   const my = mouth.open ? V(mouth.open[2] + mouth.open[1]*0.3) : V((L[1] + 2*L[3] + L[5])/4);   // the middle of the mouth: of a closed one, its curve halfway along
-  const cheek = {plump:0.07, rosy:0.05, soft:0.045, freckles:0.05, warm:0.05, blush:0.05, kind:0.04, wrinkles:0.035, jaw:0.03, lean:0.015, angular:0.01}[sp.cheeks] ?? 0.04;
+  const cheek = {plump:0.07, rosy:0.05, soft:0.045, freckles:0.05, warm:0.05, blush:0.05, kana:0.035, kind:0.04, wrinkles:0.035, jaw:0.03, lean:0.015, angular:0.01}[sp.cheeks] ?? 0.04;
   const h = (x, y, withMouth=true) => {   // without the mouth: the surface the lips close over, for placing the teeth
     const base = faceDome(x, y, square); if(base<=0) return 0;
     const r = square ? Math.pow(x**4+y**4,0.25) : Math.hypot(x,y);
@@ -392,7 +414,7 @@ function getEyeTex(iris){   // the eyeball unrolled: rows are angles from the fr
 function getLidTex(tone, upper){   // eyelid skin with the lash line along its edge
   const k='lidTex|'+tone+'|'+upper; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(8,64,(g,w,h)=>{
-    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : '#cecfd4'; g.fillRect(0,0,w,h);
+    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : tone==='kana' ? '#c6cad3' : '#cecfd4'; g.fillRect(0,0,w,h);
     if(upper){ g.fillStyle='rgba(38,41,50,.35)'; g.fillRect(0,h-12,w,5); g.fillStyle='#262932'; g.fillRect(0,h-7,w,7); }
     else { g.fillStyle='rgba(52,55,66,.7)'; g.fillRect(0,0,w,4); }
   });

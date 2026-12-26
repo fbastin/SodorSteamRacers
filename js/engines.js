@@ -289,7 +289,11 @@ function buildEngine(c){
       const thU = Math.acos(clamp(Math.min(cu,0.88)/1.06,-0.95,0.99)), thB = Math.acos(clamp(Math.max(cb,-0.92)/1.06,-0.99,0.95));
       const upper = mesh(new THREE.SphereGeometry(1.06,28,10,0,Math.PI,0,thU), lidU, 0,0,0, eg); upper.rotation.z = au;
       const lower = mesh(new THREE.SphereGeometry(1.06,28,6,0,Math.PI,thB,Math.PI-thB), lidL, 0,0,0, eg); lower.rotation.z = ab;
-      if(sp.lashes!=='none') for(let k=0;k<(sp.lashes==='long'?3:2);k++){   // lashes at the outer end of the upper lid
+      if(sp.lashes==='wing'){   // sleek cat-eye outer eyeliner flick (Kana AEG)
+        const ph = Math.PI/2 + side*1.22, st = Math.sin(thU), pt = new THREE.Vector3(-1.06*Math.cos(ph)*st, 1.06*Math.cos(thU), 1.06*Math.sin(ph)*st);
+        const d = new THREE.Vector3(side*0.92, 0.42, 0.14).normalize(), len = 0.56;
+        const l = mesh(new THREE.CylinderGeometry(0.018, 0.085, len, 6), lashMat, 0,0,0, upper); l.position.copy(pt).addScaledVector(d,len*0.44); l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d);
+      } else if(sp.lashes!=='none') for(let k=0;k<(sp.lashes==='long'?3:2);k++){   // lashes at the outer end of the upper lid
         const ph = Math.PI/2 + side*(1.2-k*0.26), st = Math.sin(thU), pt = new THREE.Vector3(-1.06*Math.cos(ph)*st, 1.06*Math.cos(thU), 1.06*Math.sin(ph)*st);
         const len = sp.lashes==='long' ? 0.5 : 0.34, d = pt.clone().normalize().add(new THREE.Vector3(side*0.8,0.9,0.1)).normalize();
         const l = mesh(new THREE.CylinderGeometry(0.03,0.07,len,5), lashMat, 0,0,0, upper); l.position.copy(pt).addScaledVector(d,len/2); l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d);
@@ -334,14 +338,14 @@ function buildEngine(c){
     for(const e of [fp.eyeL, fp.eyeR]){
       const [ex,ey] = to3(e.x, e.y);
       const p = mesh(new THREE.CircleGeometry(ir, 20), irisMat, ex, ey, 0.004, fg); p.renderOrder=1; p.userData.noShadow=true;
-      const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.001, p); pu.renderOrder=1; pu.userData.noShadow=true;
-      const sh1 = mesh(new THREE.CircleGeometry(ir*0.28, 10), E.shine, -ir*0.26, ir*0.28, 0.002, p); sh1.renderOrder=1; sh1.userData.noShadow=true;
-      const sh2 = mesh(new THREE.CircleGeometry(ir*0.13, 8), E.shine, ir*0.24, -ir*0.22, 0.002, p); sh2.renderOrder=1; sh2.userData.noShadow=true;
+      const pu = mesh(new THREE.CircleGeometry(pr, 16), E.pupil, 0,0,0.003, p); pu.renderOrder=2; pu.userData.noShadow=true;
+      const sh1 = mesh(new THREE.CircleGeometry(ir*0.28, 10), E.shine, -ir*0.26, ir*0.28, 0.005, p); sh1.renderOrder=3; sh1.userData.noShadow=true;
+      const sh2 = mesh(new THREE.CircleGeometry(ir*0.13, 8), E.shine, ir*0.24, -ir*0.22, 0.005, p); sh2.renderOrder=3; sh2.userData.noShadow=true;
       pupils.push({m:p, x0:ex, d:maxTravel});
     }
     // Layer 3: eyelid mask, lashes, eyebrows, mouth & outer rim
-    const mOver = mesh(new THREE.PlaneGeometry(R*2, R*2), faceMatFor(fp.over, true), 0,0,0.008, fg);
-    mOver.renderOrder=2; mOver.userData.noShadow=true;
+    const mOver = mesh(new THREE.PlaneGeometry(R*2, R*2), faceMatFor(fp.over, true), 0,0,0.011, fg);
+    mOver.renderOrder=4; mOver.userData.noShadow=true;
     // Layer 4: 3D sculpted nose
     const [nx,ny] = to3(64, sp.nose.y);
     const nMat = rl
@@ -762,63 +766,135 @@ function buildEngine(c){
     box(0.22,0.24,0.18,E.black,0,2.16,1.54);
     const tl=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,0,2.16,1.635,n); tl.userData.noShadow=true;
   } else if(c.nose){
-    // Kana (All Engines Go): sleek rounded lavender electric express bullet train with a true round 3D face, lilac lower skirt, white/yellow speed stripes & wraparound tinted windshield
-    funnelZ = -0.3; smokeY = 2.28; frontEdge = 2.22;
-    const purpleMat = body, lilacMat = toon(nat(0xc6a4f2)), whiteMat = toon(0xffffff), yelMat = toon(0xffd53d);
-    const W=0.77, y0=0.44, y1=2.12, rc=0.66, zb=-1.92, zf=1.35;
-    // main sleek rounded lavender body shell
-    const sh = mesh(makeCasingGeo(W, y0+0.30, y1, rc, zf-zb, 0), purpleMat, 0,0,zb, n); outline(sh);
-    // smooth rounded bullet snout wrapping cleanly behind her round face
-    const snoutGeo = cachedGeo('kanaSnout2', ()=>{
-      const g = new THREE.SphereGeometry(1, 24, 18, 0, Math.PI*2, 0, Math.PI/2);
-      g.rotateX(Math.PI/2); g.scale(W, 0.76, 0.56); return g;
+    // Kana (All Engines Go): low-slung tapering purple Shinkansen bullet train with diagonal yellow/cream/grey speed livery, swept-forward lilac apron, flush dark windshield & streamlined raked round face
+    funnelZ = -0.35; smokeY = 2.24; frontEdge = 2.16;
+    const purpleMat = body, lilacMat = toon(nat(0xb994ea)), yelMat = toon(nat(0xf2c428));
+    const zb = -1.96, zf = 1.48, yBot = 0.62;
+    const kProf = t => {
+      const z = zb + (zf - zb) * t;
+      // crisp sleek Shinkansen side silhouette: single straight gentle slope from tail (-1.96) up to crest (+0.38), then rounded dome nose down to face (+1.48)
+      let yTop;
+      if(t <= 0.68){
+        yTop = 1.48 + (2.06 - 1.48) * (t / 0.68);
+      } else {
+        const u = (t - 0.68) / 0.32;
+        yTop = 2.06 - 0.36 * (u * u);
+      }
+      const hw = t<0.68 ? 0.74 : 0.74 - 0.18*Math.pow((t-0.68)/0.32, 1.35);
+      return {z, yTop, hw};
+    };
+    const kRingPt = (p, s) => {   // s in [-1..1]: -1 left bottom, 0 top crest, +1 right bottom
+      const a = Math.abs(s);
+      if(a >= 0.56){
+        const v = (1 - a) / 0.44;   // 0 bottom -> 1 shoulder
+        return [Math.sign(s)*p.hw, yBot + (p.yTop - yBot)*0.56*v, p.z];
+      }
+      const ang = (a / 0.56) * (Math.PI/2);   // 0 crest -> PI/2 shoulder
+      const x = Math.sign(s)*Math.sin(ang)*p.hw;
+      const y = yBot + (p.yTop - yBot)*(0.56 + 0.44*Math.cos(ang));
+      return [x, y, p.z];
+    };
+    const bodyGeo = cachedGeo('kanaBody3', ()=>{
+      const NZ=26, NS=24, pos=[], uv=[], idx=[];
+      for(let j=0;j<=NZ;j++){
+        const t=j/NZ, p=kProf(t);
+        for(let i=0;i<=NS;i++){
+          const s=-1+2*(i/NS), pt=kRingPt(p,s);
+          pos.push(pt[0],pt[1],pt[2]);
+          const v = Math.max(0, Math.min(1, (pt[1]-yBot)/(p.yTop-yBot)));
+          uv.push(t, v);
+        }
+      }
+      const row=NS+1;
+      for(let j=0;j<NZ;j++) for(let i=0;i<NS;i++){
+        const a=j*row+i, b=a+1, c2=a+row, d=c2+1;
+        idx.push(a,c2,d, a,d,b);
+      }
+      // flat rear cap closing the tail cleanly
+      const bC=pos.length/3, p0=kProf(0); pos.push(0,(yBot+p0.yTop)*0.5,zb); uv.push(0,0.5);
+      for(let i=0;i<NS;i++) idx.push(bC,i,i+1);
+      // front cap tucked neatly behind the round face
+      const fBase=NZ*row, fC=pos.length/3, p1=kProf(1); pos.push(0,(yBot+p1.yTop)*0.5,zf); uv.push(1,0.95);
+      for(let i=0;i<NS;i++) idx.push(fC,fBase+i+1,fBase+i);
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      g.setIndex(idx); g.computeVertexNormals(); return g;
     });
-    const snout = mesh(snoutGeo, purpleMat, 0, 1.36, zf, n); outline(snout);
-    // continuous lighter lilac lower skirt along both sides & curving round the front nose
-    box(W*2+0.02, 0.42, zf-zb, lilacMat, 0, 0.65, (zb+zf)/2);
-    const fSkirt = cyl(W+0.01, W+0.01, 0.42, lilacMat, 0, 0.65, zf, false); fSkirt.scale.set(1, 1, 0.72);
-    const bSkirt = cyl(W+0.01, W+0.01, 0.42, lilacMat, 0, 0.65, zb, false); bSkirt.scale.set(1, 1, 0.42);
-    // smooth rounded lavender rear cap
-    const tailGeo = cachedGeo('kanaTail', ()=>{
-      const g = new THREE.SphereGeometry(1, 22, 16, 0, Math.PI*2, 0, Math.PI/2);
-      g.rotateX(-Math.PI/2); g.scale(W, 0.70, 0.34); return g;
+    const kTex = getKanaSideTex(rl);
+    const kBodyMat = rl ? new THREE.MeshPhysicalMaterial({map:kTex, roughness:0.24, metalness:0.06, clearcoat:1.0, clearcoatRoughness:0.10, envMapIntensity:0.85})
+                        : new THREE.MeshToonMaterial({map:kTex, gradientMap:gradMap});
+    const kSh = mesh(bodyGeo, kBodyMat, 0,0,0, n); outline(kSh, 0.028);
+    // flush glossy dark-indigo forehead windshield curving down the nose slope from crest to face bezel
+    const visorGeo = cachedGeo('kanaVisor5', ()=>{
+      const NZ=12, NS=14, t0=0.66, t1=0.99, sMax=0.40, pos=[], idx=[];
+      for(let j=0;j<=NZ;j++){
+        const t=t0+(t1-t0)*(j/NZ), p=kProf(t);
+        for(let i=0;i<=NS;i++){
+          const s=-sMax+2*sMax*(i/NS), pt=kRingPt(p,s);
+          pos.push(pt[0]*1.015, pt[1]+0.012, pt[2]+0.014);
+        }
+      }
+      const row=NS+1;
+      for(let j=0;j<NZ;j++) for(let i=0;i<NS;i++){
+        const a=j*row+i, b=a+1, c2=a+row, d=c2+1;
+        idx.push(a,c2,d, a,d,b);
+      }
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); return g;
     });
-    mesh(tailGeo, purpleMat, 0, 1.42, zb, n);
-    // crisp continuous white & bright yellow speed stripes along both sides & sweeping under the front
-    for(const sx of [-1,1]){
-      box(0.025, 0.095, zf-zb, whiteMat, sx*(W+0.012), 0.96, (zb+zf)/2, false);
-      box(0.025, 0.065, zf-zb, yelMat,   sx*(W+0.012), 0.88, (zb+zf)/2, false);
-    }
-    const wsArc = cyl(W+0.018, W+0.018, 0.095, whiteMat, 0, 0.96, zf, false, false); wsArc.scale.set(1, 1, 0.73);
-    const ysArc = cyl(W+0.018, W+0.018, 0.065, yelMat,   0, 0.88, zf, false, false); ysArc.scale.set(1, 1, 0.73);
-    // sleek dark-purple glossy wraparound forehead windshield band hugging the curved snout flush above the face bezel
-    const visorGeo = cachedGeo('kanaVisor3', ()=>{
-      const g = new THREE.SphereGeometry(1, 24, 10, Math.PI*1.5 - 0.68, 1.36, 0.98, 0.56);
-      g.rotateX(Math.PI/2); g.scale(W+0.012, 0.772, 0.572); return g;
+    mesh(visorGeo, E.kanaGlass, 0,0,0, n).userData.noShadow=true;
+    // sleek swept-forward lilac lower apron / cowcatcher fairing + continuous lilac side skirt (higher above bogies so yellow wheels show clearly!)
+    const skirtGeo = cachedGeo('kanaSkirt3', ()=>{
+      const b=new THREE.BoxGeometry(1.52, 0.23, 3.26); b.translate(0, 0.525, -0.15);
+      return b;
     });
-    const visor = mesh(visorGeo, E.kanaGlass, 0, 1.36, zf, n); visor.userData.noShadow=true;
-    // sleek slanted side express cab windows (one per side, no passenger windows)
-    for(const sx of [-1,1]){
-      win(0.72, 0.34, sx*(W+0.014), 1.48, 0.86, sx*Math.PI/2, E.kanaGlass);
-      box(0.02, 0.04, 0.76, lilacMat, sx*(W+0.016), 1.29, 0.86, false);
+    const sk = mesh(skirtGeo, lilacMat, 0,0,0, n); outline(sk, 0.022);
+    // dropped center louver skirt panel tucked cleanly between the front and rear bogies (matches Kana_AEG.png)
+    const midSk = mesh(cachedGeo('kanaMidSk',()=>new THREE.BoxGeometry(1.52, 0.20, 0.88)), lilacMat, 0, 0.34, -0.12, n); outline(midSk, 0.02);
+    for(const sx of [-1,1]) for(let li=0;li<3;li++){
+      box(0.02, 0.028, 0.66, purpleMat, sx*0.766, 0.30+li*0.052, -0.12, false);
     }
-    // subtle low aerodynamic roof fairing
-    const rf = cyl(0.20, 0.22, 1.05, lilacMat, 0, 2.11, -0.55, true); rf.scale.set(1.1, 0.24, 1);
-    // twin bright glowing oval headlights tucked neatly on the lilac front skirt beneath the face
+    // rounded swept-forward front apron wedge beneath her chin
+    const apronGeo = cachedGeo('kanaApron2', ()=>{
+      const NA=16, pos=[], idx=[];
+      for(let i=0;i<=NA;i++){
+        const a=-Math.PI/2 + (i/NA)*Math.PI, sa=Math.sin(a), ca=Math.cos(a);
+        const xT = sa*0.755, zT = 1.44 + ca*0.36;
+        const xB = sa*0.775, zB = 1.50 + ca*0.50;
+        pos.push(xT, 0.64, zT, xB, 0.25, zB);
+      }
+      for(let i=0;i<NA;i++){
+        const q=i*2; idx.push(q,q+1,q+3, q,q+3,q+2);
+      }
+      // top flat deck under bezel & bottom cap
+      const tC=pos.length/3; pos.push(0,0.64,1.44);
+      for(let i=0;i<NA;i++) idx.push(tC,i*2,(i+1)*2);
+      const bC=pos.length/3; pos.push(0,0.25,1.44);
+      for(let i=0;i<NA;i++) idx.push(bC,(i+1)*2+1,i*2+1);
+      const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    });
+    const ap = mesh(apronGeo, lilacMat, 0,0,0, n); outline(ap, 0.024);
+    // twin sleek recessed oval yellow headlights clearly visible on the sloped front corners of the lilac apron
     for(const sx of [-1,1]){
-      const hlBz = mesh(new THREE.SphereGeometry(0.115, 12, 10), whiteMat, sx*0.44, 0.70, zf+0.44, n); hlBz.scale.set(1.25, 0.75, 0.38); hlBz.rotation.y=sx*0.42;
-      const hl   = mesh(new THREE.SphereGeometry(0.092, 12, 10), E.lamp,   sx*0.44, 0.70, zf+0.47, n); hl.scale.set(1.12, 0.65, 0.30); hl.rotation.y=sx*0.42; hl.userData.noShadow=true;
+      const hlRec = mesh(new THREE.SphereGeometry(0.115, 12, 10), purpleMat, sx*0.46, 0.44, 1.81, n); hlRec.scale.set(1.15, 0.68, 0.34); hlRec.rotation.set(-0.34, sx*0.58, 0);
+      const hl = mesh(new THREE.SphereGeometry(0.082, 12, 10), E.lamp, sx*0.475, 0.44, 1.845, n); hl.scale.set(1.0, 0.58, 0.24); hl.rotation.set(-0.34, sx*0.58, 0); hl.userData.noShadow=true;
     }
-    // red tail lights on rear rounded end
-    for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.085,12),E.red,sx*0.42,0.92,zb-0.31,n); rl2.rotation.y=Math.PI; rl2.userData.noShadow=true; }
-    // TRUE ROUND 3D FACE (uses faceCGI in real mode, round face in toon mode!) nestled cleanly inside a sleek rounded lavender bezel
-    const fz = zf + 0.60, fy = 1.34, tilt = -0.10;
+    // single sleek integrated rear roof spoiler fin & rear coupler
+    const tailFin = mesh(new THREE.BoxGeometry(0.92, 0.075, 0.62), purpleMat, 0, 1.54, -1.72, n); tailFin.rotation.x = 0.24; outline(tailFin, 0.018);
+    for(const sx of [-1,1]){ const rl2=mesh(new THREE.CircleGeometry(0.072,12),E.red,sx*0.44,0.82,-1.97,n); rl2.rotation.y=Math.PI; rl2.userData.noShadow=true; }
+    cyl(0.035, 0.035, 0.26, E.brass, 0, 0.50, -1.96, true, false);
+    const rBuf = cyl(0.11, 0.11, 0.05, E.black, 0, 0.50, -2.10, true, false);
+    // STREAMLINED ROUND 3D FACE (raked ~19.5° back into the bullet nose, cool silver-grey tone, golden-amber winged eyes, gentle confident smile)
+    const fy = 1.16, fz = 1.66, tilt = -0.34;
     const fg = new THREE.Group(); fg.position.set(0, fy, fz); fg.rotation.x = tilt; n.add(fg);
-    const kBackGeo = new THREE.CylinderGeometry(0.55, 0.62, 0.44, 28); kBackGeo.rotateX(Math.PI/2);
-    mesh(kBackGeo, purpleMat, 0, 0, -0.23, fg);
-    mesh(new THREE.TorusGeometry(0.54, 0.042, 10, 32), lilacMat, 0, 0, -0.01, fg);
+    const kBackGeo = new THREE.CylinderGeometry(0.555, 0.57, 0.42, 32); kBackGeo.rotateX(Math.PI/2);
+    mesh(kBackGeo, purpleMat, 0, 0, -0.22, fg);
+    mesh(new THREE.TorusGeometry(0.545, 0.042, 10, 36), lilacMat, 0, 0, -0.01, fg);
+    // golden-yellow chin arc wrapping cleanly under the lower half of the round face bezel
+    const chinArc = mesh(new THREE.TorusGeometry(0.580, 0.024, 8, 28, Math.PI), yelMat, 0, 0, -0.015, fg);
+    chinArc.rotation.z = Math.PI;
     const before = n.children.length;
-    face(0.51, 0, rl?0.005:0.015, false);
+    face(0.51, 0, rl?0.006:0.016, false);
     const added = n.children.slice(before);
     for(const ch of added) fg.add(ch);
     if(faceAt){ faceAt.y=fy; faceAt.z=fz; }
@@ -831,8 +907,17 @@ function buildEngine(c){
       // Toby's and Mavis's wheels sit recessed under their sideplates
       const rim = c.qtram ? E.iron : E.red;
       for(const z of [-0.85,0,0.85]) wheel(sx*0.64, z, 0.34, E.black, rim);
+    } else if(c.nose){
+      // Kana: sleek solid golden-yellow Shinkansen disc wheels with silver rims tucked under the lilac skirt
+      for(const z of drv){
+        const w=new THREE.Group(); w.position.set(sx*0.66, R, z); n.add(w);
+        const rim=mesh(cachedGeo('kanaWRim',()=>new THREE.CylinderGeometry(R,R,0.16,24)), E.steel, 0,0,0, w); rim.rotation.z=Math.PI/2; outline(rim,0.02);
+        const disc=mesh(cachedGeo('kanaWDisc',()=>new THREE.CylinderGeometry(R*0.80,R*0.80,0.18,22)), wCol, 0,0,0, w); disc.rotation.z=Math.PI/2;
+        const hub=mesh(cachedGeo('kanaWHub',()=>new THREE.CylinderGeometry(R*0.26,R*0.26,0.20,14)), E.steel, 0,0,0, w); hub.rotation.z=Math.PI/2;
+        w.userData.k=0.42/R; wheels.push(w);
+      }
     } else {
-      for(const z of drv) wheel(c.nose?sx*0.70:x, z, R, wCol, rimCol);
+      for(const z of drv) wheel(x, z, R, wCol, rimCol);
       for(const z of (c.lead||[]).concat(c.trail||[])) wheel(x, z, 0.26, wCol, rimCol);
     }
     if(drv.length>1 && (steam||c.rods)){

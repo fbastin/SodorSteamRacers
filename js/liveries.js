@@ -124,22 +124,77 @@ function getMavisCabTex(real){   // Ffarquhar Quarry Company lettering on Mavis'
   });
 }
 function getKanaSideTex(real){
-  const k='kanaSide|'+real; if(texCache[k]) return texCache[k];
+  // Streamlined All Engines Go livery mapped onto kanaBody2: u=0 (rear z=-1.96) -> u=1 (front z=1.48), v=0 (bottom y=0.62) -> v=1 (top crest)
+  const k='kanaSide2|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,256,(g,w,h)=>{
-    // v=0 (top of image) is crown y=2.08; v=1 (bottom) is skirt y=0.42
-    g.fillStyle = real ? '#8f49cf' : '#9b54db'; g.fillRect(0,0,w,h);
-    // subtle glossy top highlight along rounded bullet roof
-    const hi=g.createLinearGradient(0,0,0,h*0.32);
-    hi.addColorStop(0,'rgba(255,255,255,0.22)'); hi.addColorStop(1,'rgba(255,255,255,0)');
-    g.fillStyle=hi; g.fillRect(0,0,w,h*0.32);
-    // sleek Shinkansen E8 white & bright yellow speed stripes along the waistline
-    g.fillStyle='#ffffff'; g.fillRect(0,h*0.52,w,h*0.065);
-    g.fillStyle='#ffd53d'; g.fillRect(0,h*0.585,w,h*0.05);
-    // lighter lilac lower fairing wrapping down to the wheels
-    g.fillStyle = real ? '#c19eec' : '#ccadf5'; g.fillRect(0,h*0.68,w,h*0.32);
-    g.fillStyle='rgba(44,18,74,0.25)'; g.fillRect(0,h*0.675,w,h*0.012);
-    // dark recessed bogie shadow band right above rail height
-    g.fillStyle='rgba(36,16,58,0.16)'; g.fillRect(0,h*0.92,w,h*0.08);
+    const purp = real ? '#7739b8' : '#8745cc';
+    const yel  = real ? '#f0be22' : '#ffd22b';
+    const cream= real ? '#ece8dc' : '#f7f4e8';
+    const grey = real ? '#bcc1cc' : '#cdd2dc';
+    g.fillStyle = purp; g.fillRect(0,0,w,h);
+    // sleek subtle top sheen along the curved purple roof
+    const hi=g.createLinearGradient(0,0,0,h*0.26);
+    hi.addColorStop(0,'rgba(255,255,255,0.20)'); hi.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=hi; g.fillRect(0,0,w,h*0.26);
+    // sweeping golden-yellow outer chevron stripe from chin upward over the cab window and back to the tail
+    g.fillStyle = yel;
+    g.beginPath();
+    g.moveTo(512, 240);
+    g.quadraticCurveTo(458, 178, 392, 92);
+    g.quadraticCurveTo(356, 48, 300, 56);
+    g.lineTo(0, 108);
+    g.lineTo(0, 134);
+    g.lineTo(298, 86);
+    g.quadraticCurveTo(342, 80, 368, 114);
+    g.quadraticCurveTo(426, 192, 482, 248);
+    g.lineTo(512, 248);
+    g.closePath(); g.fill();
+    // wide cream/ivory racing flank nested neatly inside the yellow chevron
+    g.fillStyle = cream;
+    g.beginPath();
+    g.moveTo(494, 246);
+    g.quadraticCurveTo(436, 190, 374, 112);
+    g.quadraticCurveTo(346, 78, 294, 84);
+    g.lineTo(0, 130);
+    g.lineTo(0, 182);
+    g.lineTo(212, 166);
+    g.quadraticCurveTo(286, 160, 344, 196);
+    g.quadraticCurveTo(392, 224, 444, 248);
+    g.lineTo(494, 248);
+    g.closePath(); g.fill();
+    // sleek cool light-grey lightning/arrow band across the lower cream flank
+    g.fillStyle = grey;
+    g.beginPath();
+    g.moveTo(0, 152);
+    g.lineTo(132, 146);
+    g.lineTo(156, 166);
+    g.lineTo(268, 162);
+    g.quadraticCurveTo(336, 158, 386, 200);
+    g.lineTo(354, 212);
+    g.quadraticCurveTo(306, 182, 252, 182);
+    g.lineTo(0, 192);
+    g.closePath(); g.fill();
+    // crisp yellow rear accent wedge under tail cream band
+    g.fillStyle = yel;
+    g.beginPath(); g.moveTo(0, 182); g.lineTo(118, 178); g.lineTo(82, 194); g.lineTo(0, 198); g.closePath(); g.fill();
+    // thin cream lower pin-stripe sweeping right along the skirt edge
+    g.fillStyle = cream;
+    g.fillRect(0, 224, 512, 10);
+    g.fillStyle = purp;
+    g.fillRect(0, 234, 512, 16);
+    // sleek dark-indigo slanted cab side window (one bold window per side)
+    g.fillStyle = '#201542';
+    g.beginPath();
+    g.moveTo(398, 154);
+    g.quadraticCurveTo(380, 96, 336, 92);
+    g.lineTo(234, 106);
+    g.lineTo(256, 158);
+    g.closePath(); g.fill();
+    // subtle diagonal glossy glass highlight inside the cab window
+    g.fillStyle = 'rgba(130,110,195,0.28)';
+    g.beginPath(); g.moveTo(324, 96); g.lineTo(346, 94); g.lineTo(312, 155); g.lineTo(290, 156); g.closePath(); g.fill();
+    // faint lower shadow seam meeting the lilac skirt
+    g.fillStyle='rgba(30,12,56,0.26)'; g.fillRect(0, 246, 512, 10);
   });
 }
 let crownGeo = null;
