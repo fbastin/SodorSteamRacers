@@ -175,20 +175,25 @@ function playStep(S,bar,next,st,t,sd,tr,v,fin){
   if(fin&&P&&!S.horror&&st%2===1) DRUM.hat(t,0.25*v*DV);
   if(musicFill&&st===0){ DRUM.crash(t,0.6*v*DV); DRUM.kick(t,v*DV); musicFill=false; }
 }
-let musicFill=false, musicHold=0, musicMode='';
+let musicFill=false, musicHold=0, musicMode='', jukeTrack=null, jukeFin=false;
+const STYLE_LABELS=['Bright pop','Calypso','Rock','Folk','Sleigh bells','Night swing','Brass band','Harp','Western','Pipes','Reggae','Bluegrass','Organ jazz','Barn dance','Machine beat','Music box'];
+function setJukebox(ti, fin=false){ jukeTrack=ti; jukeFin=!!fin; musicStep=0; musicHold=0; if(AC) musicNextT=tnow()+0.03; if(ti!==null&&!musicOn) setMusic('on'); }
+function stopJukebox(){ if(jukeTrack!==null){ jukeTrack=null; jukeFin=false; musicStep=0; } }
 function tickMusic(){
   if(!AC) return;
   amb.tick();
   const running = audioClock!==null || AC.state==='running';
-  menuRecSync(running && musicOn && state==='menu');
-  if(!running || !musicOn || paused || (state==='race' && countdown>0)){ musicNextT=tnow()+0.04; return; }
-  const now=tnow(), mode = state==='menu' ? 'menu' : (player&&player.finished ? 'results' : 'race');
+  const jk = jukeTrack!==null && state==='menu';
+  menuRecSync(running && musicOn && (jk ? jukeTrack===-1 : state==='menu'));
+  if(!running || !musicOn || paused || (!jk && state==='race' && countdown>0)){ musicNextT=tnow()+0.04; return; }
+  const now=tnow(), mode = jk ? (jukeTrack===-1?'menu':'race') : (state==='menu' ? 'menu' : (player&&player.finished ? 'results' : 'race'));
   if(mode!==musicMode){ musicMode=mode; musicStep=0; if(mode!=='results') musicHold=0; }
   if(now<musicHold){ musicNextT=musicHold; return; }   // a jingle is playing
   if(mode==='menu' && menuRec.state!=='none'){ musicNextT=now+0.04; return; }   // the recorded theme plays (or is still loading)
-  if(mode!=='menu' && hollowOn()){ musicNextT=now+0.04; return; }   // Lantern Hollow has no music, only the wind
-  const race=mode==='race', fin=race&&player.lap>=raceLaps, def=trackDef(curTrack), S=race?(def.style||STYLES[curTrack]||STYLES[0]):MENU_STYLE, song=race?(def.song||SONG):MENU_SONG;
-  const sd=S.step*(fin?(S.horror?0.78:0.86):1), tr=(race?(def.key!=null?def.key:(TRACK_KEYS[curTrack]||0)):0)+(fin?(S.horror?-1:2):0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
+  if(!jk && mode!=='menu' && hollowOn()){ musicNextT=now+0.04; return; }   // Lantern Hollow has no music, only the wind
+  const race=mode==='race', jt=jk?jukeTrack:curTrack, fin=jk?(jukeTrack>=0&&jukeFin):(race&&player.lap>=raceLaps);
+  const def=trackDef(jt), S=race?(def.style||STYLES[jt]||STYLES[0]):MENU_STYLE, song=race?(def.song||SONG):MENU_SONG;
+  const sd=S.step*(fin?(S.horror?0.78:0.86):1), tr=(race?(def.key!=null?def.key:(TRACK_KEYS[jt]||0)):0)+(fin?(S.horror?-1:2):0), v=(mode==='results'?0.55:mode==='menu'?0.75:1)*(S.gain||1);
   if(musicNextT < now-0.05) musicNextT = now+0.02;
   while(musicNextT < now+0.12){
     const bi=Math.floor(musicStep/16)%song.length, st=musicStep%16;

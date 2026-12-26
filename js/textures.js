@@ -64,6 +64,7 @@ function drawAurora(g,W,H){   // northern lights: glowing curtains above the hor
   g.restore();
 }
 const glowTex = canvasTex(64,64,(g)=>{ const gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.5,'rgba(255,255,255,.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); });
+const blobShadowTex = canvasTex(64,64,(g)=>{ const gr=g.createRadialGradient(32,32,4,32,32,32); gr.addColorStop(0,'rgba(0,0,0,0.58)'); gr.addColorStop(0.6,'rgba(0,0,0,0.32)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); });
 const checkTex = canvasTex(256,32,(g,w,h)=>{ for(let x=0;x<16;x++)for(let y=0;y<2;y++){ g.fillStyle=(x+y)%2?'#111':'#fff'; g.fillRect(x*16,y*16,16,16);} });
 const bannerTex = canvasTex(512,64,(g,w,h)=>{ g.fillStyle='#b3261e'; g.fillRect(0,0,w,h); g.fillStyle='#ffd53d'; g.fillRect(0,0,w,5); g.fillRect(0,h-5,w,5); g.font='bold 44px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('START  •  FINISH',w/2,h/2+3); });
 const boxTex = canvasTex(64,64,(g)=>{ const gr=g.createLinearGradient(0,0,64,64); gr.addColorStop(0,'#ff5ea8'); gr.addColorStop(.5,'#ffd53d'); gr.addColorStop(1,'#4cc9ff'); g.fillStyle=gr; g.fillRect(0,0,64,64); g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(3,3,58,58); g.fillStyle='#fff'; g.font='bold 48px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',32,35); });

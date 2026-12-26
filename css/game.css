@@ -47,9 +47,19 @@ td{padding:4px 14px}
 tr.me{background:#ffd53d;color:#123;font-weight:bold}
 #results.many table{font-size:13.5px;margin:4px 8px} #results.many td{padding:1px 10px}
 #game{display:none;position:fixed;inset:var(--sat) var(--sar) var(--sab) var(--sal);pointer-events:none}   /* the race display and the touch buttons, within the edges of the screen */
-#hof,#opts,#tctl,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
-#hof::before,#hof::after,#opts::before,#opts::after,#pause::before,#pause::after,#ask::before,#ask::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
-#hof>*,#opts>*,#tctl>*,#howto>*,#pause>*,#gallery>*,#ask>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
+#hof,#ach,#juke,#opts,#tctl,#howto,#pause,#gallery,#ask{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(10,20,60,.93);overflow:auto;z-index:5;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+#hof::before,#hof::after,#ach::before,#ach::after,#juke::before,#juke::after,#opts::before,#opts::after,#pause::before,#pause::after,#ask::before,#ask::after,#results::before,#results::after{content:'';flex:1 0 0}   /* centred when they fit, from the top when they do not: a centred page taller than the screen would have its top cut off out of reach */
+#hof>*,#ach>*,#juke>*,#opts>*,#tctl>*,#howto>*,#pause>*,#gallery>*,#ask>*,#results>*{flex-shrink:0}   /* and taller than the screen, they scroll rather than squeeze their blocks together */
+.agrid,.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;width:min(980px,94vw);margin:8px 0 10px}
+.acard{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,30,.65);border:2px solid #fff2;opacity:.7}
+.acard.done{border-color:#ffd53d;background:rgba(20,40,120,.82);opacity:1}
+.acard i{font-style:normal;font-size:28px;flex:none}
+.acard b{display:block;font-size:15px} .acard span{display:block;font-size:12px;opacity:.85;margin-top:2px} .acard small{display:block;font-size:11px;color:#7dff7a;margin-top:3px}
+.jbtn{display:flex;flex-direction:column;align-items:flex-start;margin:0;padding:10px 14px;border-radius:12px;background:rgba(0,0,30,.72);color:#fff;border:2px solid #fff2;box-shadow:none;text-align:left;font-size:14px}
+.jbtn:active{transform:none;box-shadow:none}
+.jbtn:hover{border-color:#fff8}
+.jbtn.sel{border-color:#ffd53d;background:rgba(20,40,120,.9);color:#ffd53d}
+.jbtn span{font-size:11.5px;font-weight:normal;opacity:.75;margin-top:2px}
 #hof .row{margin:14px 12px}
 #gallery{justify-content:flex-start;padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal))}
 #galTop{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;max-width:1240px;margin:4px 0 6px}
@@ -186,12 +196,12 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo .sw{width:44px;height:44px;line-height:44px;font-size:18px;margin:0;text-align:center;flex:none}
 #engInfo b{display:block;font-size:22px} #engInfo .kind{font-size:12px;margin:0}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
-#chars{max-width:1050px}   /* the twenty-one engines in two rows, eleven and ten */
-#chars.extra{max-width:1150px}   /* twenty-three when Shed 17 adds Cheston and Chuff Captain: twelve and eleven */
+#chars{max-width:1150px}   /* the twenty-four engines in two rows of twelve */
+#chars.extra{max-width:1240px}   /* twenty-six when Shed 17 adds Cheston and Chuff Captain: two rows of thirteen */
 #chars .card{width:73px;padding:5px 3px} #chars .card .sw{width:28px;height:28px;line-height:28px;font-size:13px}
 #chars .card b{font-size:13.5px}
-@media (min-width:761px) and (max-width:1060px){ #chars{gap:4px} #chars .card{width:min(73px,calc((100vw - 56px)/11 - 12px))} }   /* a narrow window: still eleven in a row */
-@media (min-width:761px) and (max-width:1160px){ #chars.extra{gap:4px} #chars.extra .card{width:min(73px,calc((100vw - 56px)/12 - 12px))} }
+@media (min-width:761px) and (max-width:1160px){ #chars{gap:4px} #chars .card{width:min(73px,calc((100vw - 56px)/12 - 12px))} }   /* a narrow window: still twelve in a row */
+@media (min-width:761px) and (max-width:1260px){ #chars.extra{gap:4px} #chars.extra .card{width:min(73px,calc((100vw - 56px)/13 - 12px))} }
 .mfoot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 12px}
 .mfoot button{margin:8px 0 14px}
 #seasonList{max-width:880px} .sitem{display:flex;flex-direction:column;align-items:center;width:96px;font-size:11px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:10px;background:rgba(0,0,30,.6)}
@@ -209,7 +219,8 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 .rgrp button.trk:hover:not(:disabled){border-color:#fff8}
 .rgrp button.trk:disabled{opacity:.35;cursor:default}
 .rgrp .rval{min-width:34px;text-align:center;font-size:14px;color:#ffd53d}
-#itemsPick .trk{padding:5px 10px;font-size:14px}
+#itemsPick .trk,#mirrorPick .trk{padding:5px 10px;font-size:14px}
+#weatherVal{min-width:52px}
 #hofTracks{max-width:980px} #hofTracks .trk{font-size:13px;padding:6px 11px}
 @media (max-width:760px){
   #pos{font-size:58px} #pos small{font-size:24px}
@@ -237,7 +248,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #chars .card{width:min(62px,calc((100vw - 28px)/5 - 10px));margin:0;padding:3px 2px} #chars .card .sw{display:block;width:24px;height:24px;line-height:24px;font-size:12px;margin:0 auto 1px} #chars .card b{font-size:12px;white-space:nowrap}
   #resumes button{font-size:14px;padding:8px 12px;margin:4px 0;text-wrap:balance}   /* its two lines of even length */
   #mHome .spacer{min-height:12px}   /* the engine shows through the blocks */
-  #mHome .btns button{font-size:14px;padding:8px 10px;margin:5px 4px 9px} #mHome .fullBtn .flabel{display:none}   /* the full screen button as its sign only */
+  #mHome .btns button{font-size:13px;padding:6px 8px;margin:3px 3px 6px} #mHome .fullBtn .flabel,#mHome .blabel{display:none}   /* compact icon buttons so they stay compact on small screens */
 }
 @media (orientation:portrait) and (max-width:520px) and (max-height:620px){   /* a small phone, such as an iPhone SE in Safari (about 375x550): a smaller title and closer modes, so both resume buttons fit too */
   #mHome h1{margin-top:1vh} #mHome h1 .ch1{font-size:26px} #mHome h1 .ch2{font-size:12.5px;letter-spacing:1px}
@@ -245,7 +256,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #resumes button{padding:6px 12px} #mHome .btns button{margin:4px 4px 7px}
 }
 @media (orientation:landscape) and (max-height:520px){   /* a phone held sideways, or any low and wide window: each menu screen without scrolling */
-  #mHome .fullBtn .flabel{display:none}   /* the full screen button as its sign only, so the buttons keep to one row */
+  #mHome .fullBtn .flabel,#mHome .blabel{display:none}   /* compact icon buttons so the row fits on one line */
   .mstep{flex-shrink:0} .mtop{padding-top:3px} .mtop .mtitle{font-size:14.5px}   /* a screen too low for its blocks scrolls rather than squeezing them together */
   /* home: the title and the saved games on the left, the modes on the right, the other buttons below */
   #mHome.on{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr auto;grid-template-areas:". modes" "title modes" "resumes modes" ". modes" "btns btns";padding-bottom:0}
@@ -257,8 +268,8 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   /* engine: the engines on the left, the chosen one's details on the right, the engine itself in between */
   #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
-  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(6,auto);gap:4px;align-self:center;max-width:none;margin:4px 8px}
-  #chars .card{width:56px;padding:2px 3px} #chars .card .sw{display:block;width:22px;height:22px;line-height:22px;font-size:11px;margin:0 auto 1px} #chars .card b{font-size:12px;white-space:nowrap}
+  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(6,auto);gap:3px;align-self:center;max-width:none;margin:4px 8px}
+  #chars .card{width:54px;padding:2px 2px} #chars .card .sw{display:block;width:20px;height:20px;line-height:20px;font-size:10.5px;margin:0 auto 1px} #chars .card b{font-size:11.5px;white-space:nowrap}
   #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:212px;box-sizing:border-box;padding:8px 12px;margin:0 8px 6px}
   #engInfo .sw{width:36px;height:36px;line-height:36px;font-size:15px} #engInfo b{font-size:18px} #engInfo .kind{font-size:11px} #engInfo .st{width:100%}
   #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:212px;box-sizing:border-box;margin:0 8px}
@@ -277,11 +288,12 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   .rgrp{padding:2px 5px;gap:3px;font-size:11.5px}
   .rgrp button.trk{padding:2px 7px;font-size:13px}
   .rgrp .rval{min-width:26px;font-size:11.5px}
-  #itemsPick .trk{padding:3px 7px;font-size:11.5px}
+  #itemsPick .trk,#mirrorPick .trk{padding:3px 7px;font-size:11.5px}
+  #weatherVal{min-width:40px}
   #mTrack .btns{grid-area:go;align-self:center} #mTrack .btns button{font-size:15.5px;padding:7px 16px;margin:3px 4px 6px}
   /* the pages over the menu and the race: smaller titles and tighter rows, the options in two columns */
-  #hof h1,#opts h1,#tctl h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
-  #hof>button,#opts>button,#tctl>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}
+  #hof h1,#ach h1,#juke h1,#opts h1,#tctl h1,#howto h1,#gallery h1,#pause h1,#resTitle{font-size:24px;margin:6px 0 2px}
+  #hof>button,#ach>button,#juke>button,#opts>button,#tctl>button,#howto>button,#gallery>button,#results button{font-size:17px;padding:8px 26px;margin:6px 8px 10px}
   #resTitle{margin:4px 0 0} #results button{margin:4px 8px 6px}   /* room for a season's two tables */
   #hof h2,#opts h2,#tctl h2,#results h2{font-size:12px;min-height:0;margin:3px 14px}
   #tctl h2{max-width:calc(100% - 340px)}   /* between the touch buttons' two groups, each up to 166 px wide */

@@ -1,7 +1,7 @@
 // Sodor Steam Racers · game state: seasons and cups and their saves, starting a race, Hall of Fame
 'use strict';
 /* ---------- game state ---------- */
-let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0, raceLaps=LAPS, raceItems=true;
+let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0, raceLaps=LAPS, raceItems=true, raceMirror=false, raceWeather='';
 const champ = () => mode==='season'||mode==='cup';   // races that score points: a season or a cup
 const solo = () => mode==='trial'||mode==='hollow';   // alone on the track, without items: a time trial or the hidden mode (hollow.js)
 const menuTrack = () => mode==='cup' ? CUPS[selCup].tracks[0] : selTrack;   // the track shown behind the menu
@@ -15,13 +15,20 @@ const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.ra
 const rivals = (n=settings.rivals) => shuffle(CHARS.map((_,i)=>i).filter(i=>i!==selChar)).slice(0, clamp(n,0,CHARS.length-1));
 const aiSkill = (g,n=8) => 0.93 + 0.084*(n>1?1-g/(n-1):0.5) + rand(0,0.02);
 
+const blobShadowGeo = new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2);
+const blobShadowMat = new THREE.MeshBasicMaterial({map:blobShadowTex, transparent:true, depthWrite:false});
+function attachBlobShadow(m, c){
+  const bs=new THREE.Mesh(blobShadowGeo, blobShadowMat);
+  bs.scale.set(1.18*c.scale, 1, m.userData.len*0.56); bs.position.y=0.06;
+  bs.visible=!renderer.shadowMap.enabled; m.add(bs); return bs;
+}
 function makeKart(ci, grid, isAI, skill, total=8){
   const c=CHARS[ci], m=buildEngine(c); dyn.add(m); if(headlightStrength(T.def)) addHeadlight(m, headlightStrength(T.def));
   const step=total>8?4:5, row=Math.floor(grid/2), idx=T.N-4-row*step, lat=grid%2?-2.8:2.8;
   const k={c, ci, mesh:m, body:m.userData.body, ai:isAI, isPlayer:!isAI, x:0, z:0, h:Math.atan2(T.tx[idx],T.tz[idx]), speed:0,
     idx, lap:0, maxLap:0, lat, spin:0, inv:0, boost:0, item:null, pending:0, pendItem:null, itemT:0, drift:0, driftDir:0,
     off:rand(-3,3), offT:0, skill, finished:false, finishTime:0, smokeT:0, wp:0, sv:0, dustT:0, rank:grid+1, rad:0.9+m.userData.len*0.1,
-    mass:m.userData.len, charges:0, shield:0, draft:0, padCD:0, padSeen:null, padAim:false, stuckT:0, bestProg:0, tier:0, spinMax:1.3, shieldMesh:null};
+    mass:m.userData.len, charges:0, shield:0, draft:0, padCD:0, padSeen:null, padAim:false, stuckT:0, bestProg:0, tier:0, spinMax:1.3, shieldMesh:null, shadowMesh:attachBlobShadow(m,c)};
   const sm=new THREE.Mesh(shieldGeo,new THREE.MeshBasicMaterial({color:C(0x7fd4ff),transparent:true,opacity:0.22,depthWrite:false}));   // Buffer Shield bubble
   sm.scale.set(1.3,1.45,m.userData.len/(2*c.scale)+0.45); sm.position.y=1.3; sm.visible=false; m.add(sm); k.shieldMesh=sm;
   trackPoint(idx,lat,k); return k;
@@ -67,6 +74,30 @@ function beginFromMenu(){
 }
 /* cup trophies: the best final place in each cup, for each difficulty */
 const TROPHY_KEY='ssr_cups_v1', MEDALS=['🥇','🥈','🥉'];
+/* achievements: lightweight badges kept in localStorage */
+const ACH_KEY='ssr_ach_v1';
+const ACHS=[
+  {id:'first_win',  icon:'🏁', name:'First Victory',       desc:'Win a race against rivals'},
+  {id:'rocket',     icon:'🚀', name:'Right on Time',       desc:'Land a Rocket Start'},
+  {id:'turbo3',     icon:'💜', name:'Purple Sparks',       desc:'Release a level 3 mini-turbo'},
+  {id:'slipstream', icon:'💨', name:'Draft Master',        desc:'Trigger a slipstream boost'},
+  {id:'cup_win',    icon:'🏆', name:'Cup Champion',        desc:'Win any Cup (3+ rivals)'},
+  {id:'cup_hard',   icon:'👑', name:'Express Legend',      desc:'Win any Cup on Hard'},
+  {id:'season_win', icon:'🚂', name:'Controller of Sodor', desc:'Win a full Season'},
+  {id:'ghost_beat', icon:'👻', name:'Ghost Buster',        desc:'Beat a saved Time Trial ghost'},
+  {id:'full_field', icon:'🎉', name:'Packed Yard',         desc:'Finish a race with 15+ rivals'},
+  {id:'mirror_win', icon:'⇄',  name:'Wrong Way Round',     desc:'Win a race in Mirror mode'},
+];
+function loadAchs(){ try{ const a=JSON.parse(localStorage.getItem(ACH_KEY)); return a&&typeof a==='object'&&!Array.isArray(a)?a:{}; }catch(e){ return {}; } }
+let achData = loadAchs();
+function unlockAch(id){
+  if(achData[id]) return false;
+  const a=ACHS.find(x=>x.id===id); if(!a) return false;
+  achData[id]=new Date().toISOString().slice(0,10);
+  try{ localStorage.setItem(ACH_KEY, JSON.stringify(achData)); }catch(e){}
+  if(typeof toast==='function') toast(a.icon+' Achievement: <b>'+a.name+'</b>', 2.8);
+  return true;
+}
 function cupRecords(){ try{ const r=JSON.parse(localStorage.getItem(TROPHY_KEY)); return r&&typeof r==='object' ? r : {}; }catch(e){ return {}; } }
 function cupBest(ci,di){ const r=cupRecords()[CUPS[ci].name], v=r&&r[DIFFS[di].name]; return Number.isInteger(v)&&v>0 ? v : 0; }
 function saveCupResult(ci,di,place){   // true when it beats the best place so far
@@ -79,6 +110,8 @@ function launchRace(){
   curTrack = hollowOn() ? HOLLOW.ti : champ() ? season.tracks[season.round] : selTrack;
   raceLaps = solo() ? LAPS : champ() ? season.laps : clamp(settings.laps,1,MAX_LAPS);
   raceItems = solo() ? false : champ() ? season.items : !!settings.items;
+  raceMirror = mode==='single' && !!settings.mirror;
+  raceWeather = mode==='single' ? (settings.weather||'') : '';
   buildWorld(curTrack); previewEngine=null;
   dyn=new THREE.Group(); world.add(dyn);
   karts=[]; boxes=[]; slicks=[]; trucks=[]; rings=[]; finishOrder=[]; smoke.length=0; pads=[]; signals=[];
@@ -106,13 +139,14 @@ function launchRace(){
 }
 function toMenu(){
   menuStep = state==='race'&&!champ()&&!hollowOn() ? 'track' : 'home'; leaveHollow();
-  state='menu'; season=null; paused=false; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; if($('tctl').style.display==='flex') closeTouchCtl(); $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; if(typeof stopGalleryJob==='function') stopGalleryJob(); $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
+  state='menu'; season=null; paused=false; raceMirror=false; raceWeather=''; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; if($('tctl').style.display==='flex') closeTouchCtl(); $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; if($('ach')) $('ach').style.display='none'; if($('juke')) $('juke').style.display='none'; if(typeof stopGalleryJob==='function') stopGalleryJob(); if(typeof stopJukebox==='function') stopJukebox(); $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
   buildWorld(menuTrack()); previewEngine=null; showPreview(); if(window.refreshMenu) refreshMenu();
 }
 function showPreview(){
   if(state!=='menu'||!world) return;
   if(previewEngine) drop(previewEngine);
   previewEngine=buildEngine(CHARS[selChar]); previewEngine.position.set(T.px[0],0,T.pz[0]); previewEngine.rotation.y=Math.atan2(T.tx[0],T.tz[0]); world.add(previewEngine);
+  attachBlobShadow(previewEngine, CHARS[selChar]);
   if(headlightStrength(T.def)) addHeadlight(previewEngine, headlightStrength(T.def));
 }
 function flash(text, sec){ $('msg').textContent=text; flashT=sec; flashMsg=text; }

@@ -7,7 +7,7 @@ const stick = {x:0, y:0}, stickHeld = new Map();   // the joystick (menu.js): ho
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
 const stickOn = () => settings.steer==='stick';   // Steering on Joystick (Options, Touch controls)
 const autoGas = () => touchMode && !stickOn();   // a touch screen accelerates by itself, but with the joystick, which has its own gas
-const OVERLAYS = ['ask','tctl','hof','opts','howto','gallery'];   // a question first: it can be asked over another page; the touch controls, opened from the options, before them
+const OVERLAYS = ['ask','tctl','hof','ach','juke','opts','howto','gallery'];   // a question first: it can be asked over another page; the touch controls, opened from the options, before them
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
   if(typeof navigator==='undefined'||!navigator.getGamepads) return null;
@@ -55,7 +55,8 @@ let menuTrackTimer=0;
 function showMenuTrack(){   // the scenery behind the menu follows the chosen track or cup once the choice rests: building it takes a moment
                             // (most of a second on a phone), so the menu answers first, and running through the tracks builds only the last
   clearTimeout(menuTrackTimer);
-  menuTrackTimer=setTimeout(()=>{ const ti=menuTrack(); if(state==='menu'&&(!T||T.def!==TRACKS[ti])){ buildWorld(ti); previewEngine=null; showPreview(); } },250);
+  menuTrackTimer=setTimeout(()=>{ const ti=menuTrack(), wantW=mode==='single'?settings.weather:'', wantM=mode==='single'&&!!settings.mirror;
+    if(state==='menu'&&(!T||(T.baseDef||T.def)!==TRACKS[ti]||T.weather!==wantW||!!T.mirror!==wantM)){ buildWorld(ti); previewEngine=null; showPreview(); } },250);
 }
 /* the menu screens: home (mode and saved games), engine, then track or cup */
 let menuStep='home';
@@ -98,6 +99,7 @@ function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeas
    left and right choose at once, as on the menu's cards; on buttons they only move the cursor, and Enter or A presses. The cursor is
    a white ring while the keyboard or a controller is in use, until the next click or touch. */
 const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', tctl:'#tctlList .row, #tctlClose', hof:'#hofKinds, #hofTracks, #hofClose',
+  ach:'#achClose', juke:'#jukeMode, #jukeList, #jukeClose',
   gallery:'#galTop, #galGrid, #galClose', howto:'#howClose', ask:'#ask .btns'};
 // the cursor in the menu or on the pause page, in a page over the menu, in the touch controls (over the options, which keep theirs), and on a question
 const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}, sub:{at:'', row:0, col:0}, ask:{at:'', row:0, col:0}};
@@ -105,11 +107,11 @@ const shownEl = e => !!e && e.getClientRects().length>0;
 function navLines(){   // the lines of the screen shown, top to bottom. main: the menu's cards; pick: choices; slider; keys: buttons
   const all=sel=>[...document.querySelectorAll(sel)].filter(shownEl), ov=openOverlay();
   if(ov) return all(PAGE_LINES[ov]).map(el=>el.tagName==='BUTTON'?{kind:'keys', items:[el]} : el.tagName==='INPUT'?{kind:'slider', items:[el]}
-    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : el.classList.contains('btns')?{kind:'keys', items:[...el.children].filter(shownEl)} : {kind:'pick', items:[...el.children]});
+    : el.id==='galGrid'?{kind:'keys', items:all('#galGrid .gbtn')} : el.id==='jukeList'?{kind:'keys', items:all('#jukeList button')} : el.classList.contains('btns')?{kind:'keys', items:[...el.children].filter(shownEl)} : {kind:'pick', items:[...el.children]});
   if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
   if(state!=='menu') return [];
   if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
-  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('raceOpts'))?[{kind:'pick', items:[...$('diffs').children]},{kind:'step', items:[$('lapsOpt')]},{kind:'step', items:[$('rivalsOpt')]},{kind:'pick', items:[...$('itemsPick').children]}]:[])];
+  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('raceOpts'))?[{kind:'pick', items:[...$('diffs').children]},{kind:'step', items:[$('lapsOpt')]},{kind:'step', items:[$('rivalsOpt')]},{kind:'pick', items:[...$('itemsPick').children]},...(shownEl($('mirrorOpt'))?[{kind:'pick', items:[...$('mirrorPick').children]}]:[]),...(shownEl($('weatherOpt'))?[{kind:'step', items:[$('weatherOpt')]}]:[])]:[])];
   return [{kind:'main'}];
 }
 function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
@@ -161,7 +163,7 @@ function navEnter(){   // Enter or A: press the button the cursor is on; on the 
   else if(state==='menu') menuConfirm();
   navShow(false);
 }
-function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ if(ov==='tctl') closeTouchCtl(); else $(ov).style.display='none'; navShow(false); } }   // closing a question answers no
+function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ if(ov==='tctl') closeTouchCtl(); else { if(ov==='juke'&&typeof stopJukebox==='function') stopJukebox(); $(ov).style.display='none'; } navShow(false); } }   // closing a question answers no
 function navShow(scroll){   // the ring on the element the cursor is on (on the menu's cards, the chosen card already shows it)
   document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const lines=navLines(), s=navState(lines), line=lines[s.row];

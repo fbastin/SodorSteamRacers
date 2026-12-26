@@ -24,6 +24,7 @@ function buildMenu(){
   $('steer').innerHTML='<div class="trk" data-i="stick">Joystick</div><div class="trk" data-i="buttons">◀ ▶ Buttons</div><div class="trk" data-i="sides">Screen sides</div>';
   $('diffs').innerHTML=DIFFS.map((d,i)=>'<div class="trk" data-i="'+i+'">'+d.name+'</div>').join('');
   $('itemsPick').innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
+  $('mirrorPick').innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
   const mark=()=>{
     document.querySelectorAll('#menu .mstep').forEach(e=>e.classList.toggle('on',e.id===STEP_IDS[menuStep]));
     document.querySelectorAll('#modes .mbtn').forEach(e=>e.classList.toggle('sel',e.dataset.i===mode));
@@ -56,12 +57,17 @@ function buildMenu(){
     const nRiv=raceRivalCount(), lapWord=settings.laps===1?'lap':'laps';
     $('lapsVal').textContent=settings.laps; $('rivalsVal').textContent=nRiv===0?'Solo':nRiv;
     document.querySelectorAll('#itemsPick .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings.items));
+    document.querySelectorAll('#mirrorPick .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings.mirror));
+    $('mirrorOpt').style.display = mode==='single' ? 'flex' : 'none';
+    $('weatherOpt').style.display = mode==='single' ? 'flex' : 'none';
+    const wObj = WEATHERS.find(w=>w.id===settings.weather) || WEATHERS[0];
+    $('weatherVal').textContent = wObj.name;
     $('lapsOpt').querySelector('.dec').disabled=settings.laps<=1;
     $('lapsOpt').querySelector('.inc').disabled=settings.laps>=MAX_LAPS;
     $('rivalsOpt').querySelector('.dec').disabled=nRiv<=(champ()?1:0);
     $('rivalsOpt').querySelector('.inc').disabled=nRiv>=CHARS.length-1;
     let d=(MODES.find(m=>m.id===mode)||HOLLOW).desc||'';
-    if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+'.';
+    if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+(settings.mirror?' · mirror':'')+(settings.weather?' · '+wObj.name.toLowerCase():'')+'.';
     else if(mode==='cup') d='Four races ('+settings.laps+' '+lapWord+') against the same '+nRiv+' engine'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+', saved after every race. '+(nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.');
     else if(mode==='season') d='A championship over all '+TRACKS.length+' tracks ('+settings.laps+' '+lapWord+', '+nRiv+' rival'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+'), saved after every race.';
     else if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
@@ -85,6 +91,11 @@ function buildMenu(){
   pick('tracks','.trk',i=>{ selTrack=+i; showMenuTrack(); });
   pick('diffs','.trk',i=>{ diff=+i; });
   pick('itemsPick','.trk',i=>{ settings.items=i==='on'; saveSettings(); });
+  pick('mirrorPick','.trk',i=>{ settings.mirror=i==='on'; saveSettings(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
+  $('weatherOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b) return; initAudio(); sfx.click();
+    const cur=Math.max(0,WEATHER_IDS.indexOf(settings.weather));
+    settings.weather=WEATHER_IDS[(cur+(+b.dataset.d)+WEATHER_IDS.length)%WEATHER_IDS.length];
+    saveSettings(); buildWorld(menuTrack()); previewEngine=null; showPreview(); mark(); };
   $('lapsOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return; initAudio(); sfx.click(); settings.laps=clamp(settings.laps+(+b.dataset.d),1,MAX_LAPS); saveSettings(); mark(); };
   $('rivalsOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return; initAudio(); sfx.click(); settings.rivals=clamp(raceRivalCount()+(+b.dataset.d),champ()?1:0,CHARS.length-1); saveSettings(); mark(); };
   pick('gfx','.trk',i=>{ setGfx(i); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
@@ -123,6 +134,9 @@ const ENGINE_INFO = {
   Cheston:{ cat:'tender', bio:'Wide-eyed teal 4-4-0 tender engine from Sodorland, built like Edward with oval buffers, a tall brass-capped funnel, three graduated brass whistles and bold CHESTON lettering on his tender.', whistle:'Haunting three-pipe steam whistle · Urgent short & long call' },
   Douglas:{ cat:'tender', bio:'Dependable black #10 Scottish 0-6-0 tender engine, Donald\'s twin from the Caledonian Railway, with red-and-white lining, a brass safety valve and red nameplates on his smokebox. Slightly livelier off the mark and nimbler through bends than Donald.', whistle:'Warm Scottish steam whistle · Short & sturdy blast' },
   'Chuff Captain':{ cat:'tender', bio:'Grim steel-grey LMS Black Five 4-6-0 unleashed with Shed 17, with rusted crimson lining, smokebox nameplates, heavy CAPTAIN tender lettering and murky smoke. Fierce express speed with stronger pull than Gordon.', whistle:'Deep tritone steam whistle · Brooding double blast' },
+  Spencer:{ cat:'tender', bio:'Gleaming silver streamlined A4 Pacific with black lining and SPENCER lettering along his tender. Fastest top speed on the rails with massive express weight.', whistle:'Deep A4 two-chime whistle · Commanding double blast' },
+  Hiro:   { cat:'tender', bio:'Noble black-and-gold Japanese 2-8-2 Mikado with gold-rimmed smoke deflectors, top headlamp, four driving axles and HIRO nameplates. Heavy, steady and powerful on long straights.', whistle:'Rich deep Mikado whistle · Long resonant double' },
+  Salty:  { cat:'other',  bio:'Cheerful crimson BR Class 07 dockyard diesel shunter #2991 with coupling rods and hazard aprons. Nimble and lively off the mark with a booming harbour horn.', whistle:'Deep dockyard dual horn · Hearty double honk' },
 };
 const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};
@@ -263,6 +277,28 @@ $('galGrid').onclick=e=>{
 $('hofBtn').onclick=()=>{ initAudio(); showHof(selTrack, hofKind()); }; $('hofClose').onclick=()=>{ $('hof').style.display='none'; };
 $('hofTracks').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(+c.dataset.i); };
 $('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTrack, c.dataset.i); };
+function showAch(){
+  const n=ACHS.filter(a=>achData[a.id]).length;
+  $('achSum').textContent = n+' / '+ACHS.length+' unlocked';
+  $('achList').innerHTML = ACHS.map(a=>{ const d=achData[a.id]; return '<div class="acard'+(d?' done':'')+'"><i>'+a.icon+'</i><div><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span>'+(d?'<small>Unlocked '+d+'</small>':'<small class="dim">Locked</small>')+'</div></div>'; }).join('');
+  $('ach').style.display='flex'; $('ach').scrollTop=0; syncClouds();
+}
+$('achBtn').onclick=()=>{ initAudio(); sfx.click(); showAch(); }; $('achClose').onclick=()=>{ $('ach').style.display='none'; };
+let jukeUI='normal';
+function renderJuke(){
+  $('jukeMode').innerHTML='<div class="trk'+(jukeUI==='normal'?' sel':'')+'" data-m="normal">Normal tempo</div><div class="trk'+(jukeUI==='final'?' sel':'')+'" data-m="final">Final lap</div><div class="trk'+(jukeTrack===null?' sel':'')+'" data-m="stop">■ Stop</div>';
+  const rows=[{ti:-1, name:'Menu Theme', style:'Recorded folk theme'}];
+  TRACKS.forEach((t,i)=>rows.push({ti:i, name:t.name, style:t.style&&t.style.horror?'Horror drone':(STYLE_LABELS[i]||'Synth')}));
+  $('jukeList').innerHTML=rows.map(r=>{ const on=jukeTrack===r.ti; return '<button type="button" class="jbtn'+(on?' sel':'')+'" data-ti="'+r.ti+'"><b>'+(on?'♪ ':'')+esc(r.name)+'</b><span>'+esc(r.style)+'</span></button>'; }).join('');
+}
+function showJuke(){ renderJuke(); $('juke').style.display='flex'; $('juke').scrollTop=0; syncClouds(); }
+$('jukeBtn').onclick=()=>{ initAudio(); sfx.click(); showJuke(); };
+$('jukeClose').onclick=()=>{ stopJukebox(); $('juke').style.display='none'; };
+$('jukeMode').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click();
+  if(t.dataset.m==='stop') stopJukebox(); else { jukeUI=t.dataset.m; if(jukeTrack!==null&&jukeTrack>=0) setJukebox(jukeTrack, jukeUI==='final'); }
+  renderJuke(); };
+$('jukeList').onclick=e=>{ const b=e.target.closest('.jbtn'); if(!b) return; initAudio(); sfx.click();
+  const ti=+b.dataset.ti; if(jukeTrack===ti) stopJukebox(); else setJukebox(ti, jukeUI==='final'); renderJuke(); };
 try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;

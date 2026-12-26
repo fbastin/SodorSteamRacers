@@ -407,6 +407,17 @@ function buildEngine(c){
         cyl(0.04,0.04,0.34,E.brass,0.24,c.saddle?2.24:by+bR+0.12,-0.28,false,false);
       }
       if(L>0.6) for(const x of [-0.5,0.5]) box(0.12,0.42,0.75,E.black,x*1.45,0.98,1.25+L);
+      if(c.smokeDefl){   // Hiro: gold-rimmed smoke deflectors flanking the smokebox
+        const dTrim = toon(nat(c.trim||0xd4a42c));
+        const nt = c.nameplate ? getNameplateTex(c.nameplate, rl) : null;
+        const nm = nt ? (rl ? new THREE.MeshPhysicalMaterial({map:nt, roughness:0.36, metalness:0.25, clearcoat:0.8, clearcoatRoughness:0.2, envMapIntensity:0.6}) : new THREE.MeshToonMaterial({map:nt, gradientMap:gradMap})) : null;
+        for(const sx of [-1,1]){
+          box(0.05,0.88,1.02,E.black,sx*(bR+0.24),by+0.12,1.12+L);
+          box(0.06,0.045,1.04,dTrim,sx*(bR+0.24),by+0.57,1.12+L,false);
+          box(0.06,0.90,0.045,dTrim,sx*(bR+0.24),by+0.12,1.64+L,false);
+          if(nm){ const pm=mesh(new THREE.PlaneGeometry(0.68,0.22),nm,sx*(bR+0.27),by+0.14,1.12+L,n); pm.rotation.y=sx*Math.PI/2; pm.userData.noShadow=true; }
+        }
+      }
     }
 
     // authentic headlamp placement per engine
@@ -518,9 +529,11 @@ function buildEngine(c){
     for(const x of [-0.36,0.36]){ win(0.42,0.34,x,2.08,-0.465,0); win(0.42,0.38,x,1.95,-1.575,Math.PI); }
     // lower narrower front engine bonnet (hood)
     box(1.26,1.04,2.14,body,0,1.30,0.58);
-    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); hoodTop.scale.set(1,0.22,1);
-    const dSideMat = rl ? new THREE.MeshLambertMaterial({map:getDieselSideTex(true)}) : new THREE.MeshBasicMaterial({map:getDieselSideTex(false)});
+    const hoodTop=cyl(0.63,0.63,2.14,body,0,1.82,0.58,true); if(c.sideCol) hoodTop.scale.set(1,1,0.22); else hoodTop.scale.set(1,0.22,1);
+    const dSideMat = c.sideCol ? toon(c.sideCol) : (rl ? new THREE.MeshLambertMaterial({map:getDieselSideTex(true)}) : new THREE.MeshBasicMaterial({map:getDieselSideTex(false)}));
     for(const sx of [-1,1]){ const p=mesh(new THREE.PlaneGeometry(2.04,0.96),dSideMat,sx*0.635,1.30,0.58,n); p.rotation.y=sx*Math.PI/2; p.userData.noShadow=true; }
+    if(c.cabText){ const ct=textTex(c.cabText, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', '#f2c84b', '#181920', 8, 50, 1, texCache, 'cabText|'+c.cabText+'|gold|'+rl), cm=new THREE.MeshBasicMaterial({map:ct, transparent:true});
+      for(const sx of [-1,1]){ const m=mesh(new THREE.PlaneGeometry(0.84,0.31),cm,sx*0.758,1.34,-1.02,n); m.rotation.y=sx*Math.PI/2; m.userData.noShadow=true; } }
     // exhaust stack & top radiator vent
     cyl(0.08,0.09,0.32,E.iron,0,2.08,-0.25,false,false);
     box(0.7,0.08,0.65,E.grey,0,1.94,1.12,false);

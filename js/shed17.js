@@ -38,7 +38,7 @@ const SHED17={
 };
 let shedTyped='', shedArmT=0, shedHoldT=0, shedDown=null, shedSkel=null;
 const shed17Unlocked = () => TRACKS.includes(SHED17.track);
-const shed17Active = () => !!(T && T.def === SHED17.track);
+const shed17Active = () => !!(T && (T.baseDef || T.def) === SHED17.track);
 function syncSeasonMode(){
   const m=MODES.find(x=>x.id==='season'); if(!m) return;
   m.tag='The championship over all '+TRACKS.length+' tracks';

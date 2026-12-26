@@ -14,7 +14,7 @@ function setLights(n){   // railway signal lights: n red lamps lit, 4 = all gree
 }
 function launchStart(){   // rocket start: accelerate in the moment just before GO; too early stalls the engine
   if(!player.ai&&startPress>0){
-    if(startPress<=1.55){ player.boost=Math.max(player.boost,1.2); flash('ROCKET START!',1.3); sfx.rocket(); }
+    if(startPress<=1.55){ player.boost=Math.max(player.boost,1.2); flash('ROCKET START!',1.3); sfx.rocket(); unlockAch('rocket'); }
     else if(startPress>2.5){ player.spin=0.7; player.spinMax=0.7; flash('TOO EARLY!',1.3); sfx.stall(); }
   }
   for(const k of karts) if(k.ai&&Math.random()<0.2+(k.skill-0.93)*4) k.boost=Math.max(k.boost,0.8);
@@ -198,7 +198,7 @@ function updateKart(k, dt){
   if(countdown<=0&&!k.finished&&k.speed>c.speed*0.6&&k.boost<=0&&k.spin<=0){ let tow=false;
     for(const o of karts){ if(o===k) continue; const dx=o.x-k.x, dz=o.z-k.z, f=dx*fx+dz*fz; if(f>2&&f<15&&Math.abs(dx*fz-dz*fx)<1.7){ tow=true; break; } }
     k.draft=tow?k.draft+dt:Math.max(0,k.draft-dt*2);
-    if(k.draft>1.3){ k.draft=0; k.boost=Math.max(k.boost,0.8); if(k.isPlayer){ sfx.slip(); toast('💨 Slipstream!',1.1); } }
+    if(k.draft>1.3){ k.draft=0; k.boost=Math.max(k.boost,0.8); if(k.isPlayer){ sfx.slip(); toast('💨 Slipstream!',1.1); unlockAch('slipstream'); } }
   } else k.draft=Math.max(0,k.draft-dt*2);
   if(k.boost>0){ maxS*=1.45; k.boost-=dt; } else if(offroad) maxS*=0.5;
   if(k.inv>0) k.inv-=dt;
@@ -213,7 +213,7 @@ function updateKart(k, dt){
     // drift: the longer it lasts the stronger the mini-turbo (blue, then orange, then purple sparks)
     const drifting=wantDrift&&Math.abs(steer)>0.3&&k.speed>c.speed*0.5;
     if(drifting){ k.drift+=dt; k.driftDir=Math.sign(steer); const t=driftTier(k.drift); if(t>k.tier){ k.tier=t; if(k.isPlayer) sfx.tier(t); } }
-    else { if(k.tier>0){ k.boost=Math.max(k.boost,TIER_BOOST[k.tier]); if(k.isPlayer){ sfx.turbo(k.tier); if(stats) stats.turbos++; } } k.drift=0; k.tier=0; }
+    else { if(k.tier>0){ k.boost=Math.max(k.boost,TIER_BOOST[k.tier]); if(k.isPlayer){ sfx.turbo(k.tier); if(stats) stats.turbos++; if(k.tier>=3) unlockAch('turbo3'); } } k.drift=0; k.tier=0; }
     const turn=c.turn*(k.ai?1.35:1)*(drifting?1.4:1);
     k.h+=steer*turn*dt*clamp(Math.abs(k.speed)/8,0,1)*(k.speed<0?-1:1);
   }
@@ -232,6 +232,7 @@ function updateKart(k, dt){
   k.mesh.position.set(k.x,0,k.z); k.mesh.rotation.y=k.h;
   k.body.rotation.y = k.spin>0 ? (k.spinMax-k.spin)/k.spinMax*Math.PI*(k.spinMax>1?4:2) : (k.drift>0? k.driftDir*0.35 : k.body.rotation.y*0.8);
   k.mesh.visible = !(k.inv>0&&k.spin<=0&&Math.floor(k.inv*12)%2);
+  if(k.shadowMesh) k.shadowMesh.visible = !renderer.shadowMap.enabled;
   k.shieldMesh.visible = k.shield>0 && !(k.shield<2&&Math.floor(k.shield*8)%2);
   k.wp+=k.speed*dt/0.42; k.sv+=(steer-k.sv)*Math.min(1,dt*8); animEngine(k.mesh,k.wp,k.sv);
   const tn=gfx==='toon'; k.body.rotation.z=-k.sv*(tn?0.07:0.025)*clamp(Math.abs(k.speed)/12,0,1); k.body.position.y=tn?Math.abs(Math.sin(k.wp*0.25))*0.05:0; k.body.scale.z+=((k.boost>0&&tn?1.1:1)-k.body.scale.z)*Math.min(1,dt*8);

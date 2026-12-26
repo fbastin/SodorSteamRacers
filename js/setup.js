@@ -25,16 +25,22 @@ const angDiff = (a,b) => Math.atan2(Math.sin(a-b), Math.cos(a-b));
 /* ---------- settings: quality, volumes, camera (kept in the browser) ---------- */
 const QUAL = { low:{pr:1, shadow:0, veg:0.35, snow:500, ground:120}, medium:{pr:1.5, shadow:1024, veg:0.65, snow:900, ground:150}, high:{pr:2, shadow:2048, veg:1, snow:1400, ground:200} };
 const touchDevice = typeof navigator!=='undefined' && ((navigator.maxTouchPoints||0)>0 || 'ontouchstart' in window);
+const WEATHERS = [
+  {id:'', name:'Auto'}, {id:'day', name:'Day'}, {id:'dusk', name:'Dusk'},
+  {id:'night', name:'Night'}, {id:'rain', name:'Rain'}, {id:'snow', name:'Snow'},
+];
+const WEATHER_IDS = WEATHERS.map(w=>w.id);
 const settings = { quality: touchDevice ? 'medium' : 'high', musicVol:0.8, sfxVol:1, cam:1, fx:!touchDevice, autoQ:true, fpsShow:false,
-  steer:'stick', swap:false, laps:3, rivals:7, items:true };   // laps/rivals/items: configurable race settings; steer/swap: touch controls
+  steer:'stick', swap:false, laps:3, rivals:7, items:true, mirror:false, weather:'' };   // laps/rivals/items/mirror/weather: race settings; steer/swap: touch controls
 try{ const s=JSON.parse(localStorage.getItem('ssr_settings'));
   if(s&&typeof s==='object'){ if(QUAL[s.quality]) settings.quality=s.quality;
     for(const k of ['musicVol','sfxVol']) if(typeof s[k]==='number'&&isFinite(s[k])) settings[k]=clamp(s[k],0,1);
     if([0,1,2].includes(s.cam)) settings.cam=s.cam;
     if(['stick','buttons','sides'].includes(s.steer)) settings.steer=s.steer;
+    if(WEATHER_IDS.includes(s.weather)) settings.weather=s.weather;
     if(Number.isInteger(s.laps)&&s.laps>=1&&s.laps<=9) settings.laps=s.laps;
     if(Number.isInteger(s.rivals)&&s.rivals>=0&&s.rivals<CHARS.length) settings.rivals=s.rivals;
-    for(const k of ['fx','autoQ','fpsShow','swap','items']) if(typeof s[k]==='boolean') settings[k]=s[k]; } }catch(e){}
+    for(const k of ['fx','autoQ','fpsShow','swap','items','mirror']) if(typeof s[k]==='boolean') settings[k]=s[k]; } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem('ssr_settings', JSON.stringify(settings)); }catch(e){} }
 function applyQuality(){   // pixel density and shadows; vegetation density is read when a track is built
   const q=QUAL[settings.quality], sh=q.shadow>0;

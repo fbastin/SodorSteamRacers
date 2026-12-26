@@ -37,19 +37,20 @@ jobs:
       - name: Install the tools
         run: npm ci
       - name: Install the headless browser
-        # As a rule under a minute, but twice it used up the job's time: once it hung, once Ubuntu's package server gave 23 kB/s.
-        # So each try stops after 5 minutes, and there are three. The system packages are installed as root from the start,
-        # so that the time limit can stop apt too; apt keeps what it has already downloaded for the next try.
+        # As a rule under a minute, but occasionally Ubuntu's package server stalls or throttles downloads.
+        # Configure apt retries/timeouts, allow 7 minutes per try for install-deps (keeping partial downloads),
+        # and retry up to three times with increasing backoff.
         run: |
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99-ssr-retries >/dev/null
           three_tries() {
             for n in 1 2 3; do
               "$@" && return 0
               echo "::warning::Try $n of 3 failed or took too long: $*"
-              sleep 5
+              sleep $((n * 10))
             done
             return 1
           }
-          three_tries sudo env "PATH=$PATH" timeout --kill-after=30s 5m node_modules/.bin/playwright install-deps ${{ matrix.browser }}
+          three_tries sudo env "PATH=$PATH" DEBIAN_FRONTEND=noninteractive timeout --kill-after=30s 7m node_modules/.bin/playwright install-deps ${{ matrix.browser }}
           three_tries timeout --kill-after=30s 5m node_modules/.bin/playwright install ${{ matrix.install }}
       - name: Give the browser what GitHub's machines lack
         # A sound card, here one that plays into nothing: without one, Firefox's sound never starts. A font close to the

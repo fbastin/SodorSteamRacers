@@ -12,10 +12,23 @@ function ribbon(latA,yA,latB,yB,vScale,keep){
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nr,3)); g.setIndex(idx);
   return g;
 }
+function weatherDef(def, w){
+  if(!w) return def;
+  const ov = {
+    day:   { night:false, dusk:false, fog:null, fall:null, sky:0x8fd0ff, top:0x2a78d8, snow:false, aurora:false },
+    dusk:  { night:false, dusk:true, lamps:true, sky:0xffb07a, top:0x4b4c96 },
+    night: { night:true, lamps:true, sky:0x16204a, top:0x04061a },
+    rain:  { fall:'rain', dusk:false, cloud:0.15, fog:def.fog||[80,520] },
+    snow:  { fall:'snow', snow:true, sky:0xcfe6f5, top:0x6f9fd4, fog:def.fog||[90,560] },
+  }[w];
+  return ov ? Object.assign({}, def, ov) : def;
+}
 function buildWorld(ti){
   if(world){ scene.remove(world); freeTree(world); }   // with it go the engines, items and effects of the last race
   world = new THREE.Group(); scene.add(world);
-  const def = trackDef(ti), real = gfx==='real';
+  const baseDef = trackDef(ti), wMode = state==='race' ? raceWeather : (mode==='single' ? settings.weather : '');
+  const def = wMode ? weatherDef(baseDef, wMode) : baseDef, real = gfx==='real';
+  const mir = state==='race' ? raceMirror : (mode==='single' && settings.mirror);
   if(AC) amb.start(ti);
   scene.background = new THREE.Color(def.sky); scene.fog = def.fog ? new THREE.Fog(new THREE.Color(def.sky), def.fog[0], def.fog[1]) : new THREE.Fog(C(def.sky), 170, 720); makeEnv(def);   // three.js r128 adds fog after the sRGB encoding: a dense fog takes the sky colour as it is, to melt into it
   const skyKey = (real?'r|':'t|')+def.top+'|'+def.sky+'|'+(real?def.cloud+'|'+!!def.night+'|':'')+!!def.aurora;
@@ -31,13 +44,14 @@ function buildWorld(ti){
   if(def.dusk){ sun.color.setS(0xffb27a); sun.intensity=real?1.05:0.9; hemi.color.setS(0xffd6c0); hemi.intensity=real?0.55:0.66; sunSprite.material.color.setS(0xffa060); sunSprite.scale.set(230,230,1); }
   if(wet){ sun.intensity*=0.45; hemi.intensity*=1.2; }   // overcast: soft light, no sun disc
   sunSprite.visible=!wet; sunView.copy(def.dusk?SUN_LOW:SUN_DIR);
-  const curve = new THREE.CatmullRomCurve3(def.pts.map(p=>new THREE.Vector3(p[0]*1.25,0,p[1]*1.25)), true, 'catmullrom', 0.5);
+  const rawPts = mir ? baseDef.pts.slice().reverse() : baseDef.pts;
+  const curve = new THREE.CatmullRomCurve3(rawPts.map(p=>new THREE.Vector3(p[0]*1.25,0,p[1]*1.25)), true, 'catmullrom', 0.5);
   const len = curve.getLength(), N = Math.round(len/2);
   const sp = curve.getSpacedPoints(N); sp.pop();
   const px=new Float32Array(N), pz=new Float32Array(N), tx=new Float32Array(N), tz=new Float32Array(N), nx=new Float32Array(N), nz=new Float32Array(N);
   for(let i=0;i<N;i++){ px[i]=sp[i].x; pz[i]=sp[i].z; }
   for(let i=0;i<N;i++){ const a=(i+N-1)%N, b=(i+1)%N; let dx=px[b]-px[a], dz=pz[b]-pz[a]; const l=Math.hypot(dx,dz); dx/=l; dz/=l; tx[i]=dx; tz[i]=dz; nx[i]=dz; nz[i]=-dx; }
-  T = {def, N, px, pz, tx, tz, nx, nz, spacing: len/N};
+  T = {def, baseDef, mirror:!!mir, weather:wMode, N, px, pz, tx, tz, nx, nz, spacing: len/N};
   // instancing helper
   const batches=[], obj=new THREE.Object3D();
   const batch=(geo,mat,shadow=true)=>{ const b={geo,mat,shadow,m:[]}; batches.push(b); return b; };

@@ -64,7 +64,7 @@
     <div id="modes"></div>
     <div id="resumes"><button id="resume" class="go" style="display:none"></button><button id="resumeCup" class="go" style="display:none"></button></div>
     <div class="spacer"></div>
-    <div class="btns"><button id="galBtn" class="alt">🚂 GALLERY</button><button id="hofBtn" class="alt">🏆 HALL OF FAME</button><button id="optsBtn" class="alt">⚙ OPTIONS</button><button id="howBtn" class="alt">❓ HOW TO PLAY</button><button class="alt fullBtn" hidden>⛶ FULL SCREEN</button></div>
+    <div class="btns"><button id="galBtn" class="alt">🚂 GALLERY</button><button id="hofBtn" class="alt">🏆 HALL OF FAME</button><button id="achBtn" class="alt" title="Achievements" aria-label="Achievements">🏅<span class="blabel"> AWARDS</span></button><button id="jukeBtn" class="alt" title="Jukebox" aria-label="Jukebox">🎵<span class="blabel"> JUKEBOX</span></button><button id="optsBtn" class="alt">⚙ OPTIONS</button><button id="howBtn" class="alt">❓ HOW TO PLAY</button><button class="alt fullBtn" hidden>⛶ FULL SCREEN</button></div>
   </div>
   <div class="mstep" id="mEngine">
     <div class="mtop"><button class="back alt" data-back="home">← BACK</button><h2 class="mtitle" id="engTitle"></h2><span></span></div>
@@ -85,6 +85,8 @@
       <div class="rgrp" id="lapsOpt"><span>Laps</span><div class="step"><button type="button" class="trk dec" data-d="-1" aria-label="Fewer laps">−</button><b class="rval" id="lapsVal">3</b><button type="button" class="trk inc" data-d="1" aria-label="More laps">+</button></div></div>
       <div class="rgrp" id="rivalsOpt"><span>Rivals</span><div class="step"><button type="button" class="trk dec" data-d="-1" aria-label="Fewer rivals">−</button><b class="rval" id="rivalsVal">7</b><button type="button" class="trk inc" data-d="1" aria-label="More rivals">+</button></div></div>
       <div class="rgrp" id="itemsOpt"><span>Items</span><div class="row" id="itemsPick"></div></div>
+      <div class="rgrp" id="mirrorOpt"><span>Mirror</span><div class="row" id="mirrorPick"></div></div>
+      <div class="rgrp" id="weatherOpt"><span>Weather</span><div class="step"><button type="button" class="trk dec" data-d="-1" aria-label="Previous weather">−</button><b class="rval" id="weatherVal">Auto</b><button type="button" class="trk inc" data-d="1" aria-label="Next weather">+</button></div></div>
     </div>
     <div class="btns"><button id="start">START</button></div>
   </div>
@@ -102,6 +104,20 @@
   <div class="row" id="hofTracks"></div>
   <div id="hofBody"></div>
   <button id="hofClose">CLOSE</button>
+</div>
+
+<div id="ach">
+  <h1>ACHIEVEMENTS</h1>
+  <h2 id="achSum"></h2>
+  <div class="agrid" id="achList"></div>
+  <button id="achClose">CLOSE</button>
+</div>
+
+<div id="juke">
+  <h1>JUKEBOX</h1>
+  <div class="row" id="jukeMode"></div>
+  <div class="jgrid" id="jukeList"></div>
+  <button id="jukeClose">CLOSE</button>
 </div>
 
 <div id="pause">
