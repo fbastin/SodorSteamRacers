@@ -93,8 +93,12 @@ const MODES = [
   {id:'single', name:'Single Race', tag:'One race on the track of your choice', desc:'One race on the track of your choice against seven other engines.'},
   {id:'cup',    name:'Cup',         tag:'Four tracks in a row: win a trophy', desc:'Four races on the four tracks of a cup against the same seven engines, saved after every race. Points each race: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1. Finish in the top three to win a trophy, with trophies of their own for each difficulty.'},
   {id:'season', name:'Season',      tag:'The championship over all '+TRACKS.length+' tracks', desc:'A championship over all '+TRACKS.length+' tracks, saved automatically after every race so you can continue another day. Points each race: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1.'},
+  {id:'arcade', name:'Arcade',      tag:'6 escalating elimination races — survive to the final', desc:'Six increasingly tough knockout races (8 → 6 → 5 → 4 → 3 → 2 finalists). Finish above the cutoff each round to advance — fall below and you are eliminated!'},
   {id:'trial',  name:'Time Trial',  tag:'Alone against the clock and your ghost', desc:'Alone against the clock, racing the ghost of your best run. Your best times are saved.'},
 ];
+const ARCADE_CUTS = [6,5,4,3,2,1];
+const ARCADE_BOOST = [-0.03,0.0,0.025,0.05,0.075,0.10];
+const ARCADE_LAPS = 2;
 const CUPS = [   // four tracks each, in race order; every track is in exactly one cup
   {name:'Meadow Cup',       icon:'🌼', tracks:['Sodor Meadows','Lakeside Loop','Harvest Fields','Blossom Valley']},
   {name:'Sea Breeze Cup',   icon:'⚓', tracks:['Seaside Line','Misty Moor','Rainy Glen','Harbour Lights']},

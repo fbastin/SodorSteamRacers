@@ -15,7 +15,7 @@ const orderedCharIndices = () => CHARS.map((_,i)=>i).sort((a,b)=>{
 function buildMenu(){
   const mxS=30.5, mnS=25;
   $('modes').innerHTML=MODES.map(m=>'<div class="mbtn" data-i="'+m.id+'"><b>'+m.name+'</b><span>'+m.tag+'</span></div>').join('');
-  const sw=c=>'<div class="sw" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div>', bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
+  const sw=c=>{ const lbl=c.badge||c.num||'★'; return '<div class="sw'+(lbl.length>=3?' long':'')+'" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+lbl+'</div>'; }, bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
   $('chars').innerHTML=orderedCharIndices().map(i=>{ const c=CHARS[i]; return '<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>'; }).join('');   // sorted by number; data-i keeps the save-stable CHARS index
   $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
   $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
@@ -35,9 +35,15 @@ function buildMenu(){
     document.querySelectorAll('#modes .mbtn').forEach(e=>e.classList.toggle('sel',e.dataset.i===mode));
     const mName=(MODES.find(m=>m.id===mode)||HOLLOW).name, c=CHARS[selChar];
     setTitle($('engTitle'), mName+' · choose your engine');
-    setTitle($('trkTitle'), mode==='cup' ? 'Cup · choose a cup' : mode==='season' ? 'Season · '+TRACKS.length+' races' : mName+' · choose a track');
+    setTitle($('trkTitle'), mode==='cup' ? 'Cup · choose a cup' : mode==='season' ? 'Season · '+TRACKS.length+' races' : mode==='arcade' ? 'Arcade · 6 knockout rounds' : mName+' · choose a track');
     $('engInfo').innerHTML=sw(c)+'<div><b>'+c.name+'</b><div class="kind">'+c.kind+'</div></div><div class="st">Speed'+bar((c.speed-mnS)/(mxS-mnS))+'Acceleration'+bar(c.acc/18)+'Handling'+bar((c.turn-1.2)/1.1)+'</div>';
-    $('seasonList').style.display = mode==='season' ? 'flex' : 'none';
+    if(mode==='arcade'){
+      $('seasonList').innerHTML=ARCADE_CUTS.map((cut,ri)=>'<div class="sitem"><i>R'+(ri+1)+'</i><b>'+(cut===1?'FINAL':'Top '+cut)+'</b><span>'+(ri===0?'8 racers':ARCADE_CUTS[ri-1]+' racers')+'</span></div>').join('');
+      $('seasonList').style.display='flex';
+    } else if(mode==='season'){
+      $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
+      $('seasonList').style.display='flex';
+    } else $('seasonList').style.display='none';
     document.querySelectorAll('#chars .card').forEach(e=>e.classList.toggle('sel',+e.dataset.i===selChar));
     document.querySelectorAll('#tracks .trk').forEach((e,i)=>e.classList.toggle('sel',i===selTrack));
     document.querySelectorAll('#diffs .trk').forEach((e,i)=>e.classList.toggle('sel',i===diff));
@@ -52,13 +58,16 @@ function buildMenu(){
       || 'A thumb near ◀ ▶ steers too, for the one on its side.')+' The buttons show where a race has them.';
     if($('tctl').style.display==='flex') $('game').className=touchClass()+' preview';   // the buttons follow the choice
     TRACKS.forEach((t,i)=>{ const r=getRec(i); $('tbest'+i).textContent=r?'🏆 '+fmt(r.total):'no record yet'; });
-    $('tracks').style.display = champ() ? 'none' : 'flex';
+    $('tracks').style.display = (champ()||mode==='arcade') ? 'none' : 'flex';
     $('cups').style.display = mode==='cup' ? 'flex' : 'none';
     const svc=loadSeason('cup');
     document.querySelectorAll('#cups .ccard').forEach((e,i)=>e.classList.toggle('sel',i===selCup));
     CUPS.forEach((c,i)=>{ $('ctro'+i).textContent=DIFFS.map((d,di)=>{ const b=cupBest(i,di); return d.name+' '+(b&&b<=3?MEDALS[b-1]:'–'); }).join('  ');
       $('csave'+i).textContent = svc&&svc.cup===i ? '💾 race '+(svc.round+1)+' / '+svc.tracks.length+' saved' : ''; });
     $('raceOpts').style.display = mode==='trial' ? 'none' : 'flex';
+    $('lapsOpt').style.display = mode==='arcade' ? 'none' : 'flex';
+    $('rivalsOpt').style.display = mode==='arcade' ? 'none' : 'flex';
+    $('itemsOpt').style.display = mode==='arcade' ? 'none' : 'flex';
     const nRiv=raceRivalCount(), lapWord=settings.laps===1?'lap':'laps';
     $('lapsVal').textContent=settings.laps; $('rivalsVal').textContent=nRiv===0?'Solo':nRiv;
     document.querySelectorAll('#itemsPick .trk').forEach(e=>e.classList.toggle('sel',(e.dataset.i==='on')===settings.items));
@@ -75,10 +84,11 @@ function buildMenu(){
     if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+(settings.mirror?' · mirror':'')+(settings.weather?' · '+wObj.name.toLowerCase():'')+'.';
     else if(mode==='cup') d='Four races ('+settings.laps+' '+lapWord+') against the same '+nRiv+' engine'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+', saved after every race. '+(nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.');
     else if(mode==='season') d='A championship over all '+TRACKS.length+' tracks ('+settings.laps+' '+lapWord+', '+nRiv+' rival'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+'), saved after every race.';
+    else if(mode==='arcade'){ const ab=arcadeBest(diff); d='Six random tracks ('+ARCADE_LAPS+' laps each, items on). Cutoff shrinks every round: 8 → 6 → 5 → 4 → 3 → 2 finalists, with faster AI each round!'+(ab.round?' Best ('+DIFFS[diff].name+'): R'+ab.round+'/6'+(ab.wins?' · '+ab.wins+' 🏆':''):''); }
     else if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
     $('modeDesc').textContent=d;
     const sv=loadSeason('season');
-    $('start').textContent = mode==='season' ? (sv?'NEW SEASON':'START SEASON') : mode==='cup' ? 'START '+CUPS[selCup].name.toUpperCase() : mode==='trial' ? 'START TIME TRIAL' : 'START RACE';
+    $('start').textContent = mode==='season' ? (sv?'NEW SEASON':'START SEASON') : mode==='cup' ? 'START '+CUPS[selCup].name.toUpperCase() : mode==='arcade' ? 'START ARCADE' : mode==='trial' ? 'START TIME TRIAL' : 'START RACE';
     $('resume').style.display = sv ? 'block' : 'none';
     $('resumeCup').style.display = svc ? 'block' : 'none';
     if(svc){ const rank=svc.roster.slice().sort((a,b)=>svc.pts[b]-svc.pts[a]).indexOf(svc.selChar)+1;
@@ -252,10 +262,10 @@ function renderGallery(progressive=false){
     if(galFilter!=='all' && info.cat!==galFilter) return '';
     const src = galCache[c.name+'|'+gfx], pending = !src;
     const len = galMass[c.name] || (c.tender ? 5.2 : 3.8) * (c.scale||1), wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
-    const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0');
+    const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0'), lbl = c.badge||c.num||'★';
     return '<div class="gcard'+(i===selChar?' sel':'')+'" data-i="'+i+'">'
-      +'<div class="ghead"><div class="sw" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+(c.badge||c.num||'★')+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
-      +'<img class="gimg'+(pending?' pending':'')+'" data-act="whistle" src="'+(src||PENDING_IMG)+'" alt="'+esc(c.name)+'">'
+      +'<div class="ghead"><div class="sw'+(lbl.length>=3?' long':'')+'" style="background:'+hex+(c.numFill?';color:'+c.numFill:'')+'">'+lbl+'</div><div class="gtitle"><b>'+esc(c.name)+'</b><span>'+esc(c.kind)+'</span></div><span class="gtag">Selected</span></div>'
+      +'<div class="gimg-wrap" data-act="view"><img class="gimg'+(pending?' pending':'')+'" src="'+(src||PENDING_IMG)+'" alt="'+esc(c.name)+'"><span class="g360">↻ 360°</span></div>'
       +'<p class="gbio">'+esc(info.bio)+'</p>'
       +'<div class="gstats"><span>Speed</span>'+bar((c.speed-mnS)/(mxS-mnS))+'<span class="val">'+kmh+' km/h</span>'
       +'<span>Accel</span>'+bar(c.acc/18)+'<span class="val">'+c.acc+'</span>'
@@ -267,16 +277,108 @@ function renderGallery(progressive=false){
   }).join('');
 }
 function showGallery(progressive=false){ galFilter='all'; renderGallery(progressive); $('gallery').style.display='flex'; $('gallery').scrollTop=0; syncClouds(); if(progressive) startGalleryJob(); }
+/* ---------- 360° rotating engine viewer ---------- */
+let galView = null;
+function renderGalViewInfo(i){
+  const c = CHARS[i], info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};
+  const lbl = c.badge||c.num||'★', hex = '#'+c.color.toString(16).padStart(6,'0');
+  const swEl = $('gvSw'); swEl.textContent = lbl; swEl.className = 'sw'+(lbl.length>=3?' long':'');
+  swEl.style.background = hex; swEl.style.color = c.numFill || '';
+  $('gvName').textContent = c.name; $('gvKind').textContent = c.kind;
+  $('gvBio').textContent = info.bio;
+  const len = galMass[c.name] || (c.tender ? 5.2 : 3.8) * (c.scale||1), wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
+  const mxS=30.5, mnS=25, kmh = Math.round(c.speed*3.2);
+  const row=(k,v,txt,col='#6f6')=>'<div class="gvr"><span>'+k+'</span><div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div><b>'+txt+'</b></div>';
+  $('gvStats').innerHTML = row('Speed',(c.speed-mnS)/(mxS-mnS),kmh+' km/h')+row('Accel',c.acc/18,String(c.acc))+row('Turn',(c.turn-1.2)/1.1,c.turn.toFixed(2))+row('Weight',(len-3.0)/4.2,wt,'#4cc9ff');
+  $('gvPick').textContent = i===selChar ? '✓ Selected' : 'Select';
+}
+function drawGalView(v){
+  if(!v || !v.model) return;
+  v.model.rotation.y = v.angle;
+  const d = 2.9 + v.len * 0.90;
+  v.gc.position.set(0, 1.45 + d * 0.22, d);
+  v.gc.lookAt(0, 1.08 * v.scale, 0);
+  renderer.render(v.gs, v.gc);
+  const el = renderer.domElement;
+  v.ctx.clearRect(0, 0, v.W, v.H);
+  v.ctx.drawImage(el, 0, 0, el.width, el.height, 0, 0, v.W, v.H);
+}
+function loadGalViewEngine(v, i){
+  if(v.model){ v.gs.remove(v.model); freeTree(v.model); v.model = null; }
+  v.i = i;
+  const c = CHARS[i], m = buildEngine(c);
+  v.gs.add(m); v.model = m; v.len = m.userData.len || 4; v.scale = c.scale || 1;
+  galMass[c.name] = v.len;
+  renderGalViewInfo(i);
+  drawGalView(v);
+}
+function openGalView(i){
+  stopGalleryJob();
+  closeGalView();
+  const canvas = $('galCanvas'), W = canvas.width, H = canvas.height;
+  const gs = new THREE.Scene();
+  gs.background = new THREE.Color(C(gfx==='real' ? 0x5c8dc8 : 0x73beff));
+  gs.environment = scene.environment;
+  gs.add(new THREE.HemisphereLight(0xffffff, C(0x66686e), 0.76));
+  const dl = new THREE.DirectionalLight(C(0xfff4de), gfx==='real' ? 1.25 : 1.0);
+  dl.position.set(5, 8, 7); gs.add(dl);
+  const bed = mesh(new THREE.CylinderGeometry(4.6, 5.0, 0.22, 48), new THREE.MeshLambertMaterial({map:gfx==='real'?getBallastTex():roadTex}), 0, -0.09, 0, gs);
+  const gc = new THREE.PerspectiveCamera(32, W/H, 0.2, 60);
+  const prevPR = renderer.getPixelRatio(), prevSH = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  const v = { i, gs, gc, bed, model:null, len:4, scale:1, angle:0.65, spin:true, drag:false, lastX:0, t:performance.now(), raf:0, prevPR, prevSH, W, H, ctx:canvas.getContext('2d') };
+  galView = v;
+  $('gvSpin').textContent = '⏸ Pause';
+  $('galView').style.display = 'flex';
+  loadGalViewEngine(v, i);
+  const tick = (now) => {
+    if(galView !== v) return;
+    const dt = Math.min(0.05, Math.max(0, (now - v.t) / 1000)); v.t = now;
+    if(v.spin && !v.drag) v.angle += dt * 0.65;
+    drawGalView(v);
+    v.raf = requestAnimationFrame(tick);
+  };
+  v.raf = requestAnimationFrame(tick);
+}
+function closeGalView(){
+  if(!galView) return;
+  const v = galView; galView = null;
+  if(v.raf) cancelAnimationFrame(v.raf);
+  if(v.model){ v.gs.remove(v.model); freeTree(v.model); }
+  freeTree(v.gs);
+  renderer.shadowMap.enabled = v.prevSH; renderer.setPixelRatio(v.prevPR); applyQuality();
+  renderer.render(scene, camera);
+  $('galView').style.display = 'none';
+  if($('gallery').style.display==='flex') startGalleryJob();
+}
+function stepGalView(dir){
+  if(!galView) return;
+  const ord = orderedCharIndices(), at = Math.max(0, ord.indexOf(galView.i));
+  loadGalViewEngine(galView, ord[(at + dir + ord.length) % ord.length]);
+}
+$('galCanvas').onpointerdown=e=>{ if(!galView) return; galView.drag=true; galView.lastX=e.clientX; try{ $('galCanvas').setPointerCapture(e.pointerId); }catch(_){} };
+$('galCanvas').onpointermove=e=>{ if(!galView||!galView.drag) return; galView.angle+=(e.clientX-galView.lastX)*0.012; galView.lastX=e.clientX; };
+$('galCanvas').onpointerup=$('galCanvas').onpointercancel=()=>{ if(galView) galView.drag=false; };
+$('gvPrev').onclick=()=>{ initAudio(); sfx.click(); stepGalView(-1); };
+$('gvNext').onclick=()=>{ initAudio(); sfx.click(); stepGalView(1); };
+$('gvSpin').onclick=()=>{ if(!galView) return; initAudio(); sfx.click(); galView.spin=!galView.spin; $('gvSpin').textContent=galView.spin?'⏸ Pause':'▶ Rotate'; };
+$('gvWhistle').onclick=()=>{ if(galView) playGalleryWhistle(galView.i); };
+$('gvPick').onclick=()=>{ if(!galView) return; initAudio(); sfx.click(); selChar=galView.i; showPreview(); if(window.refreshMenu) refreshMenu();
+  renderGalViewInfo(galView.i);
+  document.querySelectorAll('#galGrid .gcard').forEach(el=>{ const me=+el.dataset.i===selChar; el.classList.toggle('sel',me); const b=el.querySelector('.gbtn.pick'); if(b) b.textContent=me?'✓ Selected':'Select'; }); };
+$('gvClose').onclick=()=>{ initAudio(); sfx.click(); closeGalView(); };
+$('galView').onclick=e=>{ if(e.target===$('galView')) closeGalView(); };
 
 $('musicBtn').onclick=e=>{ e.stopPropagation(); toggleMusic(); };
 $('galBtn').onclick=()=>{ initAudio(); sfx.click(); showGallery(true); };
-$('galClose').onclick=()=>{ $('gallery').style.display='none'; stopGalleryJob(); };
+$('galClose').onclick=()=>{ closeGalView(); $('gallery').style.display='none'; stopGalleryJob(); };
 $('galTop').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click(); galFilter=t.dataset.f; renderGallery(!!galJob); };
 $('galGrid').onclick=e=>{
   const act=e.target.closest('[data-act]'), card=e.target.closest('.gcard');
   if(!act||!card) return;
   const i=+card.dataset.i;
-  if(act.dataset.act==='whistle') playGalleryWhistle(i);
+  if(act.dataset.act==='view'){ initAudio(); sfx.click(); openGalView(i); }
+  else if(act.dataset.act==='whistle') playGalleryWhistle(i);
   else if(act.dataset.act==='pick'){ initAudio(); sfx.click(); selChar=i; showPreview(); if(window.refreshMenu) refreshMenu();
     document.querySelectorAll('#galGrid .gcard').forEach(el=>{ const me=+el.dataset.i===selChar; el.classList.toggle('sel',me); const b=el.querySelector('.gbtn.pick'); if(b) b.textContent=me?'✓ Selected':'Select'; }); }
 };

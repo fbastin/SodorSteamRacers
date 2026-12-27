@@ -22,11 +22,14 @@ function setH(id,v){ if(hudC[id]!==v){ hudC[id]=v; $(id).innerHTML=v; } }
 function setS(id,p,v){ const key=id+'.'+p; if(hudC[key]!==v){ hudC[key]=v; $(id).style[p]=v; } }
 function hud(dt){
   const r=lastRank||player.rank; setH('pos',r+'<small>'+ord(r).slice(String(r).length)+'</small>');
+  const arc=arcadeRun(), arcCut=arc?season.cuts[season.round]:0, arcDanger=arc&&r>arcCut;
+  $('pos').classList.toggle('danger', arcDanger);
   if(posPopT>0) posPopT-=dt; setS('pos','transform','scale('+(1+Math.max(0,posPopT)*1.3).toFixed(2)+')');
   setH('lap','Lap '+clamp(player.lap,1,raceLaps)+' / '+raceLaps);
   setH('time',fmt(player.finished?player.finishTime:raceTime));
   setH('speed',Math.round(Math.abs(player.speed)*3.2)+'<small> km/h</small>');
-  let info=(champ()?champName(season)+' · Race '+(season.round+1)+' / '+season.tracks.length+seasonLine+'<br>':mode==='trial'?'Time Trial · ':'')+trackDef(curTrack).name+(raceMirror?' · Mirror':'')+(raceWeather?' · '+raceWeather[0].toUpperCase()+raceWeather.slice(1):'');
+  const arcLine=arc?'Arcade · Round '+(season.round+1)+' / '+season.tracks.length+(arcCut===1?' · FINAL (1st wins!)':' · Top '+arcCut+' advance')+(arcDanger?' · ⚠ DANGER':'')+'<br>':'';
+  let info=(arcLine || (champ()?champName(season)+' · Race '+(season.round+1)+' / '+season.tracks.length+seasonLine+'<br>':mode==='trial'?'Time Trial · ':''))+trackDef(curTrack).name+(raceMirror?' · Mirror':'')+(raceWeather?' · '+raceWeather[0].toUpperCase()+raceWeather.slice(1):'');
   if(lastLap) info+='<br>Last lap '+fmt(lastLap)+' · Best '+fmt(bestLap);
   if(mode==='trial'){ const rec=getRecCached(); if(rec) info+='<br>Record '+fmt(rec.total)+' · Lap '+fmt(rec.lap); if(ghost) info+='<br>👻 Ghost '+fmt(ghost.t)+' · '+CHARS[ghost.ci].name; }
   if(hollowOn()) info+=hollowInfo();
@@ -66,6 +69,35 @@ function showResults(){
     title=hr.race===0?'NEW RECORD! 🏆':'TIME TRIAL';
     html='<h3>'+TRACKS[curTrack].name+' · '+player.c.name+' · Race '+fmt(player.finishTime)+' · Best lap '+fmt(bestLap||player.finishTime/raceLaps)+'</h3>'+hofTables(curTrack,'trial',hr)+(newGhost?'<h2>👻 New ghost saved — race against it next time!</h2>':'');
     btn='TRY AGAIN';
+  } else if(arcadeRun()){
+    const cut=season.cuts[season.round], n=season.tracks.length, last=season.round===n-1, survived=pr<=cut;
+    if(!season.scored){
+      season.scored=true;
+      saveArcadeBest(season.round+1, last&&pr===1, diff);
+      if(!survived || last){ season.done=true; season.won=last&&pr===1; season.nextRoster=null; }
+      else { season.nextRoster=all.slice(0,cut).map(k=>k.ci); }
+    }
+    const rTitle='Round '+(season.round+1)+' / '+n+' · '+TRACKS[curTrack].name+(cut===1?' · FINAL':' · Top '+cut+' advance');
+    html='<div><h3>'+rTitle+'</h3><table>'+all.map((k,i)=>{
+      const q=i<cut, cls=(k.isPlayer?'me ':'')+(q?'qual':'elim')+(i===cut-1?' cutline':'');
+      return '<tr class="'+cls+'"><td>'+ord(i+1)+'</td><td>'+k.c.name+'</td><td>'+(k.finished?fmt(k.finishTime):'—')+'</td><td>'+(q?(last?'WIN':'✓ IN'):'✕ OUT')+'</td></tr>';
+    }).join('')+'</table></div>';
+    if(!survived){
+      title='ELIMINATED! · '+ord(pr);
+      html+='<h2>You finished '+ord(pr)+' — you needed Top '+cut+' on '+TRACKS[curTrack].name+'. Better luck next run!</h2>';
+      btn='RETRY ARCADE';
+    } else if(last){
+      title='ARCADE CHAMPION! 🏆';
+      playJingle('champion'); sfx.cheer(); unlockAch('arcade_win');
+      html+='<h2>You conquered all '+n+' knockout rounds on '+DIFFS[diff].name+' difficulty!</h2>';
+      btn='NEW ARCADE';
+    } else {
+      const outNames=all.slice(cut).map(k=>k.c.name).join(', ');
+      const nextCut=season.cuts[season.round+1];
+      title='QUALIFIED! · Top '+cut;
+      html+='<h2>Eliminated: '+outNames+'. Next round: '+TRACKS[season.tracks[season.round+1]].name+(nextCut===1?' (FINAL — 1v1!)':' (Top '+nextCut+' advance, harder AI)')+'.</h2>';
+      btn='NEXT ROUND ('+(season.round+2)+'/'+n+')';
+    }
   } else {
     const sea=champ(), cup=sea&&season.kind==='cup', n=sea?season.tracks.length:0, last=sea&&season.round===n-1;
     if(sea && !season.scored){ all.forEach((k,i)=>season.pts[k.ci]+=racePoints(i,all.length)); season.scored=true; if(last) clearSeason(season.kind); else saveSeason(season.round+1);
@@ -89,7 +121,11 @@ function showResults(){
   $('results').style.display='flex'; $('msg').textContent=''; syncClouds();
 }
 function nextAction(){
-  if(champ()){ if(season && season.round<season.tracks.length-1){ season.round++; season.scored=false; launchRace(); }
+  if(arcadeRun()){
+    if(season && !season.done && season.nextRoster){ season.round++; season.roster=season.nextRoster; season.nextRoster=null; season.scored=false; launchRace(); }
+    else beginFromMenu();
+  }
+  else if(champ()){ if(season && season.round<season.tracks.length-1){ season.round++; season.scored=false; launchRace(); }
     else { if(mode==='cup'&&season) selCup=(season.cup+1)%CUPS.length; beginFromMenu(); } }   // after a cup, on to the next one
   else launchRace();
 }

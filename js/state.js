@@ -3,6 +3,8 @@
 /* ---------- game state ---------- */
 let state='menu', selChar=0, selTrack=0, selCup=0, mode='single', diff=1, season=null, paused=false, curTrack=0, raceLaps=LAPS, raceItems=true, raceMirror=false, raceWeather='';
 const champ = () => mode==='season'||mode==='cup';   // races that score points: a season or a cup
+const arcadeMode = () => mode==='arcade';   // knockout elimination ladder
+const arcadeRun = () => !!(season && season.kind==='arcade');
 const solo = () => mode==='trial'||mode==='hollow';   // alone on the track, without items: a time trial or the hidden mode (hollow.js)
 const menuTrack = () => mode==='cup' ? CUPS[selCup].tracks[0] : selTrack;   // the track shown behind the menu
 const raceRivalCount = () => clamp(settings.rivals, champ()?1:0, CHARS.length-1);   // cups and seasons keep at least 1 rival
@@ -65,11 +67,26 @@ function continueSeason(kind){
   season={kind, cup:s.cup, tracks:s.tracks, round:s.round, roster:s.roster.slice(), pts:Object.assign({},s.pts), skill:Object.assign({},s.skill), laps:s.laps, items:s.items};
   launchRace();
 }
+function newArcade(){
+  const tracks=shuffle(TRACKS.map((_,i)=>i)).slice(0,ARCADE_CUTS.length);
+  const others=rivals(Math.min(7,CHARS.length-1));
+  season={kind:'arcade', cup:-1, tracks, cuts:ARCADE_CUTS.slice(), round:0, roster:others.concat(selChar), pts:{}, skill:{}, laps:ARCADE_LAPS, items:true, done:false, won:false, nextRoster:null};
+  others.forEach((ci,g)=>season.skill[ci]=aiSkill(g,season.roster.length));
+}
+const ARCADE_KEY='ssr_arcade_v1';
+function arcadeRecords(){ try{ const r=JSON.parse(localStorage.getItem(ARCADE_KEY)); return r&&typeof r==='object'?r:{}; }catch(e){ return {}; } }
+function arcadeBest(di){ const r=arcadeRecords()[DIFFS[di].name]; return r&&typeof r==='object'?r:{round:0,wins:0}; }
+function saveArcadeBest(round,won,di){
+  const all=arcadeRecords(), name=DIFFS[di].name, cur=arcadeBest(di);
+  all[name]={round:Math.max(cur.round||0,round), wins:(cur.wins||0)+(won?1:0)};
+  try{ localStorage.setItem(ARCADE_KEY, JSON.stringify(all)); }catch(e){}
+}
 function beginFromMenu(){
   const sv=champ()&&loadSeason(mode);
   if(sv) return ask(mode==='cup' ? 'Starting a new cup will replace your saved '+CUPS[sv.cup].name+' (race '+(sv.round+1)+' / '+sv.tracks.length+').' : 'Starting a new season will replace your saved season (race '+(sv.round+1)+' / '+sv.tracks.length+').',
     mode==='cup' ? 'START A NEW CUP' : 'START A NEW SEASON', ()=>{ newSeason(); launchRace(); });
-  if(champ()) newSeason();
+  if(arcadeMode()) newArcade();
+  else if(champ()) newSeason();
   launchRace();
 }
 /* cup trophies: the best final place in each cup, for each difficulty */
@@ -84,6 +101,7 @@ const ACHS=[
   {id:'cup_win',    icon:'🏆', name:'Cup Champion',        desc:'Win any Cup (3+ rivals)'},
   {id:'cup_hard',   icon:'👑', name:'Express Legend',      desc:'Win any Cup on Hard'},
   {id:'season_win', icon:'🚂', name:'Controller of Sodor', desc:'Win a full Season'},
+  {id:'arcade_win', icon:'🕹️', name:'Arcade Champion',     desc:'Survive and win all 6 Arcade rounds'},
   {id:'ghost_beat', icon:'👻', name:'Ghost Buster',        desc:'Beat a saved Time Trial ghost'},
   {id:'full_field', icon:'🎉', name:'Packed Yard',         desc:'Finish a race with 15+ rivals'},
   {id:'mirror_win', icon:'⇄',  name:'Wrong Way Round',     desc:'Win a race in Mirror mode'},
@@ -107,9 +125,9 @@ function saveCupResult(ci,di,place){   // true when it beats the best place so f
 }
 function launchRace(){
   initAudio();
-  curTrack = hollowOn() ? HOLLOW.ti : champ() ? season.tracks[season.round] : selTrack;
-  raceLaps = solo() ? LAPS : champ() ? season.laps : clamp(settings.laps,1,MAX_LAPS);
-  raceItems = solo() ? false : champ() ? season.items : !!settings.items;
+  curTrack = hollowOn() ? HOLLOW.ti : (champ()||arcadeRun()) ? season.tracks[season.round] : selTrack;
+  raceLaps = solo() ? LAPS : (champ()||arcadeRun()) ? season.laps : clamp(settings.laps,1,MAX_LAPS);
+  raceItems = solo() ? false : (champ()||arcadeRun()) ? season.items : !!settings.items;
   raceMirror = mode==='single' && !!settings.mirror;
   raceWeather = mode==='single' ? (settings.weather||'') : '';
   buildWorld(curTrack); previewEngine=null;
@@ -118,9 +136,12 @@ function launchRace(){
   if(solo()){ player=makeKart(selChar,0,false,1,1); karts.push(player); }
   else {
     let order;
-    if(champ()){ order=season.roster.slice(); if(season.round>0) order.sort((a,b)=>season.pts[b]-season.pts[a]); }
+    if(arcadeRun()){ order=shuffle(season.roster.slice()); }
+    else if(champ()){ order=season.roster.slice(); if(season.round>0) order.sort((a,b)=>season.pts[b]-season.pts[a]); }
     else order=rivals(raceRivalCount()).concat(selChar);
-    order.forEach((ci,g)=>{ const me=ci===selChar, k=makeKart(ci,g,!me, me?1:(champ()?season.skill[ci]:aiSkill(g,order.length)),order.length); karts.push(k); if(me) player=k; });
+    const boost = arcadeRun() ? (ARCADE_BOOST[season.round]||0) : 0;
+    order.forEach((ci,g)=>{ const me=ci===selChar, sk=me?1:(arcadeRun()?clamp(season.skill[ci]+boost,0.88,1.18):champ()?season.skill[ci]:aiSkill(g,order.length));
+      const k=makeKart(ci,g,!me,sk,order.length); karts.push(k); if(me) player=k; });
     if(raceItems){
       const bg=new THREE.BoxGeometry(1.5,1.5,1.5), bm=gfx==='real'?new THREE.MeshLambertMaterial({map:getCrateTex()}):new THREE.MeshBasicMaterial({map:boxTex,transparent:true,opacity:0.92});
       for(const f of [0.12,0.37,0.62,0.87]) for(const lat of [-4,0,4]){ const p=trackPoint(Math.floor(f*T.N),lat,{}); const m=mesh(bg,bm,p.x,1.5,p.z,dyn); boxes.push({x:p.x,z:p.z,mesh:m,t:0}); }
@@ -138,7 +159,8 @@ function launchRace(){
   buildMinimap(); engineSoundStart();
 }
 function toMenu(){
-  menuStep = state==='race'&&!champ()&&!hollowOn() ? 'track' : 'home'; leaveHollow();
+  menuStep = state==='race'&&!champ()&&!arcadeRun()&&!hollowOn() ? 'track' : 'home'; leaveHollow();
+  if(typeof closeGalView==='function') closeGalView();
   state='menu'; season=null; paused=false; raceMirror=false; raceWeather=''; syncMusicGain(); engineSoundStop(); setLights(-1); $('pause').style.display='none'; if($('tctl').style.display==='flex') closeTouchCtl(); $('opts').style.display='none'; $('howto').style.display='none'; $('hof').style.display='none'; $('gallery').style.display='none'; if($('ach')) $('ach').style.display='none'; if($('juke')) $('juke').style.display='none'; if(typeof stopGalleryJob==='function') stopGalleryJob(); if(typeof stopJukebox==='function') stopJukebox(); $('menu').style.display='flex'; $('results').style.display='none'; $('game').style.display='none';
   buildWorld(menuTrack()); previewEngine=null; showPreview(); if(window.refreshMenu) refreshMenu();
 }

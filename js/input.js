@@ -7,7 +7,7 @@ const stick = {x:0, y:0}, stickHeld = new Map();   // the joystick (menu.js): ho
 let touchMode = false, padInUse = false, padPrev = [];   // padInUse: the controller was the last thing used, not the keyboard nor a touch
 const stickOn = () => settings.steer==='stick';   // Steering on Joystick (Options, Touch controls)
 const autoGas = () => touchMode && !stickOn();   // a touch screen accelerates by itself, but with the joystick, which has its own gas
-const OVERLAYS = ['ask','tctl','hof','ach','juke','opts','howto','gallery'];   // a question first: it can be asked over another page; the touch controls, opened from the options, before them
+const OVERLAYS = ['ask','tctl','galView','hof','ach','juke','opts','howto','gallery'];   // a question first; 360° viewer before gallery so Esc closes the viewer first
 const openOverlay = () => OVERLAYS.find(id=>$(id).style.display==='flex');
 function getPad(){
   if(typeof navigator==='undefined'||!navigator.getGamepads) return null;
@@ -90,7 +90,7 @@ function menuNav(dx,dy,stop){   // arrows and controller on the menu's cards: le
     selChar=+cs[to].dataset.i; showPreview(); sfx.select(CHARS[selChar]);
   }
   else if(mode==='cup'){ const j=dy?lineStep(cards('#cups .ccard'),selCup,dy,!stop):wrap(selCup+dx,CUPS.length); if(j<0) return false; selCup=j; sfx.click(); showMenuTrack(); }
-  else if(mode!=='season'){ const j=dy?lineStep(cards('#tracks .trk'),selTrack,dy,!stop):wrap(selTrack+dx,TRACKS.length); if(j<0) return false; selTrack=j; sfx.click(); showMenuTrack(); }
+  else if(mode!=='season'&&mode!=='arcade'){ const j=dy?lineStep(cards('#tracks .trk'),selTrack,dy,!stop):wrap(selTrack+dx,TRACKS.length); if(j<0) return false; selTrack=j; sfx.click(); showMenuTrack(); }
   else return false;
   if(window.refreshMenu) refreshMenu();
   return true;
@@ -104,7 +104,7 @@ function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeas
    a white ring while the keyboard or a controller is in use, until the next click or touch. */
 const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', tctl:'#tctlList .row, #tctlClose', hof:'#hofKinds, #hofTracks, #hofClose',
   ach:'#achClose', juke:'#jukeMode, #jukeList, #jukeClose',
-  gallery:'#galTop, #galGrid, #galClose', howto:'#howClose', ask:'#ask .btns'};
+  gallery:'#galTop, #galGrid, #galClose', galView:'#gvPrev, #gvSpin, #gvNext, #gvWhistle, #gvPick, #gvClose', howto:'#howClose', ask:'#ask .btns'};
 // the cursor in the menu or on the pause page, in a page over the menu, in the touch controls (over the options, which keep theirs), and on a question
 const nav = {menu:{at:'', row:0, col:0}, page:{at:'', row:0, col:0}, sub:{at:'', row:0, col:0}, ask:{at:'', row:0, col:0}};
 const shownEl = e => !!e && e.getClientRects().length>0;
@@ -115,7 +115,7 @@ function navLines(){   // the lines of the screen shown, top to bottom. main: th
   if(state==='race') return paused&&$('results').style.display!=='flex' ? [{kind:'keys', items:all('#pause .btns button')}] : [];
   if(state!=='menu') return [];
   if(menuStep==='home') return [{kind:'main'}, ...all('#resumes button').map(b=>({kind:'keys', items:[b]})), {kind:'keys', items:all('#mHome .btns button')}];
-  if(menuStep==='track') return [...(mode==='season'?[]:[{kind:'main'}]), ...(shownEl($('raceOpts'))?[{kind:'pick', items:[...$('diffs').children]},{kind:'step', items:[$('lapsOpt')]},{kind:'step', items:[$('rivalsOpt')]},{kind:'pick', items:[...$('itemsPick').children]},...(shownEl($('mirrorOpt'))?[{kind:'pick', items:[...$('mirrorPick').children]}]:[]),...(shownEl($('weatherOpt'))?[{kind:'step', items:[$('weatherOpt')]}]:[])]:[])];
+  if(menuStep==='track') return [...((mode==='season'||mode==='arcade')?[]:[{kind:'main'}]), ...(shownEl($('raceOpts'))?[{kind:'pick', items:[...$('diffs').children]},...(mode==='arcade'?[]:[{kind:'step', items:[$('lapsOpt')]},{kind:'step', items:[$('rivalsOpt')]},{kind:'pick', items:[...$('itemsPick').children]}]),...(shownEl($('mirrorOpt'))?[{kind:'pick', items:[...$('mirrorPick').children]}]:[]),...(shownEl($('weatherOpt'))?[{kind:'step', items:[$('weatherOpt')]}]:[])]:[])];
   return [{kind:'main'}];
 }
 function navState(lines){   // the cursor of the screen shown, back on its first line when the screen has changed
@@ -167,7 +167,7 @@ function navEnter(){   // Enter or A: press the button the cursor is on; on the 
   else if(state==='menu') menuConfirm();
   navShow(false);
 }
-function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ if(ov==='tctl') closeTouchCtl(); else { if(ov==='juke'&&typeof stopJukebox==='function') stopJukebox(); $(ov).style.display='none'; } navShow(false); } }   // closing a question answers no
+function closeOverlay(){ const ov=openOverlay(); if(ov==='ask') answerAsk(false); else if(ov){ if(ov==='tctl') closeTouchCtl(); else if(ov==='galView'&&typeof closeGalView==='function') closeGalView(); else { if(ov==='juke'&&typeof stopJukebox==='function') stopJukebox(); if(ov==='gallery'&&typeof stopGalleryJob==='function') stopGalleryJob(); $(ov).style.display='none'; } navShow(false); } }   // closing a question answers no
 function navShow(scroll){   // the ring on the element the cursor is on (on the menu's cards, the chosen card already shows it)
   document.querySelectorAll('.cur').forEach(e=>e.classList.remove('cur'));
   const lines=navLines(), s=navState(lines), line=lines[s.row];

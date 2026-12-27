@@ -212,10 +212,22 @@
 
 <div id="gallery">
   <h1>ENGINE GALLERY</h1>
-  <h2>Browse all engines, compare their characteristics, and hear their whistles.</h2>
+  <h2>Browse all engines, click one for a 360° view, compare stats, and hear their whistles.</h2>
   <div id="galTop"></div>
   <div class="ggrid" id="galGrid"></div>
   <button id="galClose">CLOSE</button>
+</div>
+<div id="galView">
+  <div class="gvbox">
+    <div class="gvhead">
+      <div class="gvwho"><div id="gvSw" class="sw"></div><div><b id="gvName"></b><span id="gvKind"></span></div></div>
+      <div class="gvnav"><button id="gvPrev" class="gbtn alt" type="button" aria-label="Previous engine">◀</button><button id="gvSpin" class="gbtn alt" type="button" aria-label="Toggle rotation">⏸ Pause</button><button id="gvNext" class="gbtn alt" type="button" aria-label="Next engine">▶</button></div>
+    </div>
+    <canvas id="galCanvas" width="760" height="440"></canvas>
+    <p class="gbio" id="gvBio"></p>
+    <div class="gvstats" id="gvStats"></div>
+    <div class="gvfoot"><button id="gvWhistle" class="gbtn wh" type="button">🔊 Whistle</button><button id="gvPick" class="gbtn pick" type="button">Select</button><button id="gvClose" class="gbtn alt" type="button">CLOSE</button></div>
+  </div>
 </div>
 <!-- a question asked in a page of the game, over the menu or another page -->
 <div id="ask">
