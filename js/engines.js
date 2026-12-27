@@ -982,17 +982,19 @@ function buildEngine(c){
     beam(2.10,1,E.black); beam(-2.10,-1,E.black);
     box(1.58,1.22,3.96,body,0,1.28,0);
     const roof=mesh(makeCabRoofGeo(1.70,4.08,0.20,0.06),toon(c.roof),0,1.89,0,n); outline(roof);
+    const roofEndGeo = cachedGeo('daisyArch', ()=>{ const hw=0.80, sh=new THREE.Shape(); for(let i=0;i<=16;i++){ const u=i/16, x=-hw+1.60*u, y=0.165*(1-(x/hw)*(x/hw)); i?sh.lineTo(x,y):sh.moveTo(x,y); } sh.closePath(); return new THREE.ShapeGeometry(sh); });
+    for(const sz of [-1,1]){ const cap=mesh(roofEndGeo,toon(c.roof),0,1.89,sz*1.98,n); if(sz<0) cap.rotation.y=Math.PI; cap.userData.noShadow=true; }
     for(const sx of [-1,1]){
       box(0.025,0.10,3.98,cream,sx*0.798,1.18,0,false);
       box(0.025,0.045,3.98,cream,sx*0.798,0.78,0,false);
       for(const wz of [-1.42,-0.74,-0.06,0.62,1.30]) win(0.54,0.44,sx*0.802,1.52,wz,sx*Math.PI/2);
     }
-    // rounded yellow warning front surround framing Daisy's face + twin marker lights
+    // rounded yellow warning front surround framing Daisy's face + twin marker lights outside bezel
     box(1.56,1.16,0.06,yel,0,1.28,1.98);
     for(const x of [-0.52,0.52]){ win(0.32,0.42,x,1.58,2.018,0); win(0.32,0.42,x,1.58,-1.988,Math.PI); }
-    for(const sx of [-1,1]){ const ml=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,sx*0.56,0.88,2.018,n); ml.userData.noShadow=true; }
+    for(const sx of [-1,1]){ const ml=mesh(new THREE.CircleGeometry(0.072,12),E.lamp,sx*0.64,0.88,2.018,n); ml.userData.noShadow=true; }
     win(0.46,0.42,0,1.58,-1.988,Math.PI);
-    box(0.54,0.16,0.10,E.black,0,1.98,1.96);   // classic destination blind box
+    box(0.54,0.14,0.08,E.black,0,1.96,1.98,false);   // classic destination blind box
     face(0.44, 1.24, 2.025, true);
     funnelZ = 0.85; smokeY = 2.15; frontEdge = 2.38;
   } else if(c.ngDiesel){
@@ -1004,6 +1006,7 @@ function buildEngine(c){
     const roof=mesh(makeCabRoofGeo(1.52,1.06,0.18,0.055),toon(c.roof),0,2.07,-0.74,n); outline(roof);
     for(const sx of [-1,1]) win(0.52,0.44,sx*0.686,1.72,-0.74,sx*Math.PI/2);
     for(const x of [-0.34,0.34]){ win(0.36,0.34,x,1.82,-0.275,0); win(0.36,0.36,x,1.72,-1.205,Math.PI); }
+    num(0.692, 1.16, -0.74, Math.PI/2, 0.50); num(-0.692, 1.16, -0.74, -Math.PI/2, 0.50);
     // compact slanted orange diesel hood
     box(1.16,0.88,1.56,body,0,1.14,0.46);
     const ht=cyl(0.58,0.58,1.52,body,0,1.58,0.44,true,false); ht.scale.set(1,1,0.22);
@@ -1029,13 +1032,13 @@ function buildEngine(c){
     for(const sx of [-1,1]){
       box(0.028,0.14,3.46,yel,sx*0.79,0.92,-0.04,false);
       box(0.028,0.08,3.46,E.black,sx*0.79,0.80,-0.04,false);
-      // side engine louver panels & cab windows
-      for(const lz of [-0.95,-0.32,0.32]) box(0.03,0.44,0.46,E.iron,sx*0.786,1.46,lz,false);
+      // side engine louver panels (clear of cab windows) & cab windows
+      for(const lz of [-0.58,-0.02,0.54]) box(0.03,0.44,0.38,E.iron,sx*0.786,1.46,lz,false);
       win(0.56,0.42,sx*0.788,1.72,1.16,sx*Math.PI/2);
       win(0.56,0.42,sx*0.788,1.72,-1.28,sx*Math.PI/2);
       box(0.04,0.52,0.04,E.steel,sx*0.80,1.22,1.62,false);
-      cyl(0.09,0.09,0.05,E.iron,sx*0.56,0.88,1.70,true,false);
-      mesh(new THREE.CircleGeometry(0.068,12),E.lamp,sx*0.56,0.88,1.73,n).userData.noShadow=true;
+      cyl(0.085,0.085,0.05,E.iron,sx*0.64,0.88,1.70,true,false);
+      mesh(new THREE.CircleGeometry(0.062,12),E.lamp,sx*0.64,0.88,1.73,n).userData.noShadow=true;
     }
     // menacing front face + filled curved brow visor
     box(1.56,0.22,0.18,yel,0,1.94,1.68);
@@ -1150,6 +1153,7 @@ function buildEngine(c){
       box(1.56,0.26,tl2,E.black,0,0.66,zc2); box(1.6,0.07,tl2+0.04,line,0,0.81,zc2,false);
       box(1.46,0.94,tl2-0.1,body,0,1.29,zc2); box(1.54,0.07,tl2-0.04,body,0,1.78,zc2);
       for(const x of [-0.735,0.735]) for(const y of [0.95,1.65]) stripe(x,y,tl2-0.25,zc2,tTrim);
+      num(0,1.3,zc2-(tl2-0.1)/2-0.006,Math.PI,0.6);
       beam(z2-tl2+0.05,-1);
       for(const x of [-0.78,0.78]) for(const z of [-tl2*0.28,tl2*0.28]) wheel(x,zc2+z,0.33,wCol,rimCol);
       back = z2-tl2-0.3;
