@@ -21,6 +21,7 @@ run(async () => {
   const { opts, rest } = parseArgs({ flags: ['write'] });
   if (opts.write && !hasFfmpeg) throw new Error('--write needs ffmpeg on the PATH to make the MP3');
   const { browser, page, errors } = await openGame({ settings: { quality: 'low' } });
+  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); });
   const dir = path.join(OUT, 'whistles'); fs.mkdirSync(dir, { recursive: true });
   for (const name of await engineNames(page, rest)) {
     const r = await page.evaluate(async name => {
@@ -30,16 +31,17 @@ run(async () => {
       const buf = await ctx.startRendering(); audioClock = null; AC = null;
       return { rate, l: Array.from(buf.getChannelData(0)), r: Array.from(buf.getChannelData(1)) };
     }, name);
-    const file = path.join(dir, name.toLowerCase() + '.wav');
+    const slug = name.toLowerCase().replace(/\s+/g, '');
+    const file = path.join(dir, slug + '.wav');
     fs.writeFileSync(file, wav(r.l, r.r, r.rate));
     let peak = 0; for (const ch of [r.l, r.r]) for (const x of ch) peak = Math.max(peak, Math.abs(x));
-    let line = `${name.padEnd(8)} ${(r.l.length / r.rate).toFixed(2)} s, peak ${(20 * Math.log10(peak)).toFixed(1)} dB`;
+    let line = `${name.padEnd(16)} ${(r.l.length / r.rate).toFixed(2)} s, peak ${(20 * Math.log10(peak)).toFixed(1)} dB`;
     if (hasFfmpeg) {
       const log = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=none', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';   // ffmpeg reports on stderr
       const m = [...log.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop(); if (m) line += `, ${m[1]} LUFS`;   // the last one is the summary
     }
     if (opts.write) {
-      const mp3 = path.resolve(__dirname, '..', 'whistles', name.toLowerCase() + '.mp3');
+      const mp3 = path.resolve(__dirname, '..', 'whistles', slug + '.mp3');
       execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-codec:a', 'libmp3lame', '-b:a', '192k', '-id3v2_version', '4', mp3]);
       line += ` → whistles/${path.basename(mp3)}`;
     }
