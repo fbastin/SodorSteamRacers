@@ -17,6 +17,7 @@ function buildMenu(){
   $('modes').innerHTML=MODES.map(m=>'<div class="mbtn" data-i="'+m.id+'"><b>'+m.name+'</b><span>'+m.tag+'</span></div>').join('');
   const sw=c=>{ const lbl=c.badge||c.num||'★'; return '<div class="sw'+(lbl.length>=3?' long':'')+'" style="background:#'+c.color.toString(16).padStart(6,'0')+(c.numFill?';color:'+c.numFill:'')+'">'+lbl+'</div>'; }, bar=v=>'<div class="bar"><i style="width:'+Math.round(clamp(v,0.05,1)*100)+'%"></i></div>';
   $('chars').innerHTML=orderedCharIndices().map(i=>{ const c=CHARS[i]; return '<div class="card" data-i="'+i+'">'+sw(c)+'<b>'+c.name+'</b></div>'; }).join('');   // sorted by number; data-i keeps the save-stable CHARS index
+  const filterBtns = f => GAL_FILTERS.map(x=>'<div class="trk'+(x.id===f?' sel':'')+'" data-f="'+x.id+'">'+x.name+' <small>('+CHARS.filter(c=>engineMatches(c,x.id)).length+')</small></div>').join('');
   $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
   $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
   $('cups').innerHTML=CUPS.map((c,i)=>'<div class="trk ccard" data-i="'+i+'"><b>'+c.icon+' '+c.name+'</b><div class="minis">'+c.tracks.map(ti=>trackSvg(TRACKS[ti],44,23)).join('')+'</div>'+
@@ -44,7 +45,8 @@ function buildMenu(){
       $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
       $('seasonList').style.display='flex';
     } else $('seasonList').style.display='none';
-    document.querySelectorAll('#chars .card').forEach(e=>e.classList.toggle('sel',+e.dataset.i===selChar));
+    $('engFilters').innerHTML=filterBtns(engFilter);
+    document.querySelectorAll('#chars .card').forEach(e=>{ const i=+e.dataset.i; e.hidden=!engineMatches(CHARS[i],engFilter); e.classList.toggle('sel',i===selChar); });
     document.querySelectorAll('#tracks .trk').forEach((e,i)=>e.classList.toggle('sel',i===selTrack));
     document.querySelectorAll('#diffs .trk').forEach((e,i)=>e.classList.toggle('sel',i===diff));
     document.querySelectorAll('#gfx .trk').forEach(e=>e.classList.toggle('sel',e.dataset.i===gfx));
@@ -102,6 +104,9 @@ function buildMenu(){
   $('toTrack').onclick=()=>{ initAudio(); sfx.click(); setStep('track'); };
   document.querySelectorAll('#menu .back').forEach(b=>b.onclick=()=>{ initAudio(); sfx.click(); setStep(b.dataset.back); });
   pick('cups','.ccard',i=>{ selCup=+i; showMenuTrack(); });
+  $('engFilters').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click(); engFilter=t.dataset.f;
+    if(!engineMatches(CHARS[selChar],engFilter)){ const first=orderedCharIndices().find(i=>engineMatches(CHARS[i],engFilter)); if(first!=null){ selChar=first; showPreview(); } }
+    mark(); };
   pick('chars','.card',i=>{ selChar=+i; showPreview(); sfx.select(CHARS[selChar]); });
   pick('tracks','.trk',i=>{ selTrack=+i; showMenuTrack(); });
   pick('diffs','.trk',i=>{ diff=+i; });
@@ -169,9 +174,17 @@ const ENGINE_INFO = {
   'Diesel 10':{ cat:'other', bio:'Menacing olive-tan BR Class 42 hydraulic diesel armed with his roof-mounted claw Pinchy. Brutal top speed and massive ramming weight.', whistle:'Deep growling Warship horn · Threatening double blast' },
   Timothy:{ cat:'tank',   bio:'Ghostly silver-white E2 tank engine #0 unlocked by entering Lantern Hollow. Swift, eerie and trailing pale spectral steam.', whistle:'Haunting tritone ghost whistle · Echoing eerie wail' },
 };
-const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
+const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank'},{id:'tender',name:'Tender'},{id:'other',name:'Diesel / Tram'},{id:'ng',name:'Narrow-gauge'}];
+const engineMatches = (c, f) => {
+  if(f==='all') return true;
+  if(f==='ng') return !!(c.ng || c.ngDiesel);
+  if(f==='tank') return c.type==='steam' && !c.tender && !c.ng && !c.tram;
+  if(f==='tender') return c.type==='steam' && !!c.tender;
+  if(f==='other') return c.type!=='steam' || !!c.tram;
+  return true;
+};
 const galCache = {}, galMass = {};
-let galFilter = 'all', galTimer = 0;
+let galFilter = 'all', engFilter = 'all', galTimer = 0;
 function voiceSummary(c){
   const v = VOICE[c.name]; if(!v) return '';
   if(v.bell) return '3828 / 3889 Hz brass bell partials';
@@ -270,12 +283,12 @@ function playGalleryWhistle(i){
 }
 function renderGallery(progressive=false){
   if(!progressive) ensureGalleryPortraits();
-  $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+(f.id==='all'?'All ('+CHARS.length+')':f.name)+'</div>').join('');
+  $('galTop').innerHTML = GAL_FILTERS.map(f=>'<div class="trk'+(f.id===galFilter?' sel':'')+'" data-f="'+f.id+'">'+f.name+' <small>('+CHARS.filter(c=>engineMatches(c,f.id)).length+')</small></div>').join('');
   const mxS=30.5, mnS=25, bar=(v,col='#6f6',cls='')=>'<div class="bar"><i'+(cls?' class="'+cls+'"':'')+' style="width:'+Math.round(clamp(v,0.05,1)*100)+'%;background:'+col+'"></i></div>';
   $('galGrid').innerHTML = orderedCharIndices().map(i=>{
     const c = CHARS[i];
     const info = ENGINE_INFO[c.name] || {cat:'tank', bio:'', whistle:''};
-    if(galFilter!=='all' && info.cat!==galFilter) return '';
+    if(!engineMatches(c, galFilter)) return '';
     const src = galCache[c.name+'|'+gfx], pending = !src;
     const len = galMass[c.name] || (c.tender ? 5.2 : 3.8) * (c.scale||1), wt = len<3.9?'Light':len>5.0?'Heavy':'Medium';
     const kmh = Math.round(c.speed * 3.2), hex = '#'+c.color.toString(16).padStart(6,'0'), lbl = c.badge||c.num||'★';
@@ -370,7 +383,9 @@ function closeGalView(){
 }
 function stepGalView(dir){
   if(!galView) return;
-  const ord = orderedCharIndices(), at = Math.max(0, ord.indexOf(galView.i));
+  const ord = orderedCharIndices().filter(i=>engineMatches(CHARS[i], galFilter));
+  if(!ord.length) return;
+  const at = Math.max(0, ord.indexOf(galView.i));
   loadGalViewEngine(galView, ord[(at + dir + ord.length) % ord.length]);
 }
 $('galCanvas').onpointerdown=e=>{ if(!galView) return; galView.drag=true; galView.lastX=e.clientX; try{ $('galCanvas').setPointerCapture(e.pointerId); }catch(_){} };

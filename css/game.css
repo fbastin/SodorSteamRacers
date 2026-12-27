@@ -220,6 +220,8 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo .sw.long{font-size:11.5px}
 #engInfo b{display:block;font-size:22px} #engInfo .kind{font-size:12px;margin:0}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
+#engFilters{margin:2px 8px 6px;gap:5px;justify-content:center}
+#engFilters .trk{font-size:12.5px;padding:4px 10px} #engFilters .trk small,#galTop .trk small{opacity:.75;font-size:.88em}
 #chars{display:grid;grid-template-columns:repeat(13,auto);justify-content:center;gap:4px;max-width:1200px}   /* compact grid fitting 39-42 engines cleanly in 3-4 rows */
 #chars.extra{max-width:1240px}
 #chars .card{width:68px;padding:3px 2px;margin:0;border-width:2px} #chars .card .sw{display:flex;width:24px;height:24px;font-size:10.5px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:7.5px}
@@ -268,6 +270,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 }
 @media (orientation:portrait) and (max-width:520px){   /* a phone held upright: the home screen's blocks closer together, in the sizes of a phone held sideways, so its buttons stay in sight. It needed about 780 px, 935 with both resume buttons, more than most phones show */
   #modes{gap:5px;margin-top:1vh} .mbtn{padding:6px 14px} .mbtn b{font-size:17px} .mbtn span{font-size:11.5px}
+  #engFilters{margin:2px 6px 4px;gap:3px} #engFilters .trk{font-size:10.5px;padding:3px 7px}
   #chars{display:grid;grid-template-columns:repeat(6,auto);justify-content:center;gap:3px;margin:3px 6px}   /* 39-42 engines in compact 6-column rows */
   #chars .card{width:min(50px,calc((100vw - 26px)/6 - 6px));margin:0;padding:2px 1px;border-width:2px} #chars .card .sw{display:flex;width:19px;height:19px;font-size:8.5px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:6.5px} #chars .card b{font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #resumes button{font-size:13px;padding:6px 10px;margin:3px 0;text-wrap:balance}   /* its two lines of even length */
@@ -290,13 +293,15 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #mHome .btns{grid-area:btns} #mHome .btns button{font-size:14px;padding:7px 10px;margin:6px 4px 9px}
   #soundHint{top:5px;padding:4px 10px;font-size:13px}
   /* engine: the engines on the left, the chosen one's details on the right, the engine itself in between */
-  #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto auto 1fr;grid-template-areas:"top top top" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
+  #mEngine.on{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto 1fr auto auto 1fr;grid-template-areas:"top top top" "filt filt filt" "chars view ." "chars view info" "chars view foot" "chars view .";padding-bottom:0}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
+  #engFilters{grid-area:filt;margin:2px 6px 3px;gap:4px} #engFilters .trk{font-size:10.5px;padding:2px 7px}
+  #galTop{gap:5px;margin:4px 8px} #galTop .trk{font-size:11px;padding:4px 9px}
   #chars{grid-area:chars;display:grid;grid-template-columns:repeat(8,auto);gap:2px;align-self:center;max-width:none;margin:2px 6px}
-  #chars .card{width:46px;padding:1px 1px;border-width:2px} #chars .card .sw{display:flex;width:16px;height:16px;font-size:8px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:6px} #chars .card b{font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:212px;box-sizing:border-box;padding:8px 12px;margin:0 8px 6px}
+  #chars .card{width:44px;padding:1px 1px;border-width:2px} #chars .card .sw{display:flex;width:16px;height:16px;font-size:8px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:6px} #chars .card b{font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:194px;box-sizing:border-box;padding:7px 10px;margin:0 8px 6px}
   #engInfo .sw{width:36px;height:36px;line-height:36px;font-size:15px} #engInfo b{font-size:18px} #engInfo .kind{font-size:11px} #engInfo .st{width:100%}
-  #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:212px;box-sizing:border-box;margin:0 8px}
+  #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:194px;box-sizing:border-box;margin:0 8px}
   #mEngine .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px} #mEngine .who input{flex:1;min-width:0;width:auto;margin:0}
   #mEngine .mfoot button{margin:7px 0 8px;padding:8px 0;font-size:18px}
   /* track: the tracks (or cups, or the season's races) in two rows, the difficulty and START side by side below them */

@@ -85,7 +85,7 @@ function menuNav(dx,dy,stop){   // arrows and controller on the menu's cards: le
   if(menuStep==='home'){ const i=MODES.findIndex(m=>m.id===mode)+d; if(stop&&dy&&(i<0||i>=MODES.length)) return false;
     mode=MODES[wrap(i,MODES.length)].id; sfx.click(); showMenuTrack(); }
   else if(menuStep==='engine'){
-    const cs=cards('#chars .card'), at=Math.max(0,cs.findIndex(e=>+e.dataset.i===selChar));
+    const cs=cards('#chars .card:not([hidden])'), at=Math.max(0,cs.findIndex(e=>+e.dataset.i===selChar));
     const to=dy?lineStep(cs,at,dy,true):wrap(at+dx,cs.length);
     selChar=+cs[to].dataset.i; showPreview(); sfx.select(CHARS[selChar]);
   }
