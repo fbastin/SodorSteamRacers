@@ -78,7 +78,7 @@ function updateGhost(dt){
   if(i+1>=n){ ghostMesh.visible=false; return; }
   const a=i*3, b=a+3, t=f-i, h0=d[a+2]/100;
   ghostMesh.visible=true; ghostMesh.position.set((d[a]+(d[b]-d[a])*t)/10,0,(d[a+1]+(d[b+1]-d[a+1])*t)/10);
-  ghostMesh.rotation.y=h0+angDiff(d[b+2]/100,h0)*t; animEngine(ghostMesh,raceTime*60,0);
+  ghostMesh.rotation.y=h0+angDiff(d[b+2]/100,h0)*t; animEngine(ghostMesh,raceTime*60,0,raceTime);
 }
 function saveGhostIfBest(){
   if(!ghostRec||mode!=='trial') return false;
@@ -234,7 +234,7 @@ function updateKart(k, dt){
   k.mesh.visible = !(k.inv>0&&k.spin<=0&&Math.floor(k.inv*12)%2);
   if(k.shadowMesh) k.shadowMesh.visible = !renderer.shadowMap.enabled;
   k.shieldMesh.visible = k.shield>0 && !(k.shield<2&&Math.floor(k.shield*8)%2);
-  k.wp+=k.speed*dt/0.42; k.sv+=(steer-k.sv)*Math.min(1,dt*8); animEngine(k.mesh,k.wp,k.sv);
+  k.wp+=k.speed*dt/0.42; k.sv+=(steer-k.sv)*Math.min(1,dt*8); animEngine(k.mesh,k.wp,k.sv,raceTime);
   const tn=gfx==='toon'; k.body.rotation.z=-k.sv*(tn?0.07:0.025)*clamp(Math.abs(k.speed)/12,0,1); k.body.position.y=tn?Math.abs(Math.sin(k.wp*0.25))*0.05:0; k.body.scale.z+=((k.boost>0&&tn?1.1:1)-k.body.scale.z)*Math.min(1,dt*8);
   const back=k.mesh.userData.len*0.42;
   if((offroad||k.drift>0)&&Math.abs(k.speed)>6){ k.dustT-=dt; if(k.dustT<=0){ k.dustT=k.tier>0?0.035:0.06; const side=(Math.random()<.5?-1:1)*0.75*c.scale;

@@ -267,7 +267,7 @@ function buildEngine(c){
     if(trim){ const fr=mesh(new THREE.RingGeometry(r,r+0.045,22),trim,x,y,z+Math.cos(ry)*0.002,n); fr.rotation.y=ry; fr.userData.noShadow=true; }
     const m=mesh(new THREE.CircleGeometry(r,20),E.glass,x,y,z,n); m.rotation.y=ry; m.userData.noShadow=true;
   };
-  const pupils = [], wheels = [], rods = [];
+  const pupils = [], wheels = [], rods = [], extras = [];
   let faceAt = null;   // where the face is, so the front lamps can stand clear of it
 
   const faceMatFor = (tex, isOver) => {
@@ -599,6 +599,13 @@ function buildEngine(c){
         const cab=mesh(new THREE.BoxGeometry(0.025,0.38,0.025),E.steel,0,-0.20,0,hang); cab.userData.noShadow=true;
         const hk=mesh(new THREE.TorusGeometry(0.06,0.018,6,12),E.iron,0,-0.42,0,hang); hk.userData.noShadow=true;
         const cw=mesh(new THREE.BoxGeometry(0.32,0.22,0.26),E.iron,0,0.28,-0.22,cg); outline(cw,0.02);
+        extras.push(t=>{
+          cg.rotation.y = 0.40 + Math.sin(t*0.9)*0.14;
+          const bx = -0.46 + Math.sin(t*1.4)*0.045;
+          boom.rotation.x = bx;
+          hang.rotation.x = -bx + Math.sin(t*2.2)*0.09;
+          hang.rotation.z = Math.cos(t*1.7)*0.08;
+        });
       }
       if(c.gwr){ cyl(0.085,0.15,0.42,E.brass,0,by+bR+0.12,-0.18,false); cyl(0.105,0.105,0.04,E.brass,0,by+bR+0.34,-0.18,false,false); }   // the tall brass safety-valve bonnet
       else if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,c.saddle?2.21:by+bR+0.08,c.saddle?-0.10:-0.18,false,false);
@@ -1049,10 +1056,21 @@ function buildEngine(c){
     // fierce open pincer jaws prominently displayed over the front roof
     const clawG=new THREE.Group(); clawG.position.set(0,0.70,0.04); clawG.rotation.x=0.35; arm2.add(clawG);
     mesh(new THREE.BoxGeometry(0.46,0.18,0.24),E.iron,0,0,0,clawG);
+    const jaws=[];
     for(const sx of [-1,1]){
-      const j=mesh(new THREE.BoxGeometry(0.10,0.42,0.20),E.iron,sx*0.23,0.21,0.05,clawG); j.rotation.z=-sx*0.28; outline(j,0.015);
-      const t=mesh(new THREE.ConeGeometry(0.085,0.24,4),E.steel,sx*0.27,0.45,0.05,clawG); t.rotation.z=-sx*0.52;
+      const jp=new THREE.Group(); jp.position.set(sx*0.18,0.06,0.05); jp.rotation.z=-sx*0.28; clawG.add(jp);
+      const j=mesh(new THREE.BoxGeometry(0.10,0.42,0.20),E.iron,sx*0.05,0.15,0,jp); outline(j,0.015);
+      const t=mesh(new THREE.ConeGeometry(0.085,0.24,4),E.steel,sx*0.09,0.39,0,jp); t.rotation.z=-sx*0.24;
+      jaws.push([jp,sx]);
     }
+    extras.push(t=>{
+      pg.rotation.y = Math.sin(t*0.85)*0.24;
+      arm1.rotation.x = -0.30 + Math.sin(t*1.3)*0.06;
+      arm2.rotation.x = 1.68 + Math.sin(t*1.3+0.6)*0.10;
+      clawG.rotation.x = 0.35 + Math.cos(t*1.8)*0.08;
+      const bite = 0.14 + 0.22*(0.5+0.5*Math.sin(t*2.6));
+      for(const [jp,sx] of jaws) jp.rotation.z = -sx*bite;
+    });
     funnelZ = -0.78; smokeY = 2.40; frontEdge = 2.15;
   }
 
@@ -1141,7 +1159,7 @@ function buildEngine(c){
   n.position.z = off;
   g.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial && o.renderOrder===0 && !o.userData.noShadow) o.castShadow=true; });   // the parts marked noShadow above cast none: decals, linings, glass, lamps, the layers of the faces
   g.scale.setScalar(c.scale);
-  g.userData={body:b, wheels, rods, pupils, fz:(funnelZ+off)*c.scale, fy:smokeY*c.scale, len:(front-back)*c.scale};
+  g.userData={body:b, wheels, rods, pupils, extras, fz:(funnelZ+off)*c.scale, fy:smokeY*c.scale, len:(front-back)*c.scale};
   return g;
 }
 /* headlights at night and at dusk: a pool of light on the track ahead of the engine. The lamps cast no real light, which would be far dearer. */
@@ -1158,10 +1176,11 @@ function addHeadlight(m, strength){   // m: an engine from buildEngine, already 
   p.position.set(0, 0.075/s, m.userData.len/(2*s)+(L/2-0.4)/s); m.add(p); return p;
 }
 const headlightStrength = def => def.night ? 0.8 : def.dusk ? 0.35 : 0;
-function animEngine(m, a, steer){ const u=m.userData;
+function animEngine(m, a, steer, t){ const u=m.userData;
   for(const w of u.wheels) w.rotation.x=a*w.userData.k;
   for(const r of u.rods){ r.m.position.y=r.y+r.r*Math.cos(a); r.m.position.z=r.z+r.r*Math.sin(a); }
-  for(const p of u.pupils){ if(p.rot) p.m.rotation.y=steer*p.d; else p.m.position.x=p.x0+steer*p.d; } }
+  for(const p of u.pupils){ if(p.rot) p.m.rotation.y=steer*p.d; else p.m.position.x=p.x0+steer*p.d; }
+  if(t!=null&&u.extras) for(const fn of u.extras) fn(t); }
 
 /* ---------- freeing GPU memory ----------
    A removed world, engine or item frees the geometries, materials and textures that it alone used.

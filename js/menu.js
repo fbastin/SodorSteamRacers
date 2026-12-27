@@ -351,6 +351,7 @@ function openGalView(i){
     if(galView !== v) return;
     const dt = Math.min(0.05, Math.max(0, (now - v.t) / 1000)); v.t = now;
     if(v.spin && !v.drag) v.angle += dt * 0.65;
+    animEngine(v.model, 0, 0, now / 1000);
     drawGalView(v);
     v.raf = requestAnimationFrame(tick);
   };
