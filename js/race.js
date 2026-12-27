@@ -3,6 +3,20 @@
 /* ---------- race extras: start lights, rocket start, boost pads, signals, ghost, engine sound ---------- */
 let flashMsg='', warnMsg='', rankHold=0, lightsT=0, bumpCD=0, chuffN=0, seasonLine='', engSnd=null;
 const shieldGeo = new THREE.SphereGeometry(1,20,14);
+const shieldMat = new THREE.MeshBasicMaterial({color:C(0x7fd4ff),transparent:true,opacity:0.22,depthWrite:false});
+const ITEM_GEO = {
+  oil: new THREE.CircleGeometry(1.6,16),
+  ring: new THREE.RingGeometry(0.8,1,32),
+  tBody: new THREE.BoxGeometry(1.3,1.0,1.8),
+  tBase: new THREE.BoxGeometry(1.4,0.2,2.0),
+  tFace: new THREE.CircleGeometry(0.42,16),
+  tPupil: new THREE.CircleGeometry(0.06,12),
+  tWheel: new THREE.CylinderGeometry(0.3,0.3,0.14,10),
+};
+const ITEM_MAT = {
+  oil: new THREE.MeshBasicMaterial({color:C(0x0a0a12),transparent:true,opacity:0.85}),
+  tFace: new THREE.MeshBasicMaterial({map:FACE_G,transparent:true}),
+};
 const padTex = canvasTex(64,128,(g,w,h)=>{ g.fillStyle='rgba(255,120,0,0.32)'; g.fillRect(0,0,w,h); g.strokeStyle='#ffd53d'; g.lineWidth=9; g.lineCap='round'; g.lineJoin='round';
   for(let y=6;y<h;y+=32){ g.beginPath(); g.moveTo(10,y+20); g.lineTo(w/2,y); g.lineTo(w-10,y+20); g.stroke(); } });
 padTex.wrapT = THREE.RepeatWrapping;
@@ -105,7 +119,7 @@ function updateExtras(dt){
     s.mesh.position.set(tg.x,4.3*tg.c.scale+Math.sin(s.t*20)*0.2,tg.z); s.mesh.material.opacity=0.6+0.4*Math.sin(s.t*25);
     if(s.t<=0){ if(!tg.finished) hit(tg); drop(s.mesh); signals.splice(i,1); } }
   updateGhost(dt); updateHollow(dt);
-  const along=Math.atan2(T.tx[player.idx],T.tz[player.idx]);
+  const along=T.ang[player.idx];
   if(!player.finished&&countdown<=0&&Math.abs(player.speed)>2&&Math.abs(angDiff(player.h,along))>1.9) wrongT+=dt; else wrongT=0;
   if(warnT>0) warnT-=dt;
   setH('warn', warnT>0 ? warnMsg : wrongT>0.8 ? '⛔ WRONG WAY!' : (player.stuckT>3.5&&!player.finished&&countdown<=0) ? (touchMode?'Stuck? Getting you back on the track…':'Stuck? Press R to get back on the track') : '');
@@ -129,17 +143,17 @@ function useItem(k){
   const fx=Math.sin(k.h), fz=Math.cos(k.h);
   if(it==='boost'){ k.boost=1.6; sfx.boost(atK(k)); }
   else if(it==='oil'){
-    const m=mesh(new THREE.CircleGeometry(1.6,16), new THREE.MeshBasicMaterial({color:C(0x0a0a12),transparent:true,opacity:0.85}), k.x-fx*3.2,0.1,k.z-fz*3.2, dyn); m.rotation.x=-Math.PI/2;
+    const m=mesh(ITEM_GEO.oil, ITEM_MAT.oil, k.x-fx*3.2,0.1,k.z-fz*3.2, dyn); m.rotation.x=-Math.PI/2;
     const si=(k.idx-2+T.N)%T.N, sx=m.position.x, sz=m.position.z; slicks.push({x:sx,z:sz,mesh:m,i:si,lat:(sx-T.px[si])*T.nx[si]+(sz-T.pz[si])*T.nz[si]}); sfx.oil(atK(k));
   } else if(it==='truck'){
-    const g=new THREE.Group(); mesh(new THREE.BoxGeometry(1.3,1.0,1.8), M.grey, 0,1.0,0, g); mesh(new THREE.BoxGeometry(1.4,0.2,2.0), M.black, 0,0.45,0, g);
-    mesh(new THREE.CircleGeometry(0.42,16), new THREE.MeshBasicMaterial({map:FACE_G,transparent:true}), 0,1.0,0.91, g);
-    for(const sx of [-0.145,0.145]) mesh(new THREE.CircleGeometry(0.06,12), E.pupil, sx,1.085,0.915, g);
-    for(const x of [-0.65,0.65]) for(const z of [-0.6,0.6]){ const w=mesh(new THREE.CylinderGeometry(0.3,0.3,0.14,10), M.black, x,0.3,z, g); w.rotation.z=Math.PI/2; }
+    const g=new THREE.Group(); mesh(ITEM_GEO.tBody, M.grey, 0,1.0,0, g); mesh(ITEM_GEO.tBase, M.black, 0,0.45,0, g);
+    mesh(ITEM_GEO.tFace, ITEM_MAT.tFace, 0,1.0,0.91, g);
+    for(const sx of [-0.145,0.145]) mesh(ITEM_GEO.tPupil, E.pupil, sx,1.085,0.915, g);
+    for(const x of [-0.65,0.65]) for(const z of [-0.6,0.6]){ const w=mesh(ITEM_GEO.tWheel, M.black, x,0.3,z, g); w.rotation.z=Math.PI/2; }
     dyn.add(g); trucks.push({mesh:g, f:k.idx+2, lat:clamp(k.lat,-HW+1,HW-1), owner:k, life:6, x:k.x, z:k.z});
     sfx.truck(atK(k));
   } else if(it==='whistle'){
-    const m=mesh(new THREE.RingGeometry(0.8,1,32), new THREE.MeshBasicMaterial({color:C(0xffffff),transparent:true,side:THREE.DoubleSide}), k.x,0.5,k.z, dyn); m.rotation.x=-Math.PI/2;
+    const m=mesh(ITEM_GEO.ring, new THREE.MeshBasicMaterial({color:C(0xffffff),transparent:true,side:THREE.DoubleSide}), k.x,0.5,k.z, dyn); m.rotation.x=-Math.PI/2;
     rings.push({mesh:m,t:0}); for(const o of karts) if(o!==k && (o.x-k.x)**2+(o.z-k.z)**2 < 15*15) hit(o);
     { const d=atK(k); if(d) engineWhistle(k.c,{dest:d}); }
     whistlePuff(k);
@@ -151,7 +165,7 @@ const TIER_COL=[0xdddddd,0x4cc9ff,0xffa630,0xc77dff], TIER_T=[0,0.7,1.5,2.4], TI
 const driftTier = t => t>=TIER_T[3]?3:t>=TIER_T[2]?2:t>=TIER_T[1]?1:0;
 const prog = k => k.lap*T.N+k.idx+(k.fr||0);
 const isSteamy = c => c.type==='steam'||!!c.tram;
-function bendAt(i){ const N=T.N, a=(i%N+N)%N, b=(i+10)%N; return Math.abs(angDiff(Math.atan2(T.tx[b],T.tz[b]),Math.atan2(T.tx[a],T.tz[a]))); }
+function bendAt(i){ return T.bend[(i%T.N+T.N)%T.N]; }
 function aiUseItem(k, dt, bend){   // computer engines wait for a good moment before using an item
   k.itemT-=dt; if(k.itemT>0) return;
   const it=k.item, me=prog(k), d2=o=>(o.x-k.x)**2+(o.z-k.z)**2;
@@ -179,7 +193,7 @@ function updateKart(k, dt){
       for(const p of pads){ const d=(p.i-k.idx+N)%N; if(d<40&&k.padSeen!==p){ k.padSeen=p; k.padAim=Math.random()<0.55; } if(d>3&&d<30&&k.padAim&&k.padSeen===p) off=p.lat; }
       for(const s of slicks){ const d=(s.i-k.idx+N)%N; if(d>1&&d<22&&Math.abs(s.lat-off)<2.8) off=s.lat+(off>=s.lat?3.2:-3.2); }   // steer around oil
       off=clamp(off,-HW+1.2,HW-1.2);
-      const tp=trackPoint(k.idx+6,off,{}); const d=angDiff(Math.atan2(tp.x-k.x,tp.z-k.z),k.h);
+      const tp=trackPoint(k.idx+6,off,_tpA); const d=angDiff(Math.atan2(tp.x-k.x,tp.z-k.z),k.h);
       steer=clamp(d*3,-1,1); gas=1;
       if(k.item) aiUseItem(k,dt,bend);
     } else { steer=input.steer; gas=input.gas; brake=input.brake; wantDrift=input.drift; }

@@ -48,14 +48,15 @@ function buildWorld(ti){
   const curve = new THREE.CatmullRomCurve3(rawPts.map(p=>new THREE.Vector3(p[0]*1.25,0,p[1]*1.25)), true, 'catmullrom', 0.5);
   const len = curve.getLength(), N = Math.round(len/2);
   const sp = curve.getSpacedPoints(N); sp.pop();
-  const px=new Float32Array(N), pz=new Float32Array(N), tx=new Float32Array(N), tz=new Float32Array(N), nx=new Float32Array(N), nz=new Float32Array(N);
+  const px=new Float32Array(N), pz=new Float32Array(N), tx=new Float32Array(N), tz=new Float32Array(N), nx=new Float32Array(N), nz=new Float32Array(N), ang=new Float32Array(N), bend=new Float32Array(N);
   for(let i=0;i<N;i++){ px[i]=sp[i].x; pz[i]=sp[i].z; }
-  for(let i=0;i<N;i++){ const a=(i+N-1)%N, b=(i+1)%N; let dx=px[b]-px[a], dz=pz[b]-pz[a]; const l=Math.hypot(dx,dz); dx/=l; dz/=l; tx[i]=dx; tz[i]=dz; nx[i]=dz; nz[i]=-dx; }
-  T = {def, baseDef, mirror:!!mir, weather:wMode, N, px, pz, tx, tz, nx, nz, spacing: len/N};
-  // instancing helper
+  for(let i=0;i<N;i++){ const a=(i+N-1)%N, b=(i+1)%N; let dx=px[b]-px[a], dz=pz[b]-pz[a]; const l=Math.hypot(dx,dz); dx/=l; dz/=l; tx[i]=dx; tz[i]=dz; nx[i]=dz; nz[i]=-dx; ang[i]=Math.atan2(dx,dz); }
+  for(let i=0;i<N;i++) bend[i]=Math.abs(angDiff(ang[(i+10)%N],ang[i]));
+  T = {def, baseDef, mirror:!!mir, weather:wMode, N, px, pz, tx, tz, nx, nz, ang, bend, spacing: len/N};
+  // instancing helper (packs 16 matrix floats directly into a flat array to avoid thousands of Matrix4 clones)
   const batches=[], obj=new THREE.Object3D();
   const batch=(geo,mat,shadow=true)=>{ const b={geo,mat,shadow,m:[]}; batches.push(b); return b; };
-  const put=(b,x,y,z,sx=1,sy=sx,sz=sx,ry=0,col)=>{ if(col) (b.c||(b.c=[]))[b.m.length]=col; obj.position.set(x,y+hgt(x,z),z); obj.scale.set(sx,sy,sz); obj.rotation.set(0,ry,0); obj.updateMatrix(); b.m.push(obj.matrix.clone()); };
+  const put=(b,x,y,z,sx=1,sy=sx,sz=sx,ry=0,col,gy)=>{ const n=b.m.length>>4; if(col) (b.c||(b.c=[]))[n]=col; obj.position.set(x,y+(gy!==undefined?gy:hgt(x,z)),z); obj.scale.set(sx,sy,sz); obj.rotation.set(0,ry,0); obj.updateMatrix(); const e=obj.matrix.elements; for(let k=0;k<16;k++) b.m.push(e[k]); };
   // ground, verge, road
   const flatR=FENCE+22;   // the ground stays level this far from the centre line
   // exact spatial grid of track sample indices (i+=2): O(1) lookup, bit-exact within MAX_D (handles hairpins & loops)
@@ -174,15 +175,15 @@ function buildWorld(ti){
     for(let i=0;i<count;i++){
       const x=rand(-420,420), z=rand(-420,420); if(dist2Track(x,z) < (FENCE+4)**2) continue;
       if(nAt(x*0.45+90,z*0.45+40) < 0.5 && Math.random()>0.18) continue;   // forests and clearings
-      if(hgt(x,z)>70) continue;
+      const y0=hgt(x,z); if(y0>70) continue;
       const s=rand(0.8,1.5);
-      if(Math.random()<def.rocks){ put(boulderB,x,0.5*s,z,2.4*s,1.5*s*rand(.6,1.2),2.0*s,rand(0,6),jit(rockC,0.15)); continue; }
+      if(Math.random()<def.rocks){ put(boulderB,x,0.5*s,z,2.4*s,1.5*s*rand(.6,1.2),2.0*s,rand(0,6),jit(rockC,0.15),y0); continue; }
       if(Math.random()<pines){
-        put(barkB,x,1.6*s,z,s*0.8); const h=rand(9,13)*s;
-        for(let j=0;j<6;j++){ const f=j/5, r=(2.4-1.9*f)*s; put(coneB,x,h*(0.22+0.72*f),z,r,h*0.24,r,rand(0,6),jit(def.snow&&j%2?pineC.clone().lerp(snowC,0.75):pineC,0.12)); }
+        put(barkB,x,1.6*s,z,s*0.8,s*0.8,s*0.8,0,null,y0); const h=rand(9,13)*s;
+        for(let j=0;j<6;j++){ const f=j/5, r=(2.4-1.9*f)*s; put(coneB,x,h*(0.22+0.72*f),z,r,h*0.24,r,rand(0,6),jit(def.snow&&j%2?pineC.clone().lerp(snowC,0.75):pineC,0.12),y0); }
       } else {
-        put(barkB,x,2.1*s,z,s); const base=Math.random()<0.5?leaf1:leaf2;
-        for(let j=0;j<6;j++){ const a=rand(0,6.28), d=j?rand(0.6,1.7)*s:0, r=rand(1.5,2.4)*s; put(leafB,x+Math.cos(a)*d,(5.2+rand(-1,1.2))*s,z+Math.sin(a)*d,r,r*rand(.7,.95),r,rand(0,6),jit(base,0.16)); }
+        put(barkB,x,2.1*s,z,s,s,s,0,null,y0); const base=Math.random()<0.5?leaf1:leaf2;
+        for(let j=0;j<6;j++){ const a=rand(0,6.28), d=j?rand(0.6,1.7)*s:0, r=rand(1.5,2.4)*s; put(leafB,x+Math.cos(a)*d,(5.2+rand(-1,1.2))*s,z+Math.sin(a)*d,r,r*rand(.7,.95),r,rand(0,6),jit(base,0.16),y0); }
       }
     }
     if(!def.snow) for(let i=0;i<700*QUAL[settings.quality].veg;i++){ const x=rand(-260,260), z=rand(-260,260); if(dist2Track(x,z) < (FENCE+2)**2) continue; const r=rand(0.5,1.2); put(leafB,x,r*0.35,z,r,r*0.6,r,rand(0,6),jit(Math.random()<.5?leaf1:leaf2,0.2)); }
@@ -272,7 +273,7 @@ function buildWorld(ti){
   if(!def.dark) for(let i=0;i<18;i++){ const x=rand(-600,600), y=rand(150,230), z=rand(-600,600), s=rand(14,26);
     for(let j=0;j<5;j++) put(cloudB, x+(j-2)*s*0.8+rand(-4,4), y+rand(-3,3)+(j===2?s*0.25:0), z+rand(-8,8), s*rand(.7,1.1), s*rand(.4,.6), s*rand(.7,1)); }
   }
-  for(const b of batches){ if(!b.m.length) continue; const im=new THREE.InstancedMesh(b.geo,b.mat,b.m.length); b.m.forEach((m,i)=>im.setMatrixAt(i,m)); if(b.c){ const wh=new THREE.Color(1,1,1); b.m.forEach((m,i)=>im.setColorAt(i,b.c[i]||wh)); } im.frustumCulled=false; im.castShadow=b.shadow; world.add(im); }
+  for(const b of batches){ const cnt=b.m.length>>4; if(!cnt) continue; const im=new THREE.InstancedMesh(b.geo,b.mat,cnt); im.instanceMatrix.array.set(b.m); im.instanceMatrix.needsUpdate=true; if(b.c){ const wh=new THREE.Color(1,1,1); for(let i=0;i<cnt;i++) im.setColorAt(i,b.c[i]||wh); } im.frustumCulled=false; im.castShadow=b.shadow; world.add(im); }
   // falling snow, rain or blossom petals around the camera
   snow=null;
   if(fall){ const rain=fall==='rain', petals=fall==='petals', n=Math.round(QUAL[settings.quality].snow*(petals?0.4:rain?2:1)), st=rain?6:3, p=new Float32Array(n*st);

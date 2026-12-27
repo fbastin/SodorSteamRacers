@@ -14,16 +14,18 @@ function buildMinimap(){ mapAcc=1; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(let i=0;i<
   for(const p of pads){ const q=trackPoint(p.i+2,p.lat,{}); g.fillStyle='#ffa020'; g.beginPath(); g.arc(mx(q.x),my(q.z),3,0,7); g.fill(); }
 }
 const mx=x=>mapT.ox-x*mapT.s, my=z=>mapT.oy-z*mapT.s;
-const hudC={};   // last values written, so the page is only touched when something changes
+const hudC={}, hudEl={};   // last values written and cached DOM elements, so the page is only touched when something changes
+const $h = id => hudEl[id] || (hudEl[id] = $(id));
+let mapCtx = null;
 /* the race display's classes on a touch screen: stick for Steering on Joystick, the joystick instead of ◀ ▶; sides for Screen sides, without
    either; swap for Swap sides, the joystick or ◀ ▶ on the right and the other buttons on the left (all in Options, Touch controls) */
 const touchClass = () => 'touch'+({stick:' stick', sides:' sides'}[settings.steer]||'')+(settings.swap?' swap':'');
-function setH(id,v){ if(hudC[id]!==v){ hudC[id]=v; $(id).innerHTML=v; } }
-function setS(id,p,v){ const key=id+'.'+p; if(hudC[key]!==v){ hudC[key]=v; $(id).style[p]=v; } }
+function setH(id,v){ if(hudC[id]!==v){ hudC[id]=v; $h(id).innerHTML=v; } }
+function setS(id,p,v){ const key=id+'.'+p; if(hudC[key]!==v){ hudC[key]=v; $h(id).style[p]=v; } }
 function hud(dt){
   const r=lastRank||player.rank; setH('pos',r+'<small>'+ord(r).slice(String(r).length)+'</small>');
   const arc=arcadeRun(), arcCut=arc?season.cuts[season.round]:0, arcDanger=arc&&r>arcCut;
-  $('pos').classList.toggle('danger', arcDanger);
+  if(hudC.arcD!==arcDanger){ hudC.arcD=arcDanger; $h('pos').classList.toggle('danger', arcDanger); }
   if(posPopT>0) posPopT-=dt; setS('pos','transform','scale('+(1+Math.max(0,posPopT)*1.3).toFixed(2)+')');
   setH('lap','Lap '+clamp(player.lap,1,raceLaps)+' / '+raceLaps);
   setH('time',fmt(player.finished?player.finishTime:raceTime));
@@ -39,14 +41,14 @@ function hud(dt){
   else if(player.item) ih=(player.item==='triple'?flames(player.charges):ITEMS[player.item].icon)+'<span>'+ITEMS[player.item].name+(player.item==='triple'?' ×'+player.charges:'')+'</span>';
   setH('item',ih);
   setS('drift','opacity',player.drift>0?'1':'0'); setS('driftBar','width',clamp(player.drift/TIER_T[3]*100,0,100).toFixed(0)+'%'); setS('driftBar','background',['#ffffff','#4cc9ff','#ffa630','#c77dff'][player.tier]);
-  const cls=touchMode?touchClass():'';
-  if($('game').className!==cls) $('game').className=cls;   // the element's own, rather than a value kept here: the touch controls page shows the buttons with it too
+  const cls=touchMode?touchClass():'', gameEl=$h('game');
+  if(gameEl.className!==cls) gameEl.className=cls;   // the element's own, rather than a value kept here: the touch controls page shows the buttons with it too
   mapAcc+=dt;
   if(mapAcc>=0.05){ mapAcc=0;
-    const g=$('map').getContext('2d'); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
+    const g=mapCtx||(mapCtx=$h('map').getContext('2d')); g.clearRect(0,0,170,170); if(mapBg) g.drawImage(mapBg,0,0);
     if(ghostMesh&&ghostMesh.visible){ g.beginPath(); g.arc(mx(ghostMesh.position.x),my(ghostMesh.position.z),5,0,7); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
     if(hollow){ const p=hollow.m.position; g.beginPath(); g.arc(mx(p.x),my(p.z),5,0,7); g.fillStyle='#58e89a'; g.fill(); g.lineWidth=1; g.strokeStyle='#04080a'; g.stroke(); }
-    for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle='#'+k.c.color.toString(16).padStart(6,'0'); g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }
+    for(const k of karts){ g.beginPath(); g.arc(mx(k.x),my(k.z),k.isPlayer?6:4,0,7); g.fillStyle=k.hex; g.fill(); g.lineWidth=k.isPlayer?3:1; g.strokeStyle=k.isPlayer?'#ffd53d':'#fff'; g.stroke(); }
   }
 }
 let recCache={ti:-1, rec:null};

@@ -129,13 +129,20 @@ function fxLayers(o){   // see-through things (smoke, glows, snow, decals) go on
   const m=o.material; if(!m) return;
   o.layers.set((Array.isArray(m)?m.some(x=>x.transparent):m.transparent) ? 1 : 0);
 }
+function syncFxLayers(o){   // incremental traversal: skip static subtrees already tagged (keeps scene/world/dyn open for new items)
+  if(o.userData._fxDone) return;
+  fxLayers(o);
+  const ch=o.children;
+  for(let i=0;i<ch.length;i++) syncFxLayers(ch[i]);
+  if(o!==scene && o!==world && o!==dyn) o.userData._fxDone=true;
+}
 function renderView(){
   if(!settings.fx || !fxInit()){ camera.layers.enableAll(); renderer.setRenderTarget(null); renderer.render(scene,camera); return; }
   renderer.getDrawingBufferSize(_fxV);
   const aoStep=Math.max(2,Math.ceil(_fxV.x/(settings.quality==='high'?800:settings.quality==='medium'?640:480)));
   if(_fxV.x!==FX.w||_fxV.y!==FX.h||aoStep!==FX.aoStep) fxSize(_fxV.x,_fxV.y,aoStep);
   const real=gfx==='real', def=T&&T.def||{}, night=!!def.night, dusk=!!def.dusk, w=FX.w, h=FX.h, aw=FX.aoA.width, ah=FX.aoA.height;
-  scene.traverse(fxLayers);
+  syncFxLayers(scene);
   camera.layers.set(0); renderer.setRenderTarget(FX.scene); renderer.render(scene,camera);   // solid things, with their depth
   for(const m of [FX.ao,FX.blur,FX.mul]){ const u=m.uniforms; u.uInvProj.value.copy(camera.projectionMatrixInverse); u.uNear.value=camera.near; u.uFar.value=camera.far; u.uAoStep.value=aoStep; u.uFull.value.set(w,h); u.uHalf.value.set(aw,ah); }
   const u=FX.ao.uniforms; u.uProj.value.copy(camera.projectionMatrix); u.uIntensity.value=real?1.0:0.6; u.uFade.value=def.fog?Math.min(150,def.fog[1]*0.5):150;

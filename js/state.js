@@ -27,11 +27,11 @@ function attachBlobShadow(m, c){
 function makeKart(ci, grid, isAI, skill, total=8){
   const c=CHARS[ci], m=buildEngine(c); dyn.add(m); if(headlightStrength(T.def)) addHeadlight(m, headlightStrength(T.def));
   const step=total>8?4:5, row=Math.floor(grid/2), idx=T.N-4-row*step, lat=grid%2?-2.8:2.8;
-  const k={c, ci, mesh:m, body:m.userData.body, ai:isAI, isPlayer:!isAI, x:0, z:0, h:Math.atan2(T.tx[idx],T.tz[idx]), speed:0,
+  const k={c, ci, hex:'#'+c.color.toString(16).padStart(6,'0'), mesh:m, body:m.userData.body, ai:isAI, isPlayer:!isAI, x:0, z:0, h:T.ang[idx], speed:0,
     idx, lap:0, maxLap:0, lat, spin:0, inv:0, boost:0, item:null, pending:0, pendItem:null, itemT:0, drift:0, driftDir:0,
     off:rand(-3,3), offT:0, skill, finished:false, finishTime:0, smokeT:0, wp:0, sv:0, dustT:0, rank:grid+1, rad:0.9+m.userData.len*0.1,
     mass:m.userData.len, charges:0, shield:0, draft:0, padCD:0, padSeen:null, padAim:false, stuckT:0, bestProg:0, tier:0, spinMax:1.3, shieldMesh:null, shadowMesh:attachBlobShadow(m,c)};
-  const sm=new THREE.Mesh(shieldGeo,new THREE.MeshBasicMaterial({color:C(0x7fd4ff),transparent:true,opacity:0.22,depthWrite:false}));   // Buffer Shield bubble
+  const sm=new THREE.Mesh(shieldGeo,shieldMat);   // Buffer Shield bubble
   sm.scale.set(1.3,1.45,m.userData.len/(2*c.scale)+0.45); sm.position.y=1.3; sm.visible=false; m.add(sm); k.shieldMesh=sm;
   trackPoint(idx,lat,k); return k;
 }
