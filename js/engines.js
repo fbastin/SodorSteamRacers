@@ -560,6 +560,14 @@ function buildEngine(c){
         for(const sx of [-1,1]) mesh(makeNameplateGeo(bR+0.052, 0.42, 0.145, sx), nm, 0, by, 1.44+L, n).userData.noShadow=true;
       }
       face(bR-0.02, by, 1.675+L);
+      if(c.glasses){   // Whiff: crisp black-rimmed round spectacles perched over his eyes
+        const gz = 1.675 + L + (rl ? (bR-0.02)*0.29 : 0.045), gy = by + (bR-0.02)*0.20, gx = (bR-0.02)*0.34, gr = (bR-0.02)*0.27;
+        for(const sx of [-1,1]){
+          const rm = mesh(new THREE.TorusGeometry(gr, 0.024, 8, 22), E.black, sx*gx, gy, gz, n); rm.userData.noShadow=true;
+          const arm = box(0.022, 0.022, 0.20, E.black, sx*(gx+gr+0.02), gy, gz-0.10, false); arm.userData.noShadow=true;
+        }
+        box(gx*0.58, 0.026, 0.026, E.black, 0, gy+0.02, gz, false);
+      }
       if(rl && !c.saddle) for(const x of [-bR*0.82, bR*0.82]){
         cyl(0.02,0.02,1.5+L,E.steel,x,by+bR*0.55,0.38+L/2,true,false);
         for(const kz of [-0.22+L*0.1, 0.38+L*0.5, 0.98+L*0.9]) ball(0.032,E.brass,x*0.96,by+bR*0.55,kz,false);
@@ -570,12 +578,28 @@ function buildEngine(c){
       const chY = by + bR + chH*0.42;
       cyl(c.saddle?0.19:0.22, c.saddle?0.23:0.27, 0.08, darkMat, 0, by+bR+0.02, funnelZ, false, false);
       cyl(c.saddle?0.16:c.tallChimney?0.185:0.20, 0.145, chH, darkMat, 0, chY, funnelZ);
+      if(c.giesl){   // Peter Sam: distinctive narrow flat-oval Giesl ejector chimney
+        const gi=cyl(0.14,0.16,0.44,E.black,0,chY+0.08,funnelZ); gi.scale.set(0.68,1,1.62);
+        cyl(0.16,0.14,0.06,E.iron,0,chY+0.30,funnelZ,false,false).scale.set(0.68,1,1.62);
+      }
       if(c.gwr) cyl(0.235, 0.20, 0.2, E.copper, 0, chY+chH*0.5-0.02, funnelZ, false, false);   // the Great Western copper cap
-      else cyl(c.tallChimney?0.26:0.24, 0.18, c.tallChimney?0.13:0.11, (c.dome||c.tallChimney)?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
+      else if(!c.giesl) cyl(c.tallChimney?0.26:0.24, 0.18, c.tallChimney?0.13:0.11, (c.dome||c.tallChimney)?E.brass:E.black, 0, chY+chH*0.5, funnelZ, false, false);
       if(c.saddle) smokeY = 3.0; else smokeY = chY + chH*0.55;
 
       // dome, safety valve & whistle(s)
       ball(0.26, c.dome?E.brass:body, 0, c.saddle?by+0.78:by+bR-0.02, 0.45+L/2);
+      if(c.crane){   // Harvey: iconic boiler-mounted breakdown crane jib, turntable & gravity-hung steel hook (swung clear of chimney)
+        const cg=new THREE.Group(); cg.position.set(0, by+bR+0.02, 0.05); cg.rotation.y=0.40; n.add(cg);
+        const cz=new THREE.CylinderGeometry(0.26,0.30,0.22,16); mesh(cz,body,0,0.11,0,cg);
+        const boom=new THREE.Group(); boom.position.set(0,0.24,0); boom.rotation.x=-0.46; cg.add(boom);
+        const jib=mesh(new THREE.BoxGeometry(0.16,0.12,1.24),body,0,0.06,0.50,boom); outline(jib,0.02);
+        const str=mesh(new THREE.BoxGeometry(0.18,0.04,1.10),toon(nat(0xf2c84b)),0,0.13,0.50,boom); str.userData.noShadow=true;
+        const pul=mesh(new THREE.CylinderGeometry(0.11,0.11,0.09,14),E.iron,0,0.06,1.14,boom); pul.rotation.z=Math.PI/2;
+        const hang=new THREE.Group(); hang.position.set(0,0.06,1.14); hang.rotation.x=0.46; boom.add(hang);
+        const cab=mesh(new THREE.BoxGeometry(0.025,0.38,0.025),E.steel,0,-0.20,0,hang); cab.userData.noShadow=true;
+        const hk=mesh(new THREE.TorusGeometry(0.06,0.018,6,12),E.iron,0,-0.42,0,hang); hk.userData.noShadow=true;
+        const cw=mesh(new THREE.BoxGeometry(0.32,0.22,0.26),E.iron,0,0.28,-0.22,cg); outline(cw,0.02);
+      }
       if(c.gwr){ cyl(0.085,0.15,0.42,E.brass,0,by+bR+0.12,-0.18,false); cyl(0.105,0.105,0.04,E.brass,0,by+bR+0.34,-0.18,false,false); }   // the tall brass safety-valve bonnet
       else if(c.safetyV) cyl(0.11,0.13,0.32,E.brass,0,c.saddle?2.21:by+bR+0.08,c.saddle?-0.10:-0.18,false,false);
       if(c.tripleWhistle){
@@ -944,6 +968,92 @@ function buildEngine(c){
     const added = n.children.slice(before);
     for(const ch of added) fg.add(ch);
     if(faceAt){ faceAt.y=fy; faceAt.z=fz; }
+  } else if(c.railcar){
+    // Daisy: long sleek BR green diesel railcar with cream waist stripe, rounded ends, passenger windows & yellow warning face frame
+    const cream=toon(nat(0xf0ead6)), yel=toon(nat(0xf2c428));
+    box(1.56,0.24,4.10,E.black,0,0.54,0);
+    beam(2.10,1,E.black); beam(-2.10,-1,E.black);
+    box(1.58,1.22,3.96,body,0,1.28,0);
+    const roof=mesh(makeCabRoofGeo(1.70,4.08,0.20,0.06),toon(c.roof),0,1.89,0,n); outline(roof);
+    for(const sx of [-1,1]){
+      box(0.025,0.10,3.98,cream,sx*0.798,1.18,0,false);
+      box(0.025,0.045,3.98,cream,sx*0.798,0.78,0,false);
+      for(const wz of [-1.42,-0.74,-0.06,0.62,1.30]) win(0.54,0.44,sx*0.802,1.52,wz,sx*Math.PI/2);
+    }
+    // rounded yellow warning front surround framing Daisy's face + twin marker lights
+    box(1.56,1.16,0.06,yel,0,1.28,1.98);
+    for(const x of [-0.52,0.52]){ win(0.32,0.42,x,1.58,2.018,0); win(0.32,0.42,x,1.58,-1.988,Math.PI); }
+    for(const sx of [-1,1]){ const ml=mesh(new THREE.CircleGeometry(0.075,12),E.lamp,sx*0.56,0.88,2.018,n); ml.userData.noShadow=true; }
+    win(0.46,0.42,0,1.58,-1.988,Math.PI);
+    box(0.54,0.16,0.10,E.black,0,1.98,1.96);   // classic destination blind box
+    face(0.44, 1.24, 2.025, true);
+    funnelZ = 0.85; smokeY = 2.15; frontEdge = 2.38;
+  } else if(c.ngDiesel){
+    // Rusty: compact orange narrow-gauge diesel with slanted front hood, yellow handrails & open cab
+    const yel=toon(nat(0xf2c428));
+    box(1.44,0.22,2.60,E.black,0,0.58,0);
+    beam(1.36,1,E.red); beam(-1.36,-1,E.red);
+    box(1.36,1.38,0.92,body,0,1.38,-0.74);
+    const roof=mesh(makeCabRoofGeo(1.52,1.06,0.18,0.055),toon(c.roof),0,2.07,-0.74,n); outline(roof);
+    for(const sx of [-1,1]) win(0.52,0.44,sx*0.686,1.72,-0.74,sx*Math.PI/2);
+    for(const x of [-0.34,0.34]){ win(0.36,0.34,x,1.82,-0.275,0); win(0.36,0.36,x,1.72,-1.205,Math.PI); }
+    // compact slanted orange diesel hood
+    box(1.16,0.88,1.56,body,0,1.14,0.46);
+    const ht=cyl(0.58,0.58,1.52,body,0,1.58,0.44,true,false); ht.scale.set(1,1,0.22);
+    for(const sx of [-1,1]){
+      box(0.035,0.44,0.035,yel,sx*0.62,0.98,1.22,false);
+      box(0.035,0.035,1.42,yel,sx*0.62,1.20,0.52,false);
+    }
+    cyl(0.07,0.08,0.28,E.iron,0,1.80,-0.08,false,false);
+    face(0.42, 1.24, 1.26, true);
+    box(0.86,0.16,0.03,E.black,0,0.78,1.25,false);
+    for(let i=-3;i<=3;i++) box(0.03,0.14,0.04,E.grey,i*0.11,0.78,1.265,false);
+    funnelZ = -0.08; smokeY = 2.02; frontEdge = 1.62;
+  } else if(c.d10){
+    // Diesel 10: fierce BR Class 42 Warship hydraulic diesel with hazard stripe nose & roof-mounted articulated claw "Pinchy"
+    const yel=toon(nat(0xf2c428)), olive=body;
+    box(1.62,0.26,3.70,E.black,0,0.56,0);
+    beam(1.92,1,E.black); beam(-1.92,-1,E.black);
+    const hzMat = rl ? new THREE.MeshLambertMaterial({map:getHazardTex()}) : new THREE.MeshBasicMaterial({map:getHazardTex()});
+    const hzF = mesh(new THREE.PlaneGeometry(1.52,0.26),hzMat,0,0.56,1.995,n); hzF.userData.noShadow=true;
+    // heavy main olive-tan body shell with sloped Warship nose & bold yellow waist stripe
+    box(1.56,1.34,3.44,olive,0,1.36,-0.04);
+    const rTop=mesh(makeCabRoofGeo(1.62,3.52,0.22,0.07),toon(c.roof),0,2.03,-0.04,n); outline(rTop);
+    for(const sx of [-1,1]){
+      box(0.028,0.14,3.46,yel,sx*0.79,0.92,-0.04,false);
+      box(0.028,0.08,3.46,E.black,sx*0.79,0.80,-0.04,false);
+      // side engine louver panels & cab windows
+      for(const lz of [-0.95,-0.32,0.32]) box(0.03,0.44,0.46,E.iron,sx*0.786,1.46,lz,false);
+      win(0.56,0.42,sx*0.788,1.72,1.16,sx*Math.PI/2);
+      win(0.56,0.42,sx*0.788,1.72,-1.28,sx*Math.PI/2);
+      box(0.04,0.52,0.04,E.steel,sx*0.80,1.22,1.62,false);
+      cyl(0.09,0.09,0.05,E.iron,sx*0.56,0.88,1.70,true,false);
+      mesh(new THREE.CircleGeometry(0.068,12),E.lamp,sx*0.56,0.88,1.73,n).userData.noShadow=true;
+    }
+    // menacing front face + filled curved brow visor
+    box(1.56,0.22,0.18,yel,0,1.94,1.68);
+    box(1.18,0.12,0.12,toon(c.roof),0,2.07,1.66,false);
+    for(const x of [-0.50,0.50]) win(0.32,0.28,x,1.82,-1.765,Math.PI);
+    face(0.48, 1.32, 1.70, true);
+    // "Pinchy" — iconic roof-mounted articulated hydraulic claw folded forward over Diesel 10's brow!
+    const pg=new THREE.Group(); pg.position.set(0,2.19,-0.40); n.add(pg);
+    mesh(new THREE.CylinderGeometry(0.32,0.36,0.16,18),E.iron,0,0.04,0,pg);
+    const arm1=new THREE.Group(); arm1.position.set(0,0.10,0); arm1.rotation.x=-0.30; pg.add(arm1);
+    const a1=mesh(new THREE.BoxGeometry(0.20,0.56,0.20),yel,0,0.26,0,arm1); outline(a1,0.02);
+    mesh(new THREE.CylinderGeometry(0.04,0.04,0.44,10),E.steel,0.11,0.24,0.08,arm1);
+    mesh(new THREE.CylinderGeometry(0.04,0.04,0.44,10),E.steel,-0.11,0.24,0.08,arm1);
+    const arm2=new THREE.Group(); arm2.position.set(0,0.52,0); arm2.rotation.x=1.68; arm1.add(arm2);
+    const a2=mesh(new THREE.BoxGeometry(0.16,0.72,0.16),yel,0,0.34,0,arm2); outline(a2,0.02);
+    mesh(new THREE.CylinderGeometry(0.036,0.036,0.52,10),E.steel,0.095,0.32,0.06,arm2);
+    mesh(new THREE.CylinderGeometry(0.036,0.036,0.52,10),E.steel,-0.095,0.32,0.06,arm2);
+    // fierce open pincer jaws prominently displayed over the front roof
+    const clawG=new THREE.Group(); clawG.position.set(0,0.70,0.04); clawG.rotation.x=0.35; arm2.add(clawG);
+    mesh(new THREE.BoxGeometry(0.46,0.18,0.24),E.iron,0,0,0,clawG);
+    for(const sx of [-1,1]){
+      const j=mesh(new THREE.BoxGeometry(0.10,0.42,0.20),E.iron,sx*0.23,0.21,0.05,clawG); j.rotation.z=-sx*0.28; outline(j,0.015);
+      const t=mesh(new THREE.ConeGeometry(0.085,0.24,4),E.steel,sx*0.27,0.45,0.05,clawG); t.rotation.z=-sx*0.52;
+    }
+    funnelZ = -0.78; smokeY = 2.40; frontEdge = 2.15;
   }
 
   // wheels, splashers and coupling rods
@@ -1016,6 +1126,16 @@ function buildEngine(c){
     const tw = tl>1.9 ? [-tl*0.32,0,tl*0.32] : [-tl*0.27,tl*0.27];
     for(const x of [-0.78,0.78]) for(const z of tw) wheel(x,zc+z,0.33,wCol,rimCol);
     back = z0-tl-0.3;
+    if(c.doubleTender){   // Flying Scotsman: iconic second water tender coupled cleanly behind the main tender
+      const z2=z0-tl-0.36, tl2=1.65, zc2=z2-tl2/2;
+      box(0.3,0.12,0.42,E.black,0,0.66,z2+0.12,false);
+      box(1.56,0.26,tl2,E.black,0,0.66,zc2); box(1.6,0.07,tl2+0.04,line,0,0.81,zc2,false);
+      box(1.46,0.94,tl2-0.1,body,0,1.29,zc2); box(1.54,0.07,tl2-0.04,body,0,1.78,zc2);
+      for(const x of [-0.735,0.735]) for(const y of [0.95,1.65]) stripe(x,y,tl2-0.25,zc2,tTrim);
+      beam(z2-tl2+0.05,-1);
+      for(const x of [-0.78,0.78]) for(const z of [-tl2*0.28,tl2*0.28]) wheel(x,zc2+z,0.33,wCol,rimCol);
+      back = z2-tl2-0.3;
+    }
   }
   const front = frontEdge, off = -(front+back)/2;
   n.position.z = off;

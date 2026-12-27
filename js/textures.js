@@ -33,7 +33,9 @@ function textTex(text, w, h, font, fill, stroke, lw, y=h/2+2, scale=1, cache=tex
   });
 }
 function numTex(n, out='#b3261e', fill='#ffd53d'){
-  return textTex(n, 128, 128, 'bold 52px Arial', fill, out, 8, 35, 2, numCache, n+'|'+out+'|'+fill);
+  const sz = n.length >= 4 ? 26 : n.length === 3 ? 36 : 52;
+  const lw = n.length >= 4 ? 4 : n.length === 3 ? 6 : 8;
+  return textTex(n, 128, 128, `bold ${sz}px Arial`, fill, out, lw, 35, 2, numCache, n+'|'+out+'|'+fill);
 }
 const roadTex = canvasTex(512,256,(g)=>{
   g.scale(2,2); const w=256,h=128;

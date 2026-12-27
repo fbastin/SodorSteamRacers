@@ -28,16 +28,34 @@ const FACE_SPEC = {
   Spencer:{ shape:'square', ex:20.5, ey:50, erx:15.5, ery:16.5, topLid:0.14, botLid:0.04, lidTilt:0.6,  lashes:'none', iris:'#242933', brow:'spencer',   mouth:'spencer',   cheeks:'clean',    nose:{y:67, rx:0.13,  ry:0.14,  rz:0.18, tipY:-0.01}, tone:'steel' },
   Hiro:   { shape:'round',  ex:20.5, ey:50, erx:14.5, ery:15,   topLid:0.24, botLid:0.08, lidTilt:-1.2, lashes:'none', iris:'#2e2820', brow:'kind',      mouth:'wise',      cheeks:'jaw',      nose:{y:69, rx:0.135, ry:0.14,  rz:0.16, tipY:0.0}, tone:'warm' },
   Salty:  { shape:'square', ex:21.5, ey:52, erx:14.5, ery:15,   topLid:0.22, botLid:0.08, lidTilt:-1.8, lashes:'none', iris:'#263844', brow:'bushy',     mouth:'beam',      cheeks:'wrinkles', nose:{y:70, rx:0.14,  ry:0.13,  rz:0.15, tipY:0.01}, tone:'warm' },
+  'Flying Scotsman':{ shape:'round', ex:20.5, ey:49, erx:14.5, ery:15.5, topLid:0.28, botLid:0.06, lidTilt:1.0, lashes:'none', iris:'#24313f', brow:'stern', mouth:'dignified', cheeks:'jaw', nose:{y:68, rx:0.125, ry:0.16, rz:0.18, tipY:-0.01} },
+  Murdoch:{ shape:'round',  ex:20.5, ey:50, erx:14.5, ery:15.5, topLid:0.26, botLid:0.08, lidTilt:-1.2, lashes:'none', iris:'#2c2822', brow:'stern',     mouth:'gentle',    cheeks:'jaw',      nose:{y:69, rx:0.14,  ry:0.15,  rz:0.17, tipY:0.0}, tone:'warm' },
+  Stepney:{ shape:'round',  ex:21.5, ey:51, erx:16,   ery:18,   topLid:0.06, botLid:0.02, lidTilt:0,    lashes:'none', iris:'#2a3240', brow:'cheeky',    mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.115, rz:0.135, tipY:0.01} },
+  Stanley:{ shape:'round',  ex:21,   ey:50, erx:15.5, ery:17.5, topLid:0.10, botLid:0.04, lidTilt:0,    lashes:'none', iris:'#2b3848', brow:'kind',      mouth:'sweet',     cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.12,  rz:0.14, tipY:0.0} },
+  Charlie:{ shape:'round',  ex:21.5, ey:51, erx:16,   ery:18,   topLid:0.06, botLid:0.02, lidTilt:-0.5, lashes:'none', iris:'#36284a', brow:'cheeky',    mouth:'energetic', cheeks:'plump',    nose:{y:69, rx:0.125, ry:0.115, rz:0.135, tipY:0.02} },
+  Whiff:  { shape:'round',  ex:21.5, ey:50, erx:15,   ery:16.5, topLid:0.12, botLid:0.04, lidTilt:-0.8, lashes:'none', iris:'#2b3a30', brow:'kind',      mouth:'gentle',    cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.12,  rz:0.14, tipY:0.0}, tone:'warm' },
+  Harvey: { shape:'round',  ex:21,   ey:50, erx:15,   ery:16,   topLid:0.20, botLid:0.06, lidTilt:-1.0, lashes:'none', iris:'#2e2a24', brow:'bushy',     mouth:'wise',      cheeks:'wrinkles', nose:{y:69, rx:0.14,  ry:0.135, rz:0.16, tipY:0.0}, tone:'warm' },
+  Daisy:  { shape:'square', ex:21,   ey:50, erx:15.5, ery:16.5, topLid:0.22, botLid:0.06, lidTilt:1.2,  lashes:'long', iris:'#2a4036', brow:'vain',      mouth:'refined',   cheeks:'soft',     nose:{y:68, rx:0.10,  ry:0.125, rz:0.14, tipY:0.0} },
+  Skarloey:{ shape:'round', ex:21.5, ey:51, erx:15.5, ery:17,   topLid:0.14, botLid:0.04, lidTilt:-0.8, lashes:'none', iris:'#2a3240', brow:'kind',      mouth:'wise',      cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.12,  rz:0.14, tipY:0.0} },
+  Rheneas:{ shape:'round',  ex:21,   ey:50, erx:15.5, ery:17,   topLid:0.16, botLid:0.05, lidTilt:-0.5, lashes:'none', iris:'#2d3038', brow:'warm',      mouth:'gentle',    cheeks:'warm',     nose:{y:69, rx:0.125, ry:0.12,  rz:0.14, tipY:0.0}, tone:'warm' },
+  'Sir Handel':{ shape:'round', ex:20.5, ey:50, erx:14.5, ery:15.5, topLid:0.28, botLid:0.08, lidTilt:1.4, lashes:'none', iris:'#222a3a', brow:'vain', mouth:'smirk', cheeks:'lean', nose:{y:68, rx:0.11, ry:0.145, rz:0.17, tipY:-0.02} },
+  'Peter Sam':{ shape:'round', ex:22, ey:51, erx:16.5, ery:18.5, topLid:0.04, botLid:0.01, lidTilt:0, lashes:'none', iris:'#263830', brow:'innocent', mouth:'beam', cheeks:'plump', nose:{y:70, rx:0.115, ry:0.11, rz:0.13, tipY:0.01} },
+  Rusty:  { shape:'square', ex:21,   ey:51, erx:15.5, ery:16.5, topLid:0.08, botLid:0.02, lidTilt:-0.6, lashes:'none', iris:'#2b323b', brow:'warm',      mouth:'sweet',     cheeks:'rosy',     nose:{y:69, rx:0.12,  ry:0.12,  rz:0.14, tipY:0.01}, tone:'warm' },
+  Duncan: { shape:'round',  ex:21,   ey:51, erx:14.5, ery:15,   topLid:0.34, botLid:0.14, lidTilt:2.2,  lashes:'none', iris:'#24262e', brow:'stern',     mouth:'worried',   cheeks:'jaw',      nose:{y:69, rx:0.13,  ry:0.135, rz:0.16, tipY:0.0}, tone:'warm' },
+  'Diesel 10':{ shape:'square', ex:20.5, ey:50, erx:15, ery:14, topLid:0.42, botLid:0.22, lidTilt:3.6, lashes:'none', iris:'#2a1e14', brow:'devious', mouth:'devious', cheeks:'angular', nose:{y:69, rx:0.11, ry:0.145, rz:0.19, tipY:-0.03}, tone:'steel' },
+  Timothy:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.06, botLid:0.02, lidTilt:-1.0, lashes:'none', iris:'#8fa0b0', brow:'worried',   mouth:'beam',      cheeks:'angular',  nose:{y:69, rx:0.115, ry:0.125, rz:0.14, tipY:0.0}, tone:'ghost' },
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat
-    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#d4d7de','#c6cad3','#b0b4be'] : ['#d6d7db','#cccdd2','#b6b7be'])
+    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#d4d7de','#c6cad3','#b0b4be'] : sp.tone==='ghost' ? ['#eceef4','#dfe2ec','#c4cad6'] : ['#d6d7db','#cccdd2','#b6b7be'])
     : sp.tone==='steel'
     ? (real ? ['#cecfd6','#a8aab4','#747782'] : ['#dadbe2','#b8bac4','#8d909c'])
     : sp.tone==='warm'
       ? (real ? ['#e2dfd8','#c3bfb7','#8c8982'] : ['#f1efea','#d6d3cb','#aba79f'])
       : sp.tone==='kana'
         ? (real ? ['#d2d5dd','#bcc0ca','#989ca8'] : ['#dfe2e8','#c8ccd4','#a4a8b4'])
+      : sp.tone==='ghost'
+        ? (real ? ['#eef0f5','#d8dde8','#b2b9c8'] : ['#f6f8fc','#e2e6f0','#c2c8d8'])
         : (real ? ['#e0e1e4','#bebfc5','#868890'] : ['#f3f3f6','#d5d6dc','#a8aab4']);
   const gr = g.createRadialGradient(54,46,6,64,64,65);
   gr.addColorStop(0,pal[0]); gr.addColorStop(0.66,pal[1]); gr.addColorStop(1,pal[2]);
@@ -422,7 +440,7 @@ function getEyeTex(iris){   // the eyeball unrolled: rows are angles from the fr
 function getLidTex(tone, upper){   // eyelid skin with the lash line along its edge
   const k='lidTex|'+tone+'|'+upper; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(8,64,(g,w,h)=>{
-    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : tone==='kana' ? '#c6cad3' : '#cecfd4'; g.fillRect(0,0,w,h);
+    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : tone==='kana' ? '#c6cad3' : tone==='ghost' ? '#dfe2ec' : '#cecfd4'; g.fillRect(0,0,w,h);
     if(upper){ g.fillStyle='rgba(38,41,50,.35)'; g.fillRect(0,h-12,w,5); g.fillStyle='#262932'; g.fillRect(0,h-7,w,7); }
     else { g.fillStyle='rgba(52,55,66,.7)'; g.fillRect(0,0,w,4); }
   });

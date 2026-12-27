@@ -111,6 +111,22 @@ const VOICE = {
   Mavis:  { horn:[[349,0.92],[440,0.68]], pat:[[0,0.18],[0.27,0.40]], lp:1650, formant:880, vib:4.0 },
   Salty:  { horn:[[196,0.98],[247,0.72]], pat:[[0,0.28],[0.42,0.44]], lp:1020, formant:560, vib:3.4 },
   Kana:   { horn:[[554,1],[740,0.86]], pat:[[0,0.16],[0.25,0.36]], bright:true, lp:3400, vib:4.2 },
+  'Flying Scotsman':{ pipes:[[587,0.92],[880,0.68]], pat:[[0,0.34],[0.50,0.52]], scoop:0.90, glide:0.08, edge:0.030, hiss:0.028, vib:4.7, vibD:0.0045 },
+  Murdoch:{ pipes:[[392,0.95],[523,0.62]], pat:[[0,0.40],[0.56,0.56]], scoop:0.86, glide:0.10, edge:0.036, hiss:0.036, vib:4.2, vibD:0.005 },
+  Stepney:{ pipes:[[1760,0.88],[2217,0.34]], pat:[[0,0.18],[0.28,0.32]], scoop:0.92, glide:0.055, edge:0.020, hiss:0.018, vib:6.0, vibD:0.004 },
+  Stanley:{ pipes:[[1047,0.90],[1319,0.52]], pat:[[0,0.24],[0.38,0.40]], scoop:0.90, glide:0.07, edge:0.026, hiss:0.022, vib:5.4, vibD:0.004 },
+  Charlie:{ pipes:[[1865,0.85],[2489,0.42]], pat:[[0,0.14],[0.22,0.14],[0.42,0.30]], scoop:0.93, glide:0.05, edge:0.020, hiss:0.018, vib:6.3, vibD:0.004 },
+  Whiff:  { pipes:[[1397,0.86],[1760,0.42]], pat:[[0,0.20],[0.34,0.36]], scoop:0.89, glide:0.07, edge:0.024, hiss:0.020, vib:5.6, vibD:0.004 },
+  Harvey: { pipes:[[880,0.90],[1175,0.50]], pat:[[0,0.26],[0.42,0.42]], scoop:0.88, glide:0.08, edge:0.028, hiss:0.024, vib:5.0, vibD:0.0045 },
+  Daisy:  { horn:[[330,0.95],[415,0.72]], pat:[[0,0.20],[0.30,0.38]], lp:1500, formant:820, vib:3.8 },
+  Skarloey:{ pipes:[[2093,0.82],[2637,0.36]], pat:[[0,0.18],[0.30,0.32]], scoop:0.92, glide:0.05, edge:0.018, hiss:0.016, vib:6.2, vibD:0.0035 },
+  Rheneas:{ pipes:[[1976,0.82],[2489,0.34]], pat:[[0,0.22],[0.34,0.34]], scoop:0.91, glide:0.055, edge:0.018, hiss:0.016, vib:6.1, vibD:0.0035 },
+  'Sir Handel':{ pipes:[[1568,0.88],[1976,0.44]], pat:[[0,0.24],[0.38,0.36]], scoop:0.91, glide:0.06, edge:0.024, hiss:0.018, vib:5.8, vibD:0.004 },
+  'Peter Sam':{ pipes:[[1661,0.86],[2093,0.40]], pat:[[0,0.16],[0.26,0.34]], scoop:0.92, glide:0.05, edge:0.020, hiss:0.016, vib:6.0, vibD:0.004 },
+  Rusty:  { horn:[[440,0.92],[554,0.62]], pat:[[0,0.16],[0.26,0.32]], lp:1850, formant:920, vib:4.2 },
+  Duncan: { pipes:[[1319,0.90],[1568,0.48]], pat:[[0,0.22],[0.34,0.36]], scoop:0.88, glide:0.075, edge:0.034, hiss:0.022, vib:5.5, vibD:0.0045 },
+  'Diesel 10':{ horn:[[147,1],[208,0.80]], pat:[[0,0.42],[0.54,0.52]], lp:880, formant:460, vib:3.2 },
+  Timothy:{ pipes:[[988,0.70],[1047,0.55],[1397,0.38]], pat:[[0,0.28],[0.46,0.62]], scoop:0.84, glide:0.12, edge:0.042, hiss:0.035, vib:6.8, vibD:0.007 },
 };
 function tramBell(t,vol,dest,wetAmt){
   const fl=filt('lowpass',6200,dest); if(wetAmt>0) wet(fl,wetAmt);

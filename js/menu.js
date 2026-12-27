@@ -152,6 +152,22 @@ const ENGINE_INFO = {
   Spencer:{ cat:'tender', bio:'Gleaming silver streamlined A4 Pacific with black lining and SPENCER lettering along his tender. Fastest top speed on the rails with massive express weight.', whistle:'Deep A4 two-chime whistle · Commanding double blast' },
   Hiro:   { cat:'tender', bio:'Noble black-and-gold Japanese 2-8-2 Mikado with gold-rimmed smoke deflectors, top headlamp, four driving axles and HIRO nameplates. Heavy, steady and powerful on long straights.', whistle:'Rich deep Mikado whistle · Long resonant double' },
   Salty:  { cat:'other',  bio:'Cheerful crimson BR Class 07 dockyard diesel shunter #2991 with coupling rods and hazard aprons. Nimble and lively off the mark with a booming harbour horn.', whistle:'Deep dockyard dual horn · Hearty double honk' },
+  'Flying Scotsman':{ cat:'tender', bio:'World-famous apple-green LNER A3 Pacific #4472 with double water tender, smoke deflectors and brass fittings. Gordon\'s proud record-breaking brother.', whistle:'Noble A3 two-chime whistle · Commanding express blast' },
+  Murdoch:{ cat:'tender', bio:'Colossal orange BR Standard 9F 2-10-0 heavy freight engine with ten driving wheels and smoke deflectors. Huge momentum and unstoppable pull on long straights.', whistle:'Deep heavy freight whistle · Long booming double' },
+  Stepney:{ cat:'tank',   bio:'Lively golden-yellow LB&SCR Terrier 0-6-0T #55 from the Bluebell Railway with copper-capped chimney and brass dome. Quick and nimble on tight bends.', whistle:'Bright Terrier chime whistle · Cheerful double peep' },
+  Stanley:{ cat:'tank',   bio:'Strong silver saddle-tank engine with scarlet lining and wheels. Popular, steady and well-balanced across every Sodor circuit.', whistle:'Clear two-chime whistle · Friendly double blast' },
+  Charlie:{ cat:'tank',   bio:'Energetic purple 0-6-0 tank engine #14 with yellow lining who loves jokes and fast corners. Light and playful off the mark.', whistle:'High bouncy chime whistle · Triple cheeky peep' },
+  Whiff:  { cat:'tank',   bio:'Hard-working dark-green 2-2-4 tank engine #66 wearing round spectacles. Nimble handling and eager acceleration through twisty bends.', whistle:'Warm two-chime whistle · Crisp double peep' },
+  Harvey: { cat:'tank',   bio:'Unique maroon crane tank engine #27 carrying a working boom crane on his boiler. Steady, sturdy and impossible to miss on the rails.', whistle:'Sturdy brass whistle · Firm double blast' },
+  Daisy:  { cat:'other',  bio:'Sleek BR green diesel railcar with cream stripes, long passenger body and yellow warning front. Smooth express pace with confident poise.', whistle:'Refined railcar horn · Smooth double toot' },
+  Skarloey:{ cat:'tank',  bio:'Wise little crimson narrow-gauge engine #1 of the Skarloey Railway. Ultra-light and exceptionally nimble around hairpin turns.', whistle:'Bright narrow-gauge whistle · Crisp double peep' },
+  Rheneas:{ cat:'tank',   bio:'Dependable vermilion narrow-gauge engine #2 of the Skarloey Railway. Plucky, lively and quick to recover after tight corners.', whistle:'Cheerful narrow-gauge whistle · Double blast' },
+  'Sir Handel':{ cat:'tank', bio:'Proud royal-blue narrow-gauge engine #3 with red lining and brass fittings. Crisp acceleration with express flair for his size.', whistle:'Sharp narrow-gauge whistle · Assertive double' },
+  'Peter Sam':{ cat:'tank', bio:'Eager emerald narrow-gauge engine #4 fitted with a flat-oval Giesl funnel. Quick getaway and sparkling agility through bends.', whistle:'Peppy narrow-gauge whistle · Short & long peep' },
+  Rusty:  { cat:'other',  bio:'Friendly orange narrow-gauge diesel #5 with open cab and yellow handrails. Sharpest cornering on the entire roster.', whistle:'Compact diesel horn · Snappy double toot' },
+  Duncan: { cat:'tank',   bio:'Fiery yellow narrow-gauge engine #6 with a bold personality. Strong top speed for a narrow-gauge racer.', whistle:'Blunt narrow-gauge whistle · Loud double blast' },
+  'Diesel 10':{ cat:'other', bio:'Menacing olive-tan BR Class 42 hydraulic diesel armed with his roof-mounted claw Pinchy. Brutal top speed and massive ramming weight.', whistle:'Deep growling Warship horn · Threatening double blast' },
+  Timothy:{ cat:'tank',   bio:'Ghostly silver-white E2 tank engine #0 unlocked by entering Lantern Hollow. Swift, eerie and trailing pale spectral steam.', whistle:'Haunting tritone ghost whistle · Echoing eerie wail' },
 };
 const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank engines'},{id:'tender',name:'Tender engines'},{id:'other',name:'Tram / Diesel / Electric'}];
 const galCache = {}, galMass = {};
@@ -575,6 +591,7 @@ function importSaveText(txt){
     hofData=null; recCache.ti=-1;
     try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
     if(localStorage.getItem(SHED17_KEY)==='1'&&typeof addShed17==='function') addShed17(false);
+    if(localStorage.getItem(TIMOTHY_KEY)==='1'&&typeof addTimothy==='function') addTimothy(false);
     if(window.refreshMenu) refreshMenu();
     setTimeout(()=>ask('Imported '+keys.length+' saved item'+(keys.length>1?'s':'')+'. Reload the page to apply graphics, audio and control settings.','OK',null), 0);
   });
