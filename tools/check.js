@@ -1042,7 +1042,7 @@ const CHECKS = [
     nextAction(); player.ai = true; const out = run(400) && !hollow.caught && hollowBest() > 0, t = player.finishTime; if (!out) fails.push('a clean run does not get away');
     if (hofGet(0, 'trial').race.some(e => e.t === t)) fails.push('its time went to the Hall of Fame');
     toMenu(); if (mode !== mode0 || menuStep !== 'home' || hollow) fails.push('the menu does not get its mode back');
-    if (document.querySelectorAll('#modes .mbtn').length !== 4 || document.querySelectorAll('#tracks .trk').length !== TRACKS.length) fails.push('the menu shows it');
+    if (document.querySelectorAll('#modes .mbtn').length !== MODES.length || document.querySelectorAll('#tracks .trk').length !== TRACKS.length) fails.push('the menu shows it');
     localStorage.removeItem(HOLLOW_KEY); mode = 'single';
     return { ok: !fails.length, info: fails.length ? fails.join('; ') : `found by seven knocks or by its word, caught when standing still, out in ${t.toFixed(0)} s on a clean run` };
   }],
