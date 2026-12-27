@@ -232,7 +232,8 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 .mfoot button{margin:8px 0 14px}
 #seasonList{max-width:880px} .sitem{display:flex;flex-direction:column;align-items:center;width:96px;font-size:11px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:10px;background:rgba(0,0,30,.6)}
 .sitem svg{display:block;margin-bottom:2px} .sitem i{font-style:normal;color:#ffd53d}
-.ccard{display:flex;flex-direction:column;align-items:center;gap:3px;box-sizing:border-box;width:206px;padding:7px 8px;font-size:15px;text-align:center}
+#cups{max-width:1120px}
+.ccard{display:flex;flex-direction:column;align-items:center;gap:3px;box-sizing:border-box;width:196px;padding:7px 8px;font-size:15px;text-align:center}
 .ccard b{font-size:15px} .ccard .minis{display:flex;gap:4px} .ccard .minis svg{display:block}
 .ccard .cnames{font-size:10.5px;opacity:.78;line-height:1.25} .ccard .ctro{font-size:11.5px;margin-top:1px} .ccard .csave{font-size:10.5px;color:#7dff7a;min-height:13px}
 #raceOpts{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;margin:6px 12px 2px;max-width:920px}
@@ -311,7 +312,7 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #tracks,#cups,#seasonList{grid-area:cards;gap:5px;margin:4px 8px}
   .tcard{width:min(92px,calc((100% - 35px)/8));padding:2px 3px 3px;font-size:11.5px;line-height:1.12} .tcard svg{width:52px;height:26px;margin-bottom:1px} .tbest{font-size:9.5px;margin-top:0}
   .sitem{width:min(92px,calc((100% - 35px)/8));box-sizing:border-box;padding:3px 2px;font-size:10.5px} .sitem svg{width:50px;height:26px}
-  .ccard{width:min(206px,calc((100% - 15px)/4));padding:5px 6px;gap:2px} .ccard b{font-size:13.5px} .ccard .minis svg{width:34px;height:18px} .ccard .cnames{font-size:9.5px}
+  .ccard{width:min(168px,calc((100% - 20px)/5));padding:4px 4px;gap:1px} .ccard b{font-size:11.5px;white-space:nowrap} .ccard .minis{gap:2px} .ccard .minis svg{width:24px;height:13px} .ccard .cnames{font-size:8.5px;line-height:1.15} .ccard .ctro{font-size:9.5px} .ccard .csave{font-size:9px;min-height:11px}
   #raceOpts{grid-area:opts;gap:4px 6px;margin:3px 4px 6px}
   #diffs .trk{padding:4px 8px;font-size:12.5px}
   .rgrp{padding:2px 5px;gap:3px;font-size:11.5px}

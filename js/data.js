@@ -120,6 +120,7 @@ const CUPS = [   // four tracks each, in race order; every track is in exactly o
   {name:'Sea Breeze Cup',   icon:'⚓', tracks:['Seaside Line','Misty Moor','Rainy Glen','Harbour Lights']},
   {name:'Wild Country Cup', icon:'🌲', tracks:['Quarry Run','Autumn Woods','Timber Line','Red Rock Canyon']},
   {name:'Lamplight Cup',    icon:'🏮', tracks:['Snowy Pass','Moonlight Yard','Ironworks','Starlight Summit']},
+  {name:'Skarloey Cup',     icon:'⛰️', tracks:['Quarry Run','Timber Line','Misty Moor','Lakeside Loop'], roster:'ng'},
 ].map(c=>Object.assign(c,{tracks:c.tracks.map(n=>TRACKS.findIndex(t=>t.name===n))}));
 const DIFFS = [{name:'Easy', f:0.93},{name:'Normal', f:1},{name:'Hard', f:1.06}];
 const POINTS = [10,8,6,5,4,3,2,1];

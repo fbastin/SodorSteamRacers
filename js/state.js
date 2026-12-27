@@ -39,7 +39,14 @@ function makeKart(ci, grid, isAI, skill, total=8){
 const champTracks = (kind,cup) => kind==='cup' ? CUPS[cup].tracks : TRACKS.map((t,i)=>i);
 const champName = s => s.kind==='cup' ? CUPS[s.cup].icon+' '+CUPS[s.cup].name : 'Season';
 function newSeason(){
-  const others=rivals(raceRivalCount()), cup=mode==='cup'?selCup:-1;
+  const cup=mode==='cup'?selCup:-1, cupDef=cup>=0?CUPS[cup]:null;
+  let others;
+  if(cupDef&&cupDef.roster==='ng'){
+    const ngPool=shuffle(CHARS.map((c,i)=>i).filter(i=>i!==selChar&&(CHARS[i].ng||CHARS[i].ngDiesel)));
+    others=ngPool.slice(0,Math.min(raceRivalCount(),ngPool.length));
+  } else {
+    others=rivals(raceRivalCount());
+  }
   season={kind:mode, cup, tracks:champTracks(mode,cup), round:0, roster:others.concat(selChar), pts:{}, skill:{}, laps:clamp(settings.laps,1,MAX_LAPS), items:!!settings.items};
   season.roster.forEach(ci=>season.pts[ci]=0);
   others.forEach((ci,g)=>season.skill[ci]=aiSkill(g,season.roster.length));

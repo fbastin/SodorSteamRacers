@@ -21,7 +21,7 @@ function buildMenu(){
   $('seasonList').innerHTML=TRACKS.map((t,i)=>'<div class="sitem"><i>'+(i+1)+'</i>'+trackSvg(t,58,30)+t.name+'</div>').join('');
   $('tracks').innerHTML=TRACKS.map((t,i)=>'<div class="trk tcard" data-i="'+i+'">'+trackSvg(t)+'<div>'+t.name+'</div><div class="dim tbest" id="tbest'+i+'"></div></div>').join('');
   $('cups').innerHTML=CUPS.map((c,i)=>'<div class="trk ccard" data-i="'+i+'"><b>'+c.icon+' '+c.name+'</b><div class="minis">'+c.tracks.map(ti=>trackSvg(TRACKS[ti],44,23)).join('')+'</div>'+
-    '<div class="cnames">'+c.tracks.map(ti=>TRACKS[ti].name).join(' · ')+'</div><div class="ctro" id="ctro'+i+'"></div><div class="csave" id="csave'+i+'"></div></div>').join('');
+    '<div class="cnames">'+c.tracks.map(ti=>TRACKS[ti].name).join(' · ')+(c.roster==='ng'?' · Narrow-gauge rivals':'')+'</div><div class="ctro" id="ctro'+i+'"></div><div class="csave" id="csave'+i+'"></div></div>').join('');
   $('gfx').innerHTML='<div class="trk" data-i="real">Realistic</div><div class="trk" data-i="toon">Cartoon</div>';
   $('music').innerHTML='<div class="trk" data-i="on">🎵 On</div><div class="trk" data-i="off">🔇 Off</div>';
   for(const id of ['fxo','autoq','fpsc','swap']) $(id).innerHTML='<div class="trk" data-i="on">On</div><div class="trk" data-i="off">Off</div>';
@@ -84,7 +84,7 @@ function buildMenu(){
     $('rivalsOpt').querySelector('.inc').disabled=nRiv>=CHARS.length-1;
     let d=(MODES.find(m=>m.id===mode)||HOLLOW).desc||'';
     if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+(settings.mirror?' · mirror':'')+(settings.weather?' · '+wObj.name.toLowerCase():'')+'.';
-    else if(mode==='cup') d='Four races ('+settings.laps+' '+lapWord+') against the same '+nRiv+' engine'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+', saved after every race. '+(nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.');
+    else if(mode==='cup'){ const cd=CUPS[selCup]; d='Four races ('+settings.laps+' '+lapWord+') '+(cd.roster==='ng'?'against the narrow-gauge Skarloey Railway engines':'against the same '+nRiv+' engine'+(nRiv>1?'s':''))+(settings.items?'':' · no items')+', saved after every race. '+(cd.roster!=='ng'&&nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.'); }
     else if(mode==='season') d='A championship over all '+TRACKS.length+' tracks ('+settings.laps+' '+lapWord+', '+nRiv+' rival'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+'), saved after every race.';
     else if(mode==='arcade'){ const ab=arcadeBest(diff); d='Six random tracks ('+ARCADE_LAPS+' laps each, items on). Cutoff shrinks every round: 8 → 6 → 5 → 4 → 3 → 2 finalists, with faster AI each round!'+(ab.round?' Best ('+DIFFS[diff].name+'): R'+ab.round+'/6'+(ab.wins?' · '+ab.wins+' 🏆':''):''); }
     else if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
