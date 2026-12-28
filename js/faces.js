@@ -44,6 +44,7 @@ const FACE_SPEC = {
   Duncan: { shape:'round',  ex:21,   ey:51, erx:14.5, ery:15,   topLid:0.34, botLid:0.14, lidTilt:2.2,  lashes:'none', iris:'#24262e', brow:'stern',     mouth:'worried',   cheeks:'jaw',      nose:{y:69, rx:0.13,  ry:0.135, rz:0.16, tipY:0.0}, tone:'warm' },
   'Diesel 10':{ shape:'square', ex:20.5, ey:50, erx:15, ery:14, topLid:0.42, botLid:0.22, lidTilt:3.6, lashes:'none', iris:'#2a1e14', brow:'devious', mouth:'devious', cheeks:'angular', nose:{y:69, rx:0.11, ry:0.145, rz:0.19, tipY:-0.03}, tone:'steel' },
   Molly:  { shape:'round',  ex:21,   ey:50, erx:15.5, ery:17,   topLid:0.14, botLid:0.04, lidTilt:-1.2, lashes:'long', iris:'#355c4a', brow:'warm',      mouth:'sweet',     cheeks:'soft',     nose:{y:69, rx:0.105, ry:0.115, rz:0.13, tipY:0.0} },
+  Neville:{ shape:'round',  ex:21.5, ey:50, erx:16,   ery:18,   topLid:0.06, botLid:0.02, lidTilt:-0.6, lashes:'none', iris:'#283440', brow:'cheeky',    mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.125, rz:0.145, tipY:0.01} },
   Timothy:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.06, botLid:0.02, lidTilt:-1.0, lashes:'none', iris:'#8fa0b0', brow:'worried',   mouth:'beam',      cheeks:'angular',  nose:{y:69, rx:0.115, ry:0.125, rz:0.14, tipY:0.0}, tone:'ghost' },
 };
 function faceGrad(g, sp, real, cgi){

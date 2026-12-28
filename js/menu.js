@@ -173,6 +173,7 @@ const ENGINE_INFO = {
   Duncan: { cat:'tank',   bio:'Fiery yellow narrow-gauge engine #6 with a bold personality. Strong top speed for a narrow-gauge racer.', whistle:'Blunt narrow-gauge whistle · Loud double blast' },
   'Diesel 10':{ cat:'other', bio:'Menacing olive-tan BR Class 42 hydraulic diesel armed with his roof-mounted claw Pinchy. Brutal top speed and massive ramming weight.', whistle:'Deep growling Warship horn · Threatening double blast' },
   Molly:  { cat:'tender', bio:'Kind, shy sunshine-yellow GER Claud Hamilton 4-4-0 tender engine with crimson-and-bronze lining, a white cab roof and brass dome. Smooth, balanced express handling.', whistle:'Warm melodic two-tone whistle · Gentle double blast' },
+  Neville:{ cat:'tender', bio:'Friendly, enthusiastic black SR Bulleid Q1 Class 0-6-0 austerity engine #33010 with a boxy chamfered boiler casing and exposed wheels. Sturdy pull and dependable handling.', whistle:'Bright swooping Q1 whistle · Short & long call' },
   Timothy:{ cat:'tank',   bio:'Ghostly silver-white E2 tank engine #0 unlocked by entering Lantern Hollow. Swift, eerie and trailing pale spectral steam.', whistle:'Haunting tritone ghost whistle · Echoing eerie wail' },
 };
 const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank'},{id:'tender',name:'Tender'},{id:'other',name:'Diesel / Tram'},{id:'ng',name:'Narrow-gauge'}];

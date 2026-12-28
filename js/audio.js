@@ -127,6 +127,7 @@ const VOICE = {
   Duncan: { pipes:[[1319,0.90],[1568,0.48]], pat:[[0,0.22],[0.34,0.36]], scoop:0.88, glide:0.075, edge:0.034, hiss:0.022, vib:5.5, vibD:0.0045 },
   'Diesel 10':{ horn:[[147,1],[208,0.80]], pat:[[0,0.42],[0.54,0.52]], lp:880, formant:460, vib:3.2 },
   Molly:  { pipes:[[932,0.92],[1175,0.56]], pat:[[0,0.28],[0.44,0.42]], scoop:0.90, glide:0.08, edge:0.024, hiss:0.022, vib:5.2, vibD:0.0045 },
+  Neville:{ pipes:[[1865,0.88],[2217,0.18]], pat:[[0,0.16],[0.26,0.54]], scoop:0.84, glide:0.12, edge:0.028, hiss:0.021, vib:5.9, vibD:0.0045 },
   Timothy:{ pipes:[[988,0.70],[1047,0.55],[1397,0.38]], pat:[[0,0.28],[0.46,0.62]], scoop:0.84, glide:0.12, edge:0.042, hiss:0.035, vib:6.8, vibD:0.007 },
 };
 function tramBell(t,vol,dest,wetAmt){

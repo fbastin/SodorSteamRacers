@@ -298,11 +298,11 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
   #mEngine .mtop{grid-area:top;justify-self:center} #mEngine .spacer{grid-area:view;min-height:0}
   #engFilters{grid-area:filt;margin:2px 6px 3px;gap:4px} #engFilters .trk{font-size:10.5px;padding:2px 7px}
   #galTop{gap:5px;margin:4px 8px} #galTop .trk{font-size:11px;padding:4px 9px}
-  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(8,auto);gap:2px;align-self:center;max-width:none;margin:2px 6px}
-  #chars .card{width:44px;padding:1px 1px;border-width:2px} #chars .card .sw{display:flex;width:16px;height:16px;font-size:8px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:6px} #chars .card b{font-size:8.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:194px;box-sizing:border-box;padding:7px 10px;margin:0 8px 6px}
+  #chars{grid-area:chars;display:grid;grid-template-columns:repeat(9,auto);gap:2px;align-self:center;max-width:none;margin:2px 6px}
+  #chars .card{box-sizing:border-box;width:45px;padding:1px 1px;border-width:2px} #chars .card .sw{display:flex;width:16px;height:16px;font-size:8px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:6px} #chars .card b{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #engInfo{grid-area:info;flex-wrap:wrap;justify-content:center;gap:6px 10px;width:190px;box-sizing:border-box;padding:7px 9px;margin:0 8px 6px}
   #engInfo .sw{width:36px;height:36px;line-height:36px;font-size:15px} #engInfo b{font-size:18px} #engInfo .kind{font-size:11px} #engInfo .st{width:100%}
-  #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:194px;box-sizing:border-box;margin:0 8px}
+  #mEngine .mfoot{grid-area:foot;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;width:190px;box-sizing:border-box;margin:0 8px}
   #mEngine .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 10px} #mEngine .who input{flex:1;min-width:0;width:auto;margin:0}
   #mEngine .mfoot button{margin:7px 0 8px;padding:8px 0;font-size:18px}
   /* track: the tracks (or cups, or the season's races) in two rows, the difficulty and START side by side below them */

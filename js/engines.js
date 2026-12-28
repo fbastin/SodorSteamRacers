@@ -312,8 +312,10 @@ function buildEngine(c){
     const dipF = c.dipFront ? 1.05+L : 99, dipB = c.dipBack ? -1.42 : -99;
     const zStart = c.dipBack ? -1.42 : -1.62, zEnd = c.dipFront ? 1.08+L : 1.60+L;
     box(1.56,0.24,3.1+L,E.black,0,0.62,L/2); // main chassis spine
-    box(1.64,0.12,zEnd-zStart,darkMat,0,0.78,(zStart+zEnd)/2); // raised running plate
-    box(1.68,0.065,zEnd-zStart+0.04,c.gwr?E.black:line,0,0.82,(zStart+zEnd)/2,false);
+    if(!c.q1){
+      box(1.64,0.12,zEnd-zStart,darkMat,0,0.78,(zStart+zEnd)/2); // raised running plate
+      box(1.68,0.065,zEnd-zStart+0.04,c.gwr?E.black:line,0,0.82,(zStart+zEnd)/2,false);
+    }
     if(c.gwr) for(const sx of [-1,1]) stripe(sx*0.825,0.78,zEnd-zStart-0.1,(zStart+zEnd)/2);   // Great Western: a black running plate, lined along its edge
     if(c.dipFront){
       const ramp=mesh(makeRampGeo(0.14,0.22,1.64),darkMat,0,0.66,1.30+L,n); ramp.rotation.y=Math.PI; outline(ramp);
@@ -418,6 +420,34 @@ function buildEngine(c){
       cyl(0.24,0.22,0.05,E.black,0,y1+0.01,funnelZ,false,false);
       cyl(0.21,0.19,0.14,E.black,0,y1+0.08,funnelZ);
       cyl(0.04,0.04,0.2,E.brass,0.24,y1+0.06,-0.2,false,false);
+    } else if(c.q1){
+      // SR Bulleid Q1 Class "Ugly Duckling" (Neville): boxy chamfered flat-sided black austerity casing raised cleanly over exposed 0-6-0 wheels
+      const W=0.72, y0=0.98, y1=2.18, ch=0.28, zb=-0.44, zf=1.50+L;
+      const q1Geo = cachedGeo('q1Shell|'+L.toFixed(2), ()=>{
+        const sh=new THREE.Shape();
+        sh.moveTo(-W,y0); sh.lineTo(W,y0); sh.lineTo(W,y1-ch); sh.lineTo(W-ch,y1);
+        sh.lineTo(-W+ch,y1); sh.lineTo(-W,y1-ch); sh.closePath();
+        return new THREE.ExtrudeGeometry(sh,{depth:zf-zb,bevelEnabled:false});
+      });
+      outline(mesh(q1Geo,body,0,0,zb,n));
+      // recessed smokebox saddle pedestal under the raised Q1 casing
+      box(0.86,0.34,0.62,E.black,0,0.84,1.20+L);
+      face(0.54, 1.56, zf+0.015);
+      // subtle steel handrails along both flat flanks and front smokebox brow
+      for(const sx of [-1,1]){
+        cyl(0.018,0.018,zf-zb-0.22,E.steel,sx*(W+0.03),1.78,(zb+zf)/2,true,false);
+        for(const kz of [zb+0.25, (zb+zf)/2, zf-0.25]) ball(0.026,E.steel,sx*(W+0.01),1.78,kz,false);
+        // stepped Q1 side sandbox/frame skirt panels
+        box(0.16,0.16,0.42,E.iron,sx*0.64,0.92,0.50+L*0.4);
+      }
+      // signature slender straight-sided Q1 stovepipe chimney, twin safety valves & brass whistle
+      funnelZ = 1.16+L; smokeY = y1+0.50;
+      cyl(0.165,0.18,0.06,E.black,0,y1+0.02,funnelZ,false,false);
+      cyl(0.155,0.165,0.44,E.black,0,y1+0.24,funnelZ);
+      cyl(0.175,0.155,0.04,E.iron,0,y1+0.46,funnelZ,false,false);
+      cyl(0.08,0.09,0.22,E.brass,-0.12,y1+0.10,-0.08,false,false);
+      cyl(0.08,0.09,0.22,E.brass,0.12,y1+0.10,-0.08,false,false);
+      cyl(0.038,0.038,0.28,E.brass,0.24,y1+0.12,-0.28,false,false);
     } else {
       cyl(bR,bR,1.72+L,body,0,by,0.38+L/2,true);
       if(c.firebox){
@@ -984,7 +1014,7 @@ function buildEngine(c){
         const jw=mesh(WG.hub, E.black, x+sx*0.03, R, -1.35, n); jw.rotation.z=Math.PI/2; jw.scale.set(1,1.6,1.6);
       }
     }
-    if(steam && !c.tanks && !c.saddle && !c.pannier && !c.casing && !c.a4){   // the casing comes down over the wheels itself; a pannier engine's wheels stay under its running plate
+    if(steam && !c.tanks && !c.saddle && !c.pannier && !c.casing && !c.a4 && !c.q1){   // the casing comes down over the wheels itself; a pannier or Q1 engine needs no splashers
       if(c.bigSplash){
         const sg=makeArchGeo(R+0.13, 0.28);
         const s=mesh(sg, body, sx*0.68, R, drv[0], n); outline(s);
