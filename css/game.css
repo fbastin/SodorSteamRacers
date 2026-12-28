@@ -222,11 +222,11 @@ button.back{margin:0;font-size:15px;padding:8px 14px;justify-self:start}
 #engInfo .st{width:210px;font-size:11px;grid-template-columns:62px 1fr;margin:0} #engInfo .bar{height:7px}
 #engFilters{margin:2px 8px 6px;gap:5px;justify-content:center}
 #engFilters .trk{font-size:12.5px;padding:4px 10px} #engFilters .trk small,#galTop .trk small{opacity:.75;font-size:.88em}
-#chars{display:grid;grid-template-columns:repeat(13,auto);justify-content:center;gap:4px;max-width:1200px}   /* compact grid fitting 39-42 engines cleanly in 3-4 rows */
+#chars{display:grid;grid-template-columns:repeat(14,auto);justify-content:center;gap:4px;max-width:1200px}   /* compact grid fitting 40-43 engines cleanly in 3-4 rows */
 #chars.extra{max-width:1240px}
-#chars .card{width:68px;padding:3px 2px;margin:0;border-width:2px} #chars .card .sw{display:flex;width:24px;height:24px;font-size:10.5px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:7.5px}
+#chars .card{width:66px;padding:3px 2px;margin:0;border-width:2px} #chars .card .sw{display:flex;width:24px;height:24px;font-size:10.5px;border-width:2px;margin:0 auto 1px} #chars .card .sw.long{font-size:7.5px}
 #chars .card b{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:761px) and (max-width:1160px){ #chars{gap:3px} #chars .card{width:min(68px,calc((100vw - 56px)/13 - 8px))} }
+@media (min-width:761px) and (max-width:1160px){ #chars{gap:3px} #chars .card{width:min(66px,calc((100vw - 56px)/14 - 8px))} }
 @media (min-width:761px) and (max-width:1260px){ #chars.extra{gap:3px} #chars.extra .card{width:min(68px,calc((100vw - 56px)/14 - 8px))} }
 .mfoot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 12px}
 .mfoot button{margin:8px 0 14px}

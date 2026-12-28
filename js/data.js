@@ -52,6 +52,7 @@ const CHARS = [
   {name:'Rusty',   num:'5', badge:'S5', color:0xe87018, type:'box', ngDiesel:true, scale:0.86, speed:26.5, acc:18.0, turn:2.32, roof:0x2a2c34, smoke:0x888888, drv:[-0.86,0,0.86], drvR:0.29, wheelCol:0x22232a, numFill:'#ffd53d', numOut:'#181920', kind:'Narrow-gauge diesel'},
   {name:'Duncan',  num:'6', badge:'S6', color:0xf0c018, type:'steam', tanks:true, ng:true, scale:0.88, speed:27.5, acc:16.6, turn:2.16, line:0x1b1d22, dome:true, boilerR:0.57, L:-0.12, drv:[-0.62,0.55], drvR:0.40, lampPos:'footC', wheelCol:0xf0c018, wheelRim:0x1b1d22, numFill:'#181920', kind:'Narrow-gauge 0-4-0'},
   {name:'Diesel 10', num:'10', badge:'D10', color:0x8c7b38, type:'box', d10:true, scale:1.05, speed:30.1, acc:11.6, turn:1.64, roof:0x665828, smoke:0x555555, drv:[-1.28,-0.72,0.72,1.28], drvR:0.30, wheelCol:0x25262e, wheelRim:0xd4a42c, numFill:'#181920', kind:'Hydraulic diesel'},
+  {name:'Molly',   num:'', badge:'MO', color:0xf2d030, type:'steam', scale:1.02, speed:28.6, acc:13.4, turn:1.84, line:0xd62f2c, lineEdge:0xb57a28, trim:0xd62f2c, roof:0xf4f4ee, tender:1.95, L:0.45, drv:[-0.45,0.58], drvR:0.47, lead:[1.38,1.82], boilerR:0.60, dome:true, safetyV:true, splashers:true, dipFront:true, lampPos:'footC', wheelCol:0xf2d030, wheelRim:0xf4f4ee, numFill:'#181920', kind:'Tender engine 4-4-0'},
 ];
 const TRACKS = [
   {name:'Sodor Meadows', sky:0x8fd0ff, top:0x2a78d8, ground:0x5fae45, hill:0x4b9438, tree:0x2f7d32, rocks:0.05, mount:0x7d8fa8, dust:0x9c8a5a, verge:0x8a7a52,

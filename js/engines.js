@@ -536,7 +536,7 @@ function buildEngine(c){
       disc(0.16,0.40,1.94,-0.39,0,E.brass); disc(0.16,-0.40,1.94,-0.39,0,E.brass);
     } else {
       box(1.5,1.45,1.05,body,0,1.6,-0.95);
-      const roof=mesh(makeCabRoofGeo(1.74,tl?1.52:1.28,0.23,0.065),darkMat,0,2.30,tl?-1.05:-0.95,n); outline(roof);
+      const roof=mesh(makeCabRoofGeo(1.74,tl?1.52:1.28,0.23,0.065),c.roof?toon(nat(c.roof)):darkMat,0,2.30,tl?-1.05:-0.95,n); outline(roof);
       for(const sx of [-1,1]){
         const wx = sx*0.755;
         win(0.56,0.52,wx,1.96,-0.95,sx*Math.PI/2, winTrim);
