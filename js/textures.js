@@ -135,9 +135,9 @@ function getCrateTex(){
     g.strokeStyle='#5a4226'; g.lineWidth=12; g.strokeRect(6,6,w-12,h-12); g.strokeStyle='rgba(0,0,0,.3)'; g.lineWidth=2; g.strokeRect(12,12,w-24,h-24);
     g.fillStyle='rgba(245,240,225,.92)'; g.font='bold 76px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('?',w/2,h/2+5); });
 }
-function getHazardTex(){   // black-and-yellow warning stripes for Shed 17 gantries and drums
-  if(texCache.hazard) return texCache.hazard;
-  return texCache.hazard = canvasTex(128,128,(g,w,h)=>{
+function getShed17HazardTex(){   // black-and-yellow warning stripes for Shed 17 gantries and drums
+  if(texCache.shed17Hazard) return texCache.shed17Hazard;
+  return texCache.shed17Hazard = canvasTex(128,128,(g,w,h)=>{
     g.fillStyle='#d9a81e'; g.fillRect(0,0,w,h);
     g.fillStyle='#191a1e';
     for(let x=-h;x<w+h;x+=32){ g.beginPath(); g.moveTo(x,0); g.lineTo(x+16,0); g.lineTo(x+16-h,h); g.lineTo(x-h,h); g.closePath(); g.fill(); }

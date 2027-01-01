@@ -78,7 +78,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
   const sp = FACE_SPEC[name] || FACE_SPEC.Thomas;
   const rx = sp.erx * (cgi ? 0.95 : real ? 0.80 : 1.0), ry = sp.ery * (cgi ? 0.8 : real ? 0.68 : 1.0);
   const eyeL = {x:64-sp.ex, y:sp.ey}, eyeR = {x:64+sp.ex, y:sp.ey};
-  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : sp.tone==='kana' ? (real ? 0xc2c6cf : 0xd0d4dc) : (real ? 0xc8c9cf : 0xe0e1e6);
+  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : sp.tone==='kana' ? (real ? 0xc2c6cf : 0xd0d4dc) : sp.tone==='ghost' ? (real ? 0xe4e7f0 : 0xf2f4fa) : (real ? 0xc8c9cf : 0xe0e1e6);
 
   const drawBase = (g)=>{ g.scale(2,2);
     if(sp.shape!=='bullet'){
@@ -110,7 +110,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
     // 1. Eyelids masking top & bottom of eye openings so pupils move cleanly underneath
     for(const side of [-1,1]){
       const e = side<0 ? eyeL : eyeR;
-      const tilt = side * sp.lidTilt; // + = inner down (scowl), - = outer droop
+      const tilt = sp.lidTilt; // + = inner down (scowl), - = outer droop
       const topY0 = e.y - ry + ry*2*sp.topLid - tilt;
       const topY1 = e.y - ry + ry*2*sp.topLid + tilt;
       const botY0 = e.y + ry - ry*2*sp.botLid + tilt*0.4;

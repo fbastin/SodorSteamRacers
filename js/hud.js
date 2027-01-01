@@ -2,7 +2,7 @@
 'use strict';
 /* ---------- HUD ---------- */
 const ord=n=>n+(['th','st','nd','rd'][n%10>3||Math.floor(n/10)===1?0:n%10]||'th');
-const fmt=t=>{ const m=Math.floor(t/60), s=t-m*60; return m+':'+(s<10?'0':'')+s.toFixed(2); };
+const fmt=t=>{ const cs=Math.max(0,Math.round((Number.isFinite(t)?t:0)*100)), m=Math.floor(cs/6000), s=Math.floor(cs%6000/100), f=cs%100; return m+':'+(s<10?'0':'')+s+'.'+(f<10?'0':'')+f; };
 let mapT=null, mapBg=null, mapAcc=1;
 const ITEM_KEYS = Object.keys(ITEMS);
 function buildMinimap(){ mapAcc=1; let a=1e9,b=-1e9,c=1e9,d=-1e9; for(let i=0;i<T.N;i++){ a=Math.min(a,T.px[i]); b=Math.max(b,T.px[i]); c=Math.min(c,T.pz[i]); d=Math.max(d,T.pz[i]); }
@@ -59,13 +59,14 @@ function showResults(){
   const all=finishOrder.concat(rest), pr=all.indexOf(player)+1;
   const recRace=raceLaps===LAPS&&!raceMirror&&!raceWeather&&(mode==='trial'||karts.length>1);
   const hr=hofAdd(curTrack, recRace?player.finishTime:null, (raceMirror||raceWeather)?null:(bestLap||player.finishTime/raceLaps)), newGhost=saveGhostIfBest();
-  if(mode==='trial'&&ghost&&player.finishTime<ghost.t) unlockAch('ghost_beat');
-  if(karts.length>=16) unlockAch('full_field');
-  if(karts.length>1&&pr===1){ unlockAch('first_win'); if(raceMirror) unlockAch('mirror_win'); }
+  const newAchs=[], tryAch=id=>{ if(unlockAch(id)){ const a=ACHS.find(x=>x.id===id); if(a) newAchs.push(a); } };
+  if(mode==='trial'&&ghost&&player.finishTime<ghost.t) tryAch('ghost_beat');
+  if(karts.length>=16) tryAch('full_field');
+  if(karts.length>1&&pr===1){ tryAch('first_win'); if(raceMirror) tryAch('mirror_win'); }
   const statsLine='<h2>Best lap '+fmt(bestLap||player.finishTime/raceLaps)+' · Top speed '+Math.round(stats.top*3.2)+' km/h · Mini-turbos '+stats.turbos+(raceItems?' · Items used '+stats.items+' · Hits taken '+stats.hits:'')+(karts.length>1?' · Started '+ord(stats.start||karts.length):'')+'</h2>';
   setH('warn',''); setLights(-1);
   const customTags=[raceLaps!==LAPS?(raceLaps+' '+(raceLaps===1?'lap':'laps')):'', karts.length<2?'solo':'', raceMirror?'Mirror':'', raceWeather?(raceWeather[0].toUpperCase()+raceWeather.slice(1)):''].filter(Boolean);
-  const note=(hr.race>=0||hr.lap>=0)?'<h3>🏅 Hall of Fame — '+[hr.race>=0?ord(hr.race+1)+' best race time':'', hr.lap>=0?ord(hr.lap+1)+' best lap':''].filter(Boolean).join(' · ')+' on '+TRACKS[curTrack].name+'</h3>':(!recRace?'<h2>Custom race ('+customTags.join(' · ')+') — only standard '+LAPS+'-lap races with rivals count for records.</h2>':'');
+  const note=(hr.race>=0||hr.lap>=0)?'<h3>🏅 Hall of Fame — '+[hr.race>=0?ord(hr.race+1)+' best race time':'', hr.lap>=0?ord(hr.lap+1)+' best lap':''].filter(Boolean).join(' · ')+' on '+TRACKS[curTrack].name+'</h3>':(!recRace&&!arcadeRun()?'<h2>Custom race ('+customTags.join(' · ')+') — only standard '+LAPS+'-lap races with rivals count for records.</h2>':'');
   let title, html, btn='RACE AGAIN';
   if(mode==='trial'){
     title=hr.race===0?'NEW RECORD! 🏆':'TIME TRIAL';
@@ -90,7 +91,7 @@ function showResults(){
       btn='RETRY ARCADE';
     } else if(last){
       title='ARCADE CHAMPION! 🏆';
-      playJingle('champion'); sfx.cheer(); unlockAch('arcade_win');
+      playJingle('champion'); sfx.cheer(); tryAch('arcade_win');
       html+='<h2>You conquered all '+n+' knockout rounds on '+DIFFS[diff].name+' difficulty!</h2>';
       btn='NEW ARCADE';
     } else {
@@ -112,14 +113,15 @@ function showResults(){
       const st=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]);
       html='<div class="tables">'+race+'<div><h3>'+(last?'Final standings':'Standings after race '+(season.round+1)+' / '+n)+'</h3><table>'+st.map((ci,i)=>'<tr class="'+(ci===selChar?'me':'')+'"><td>'+ord(i+1)+'</td><td>'+CHARS[ci].name+'</td><td>'+season.pts[ci]+' pts</td></tr>').join('')+'</table></div></div>';
       if(last&&cup){ const c=CUPS[season.cup], pl=season.place, enough=season.roster.length>=4;
-        title = pl===1 ? 'CUP WINNER! 🏆' : 'Cup over — '+CHARS[st[0]].name+' wins the cup'; btn='NEXT: '+CUPS[(season.cup+1)%CUPS.length].name.toUpperCase(); if(pl===1){ playJingle('champion'); sfx.cheer(); if(enough){ unlockAch('cup_win'); if(diff===2) unlockAch('cup_hard'); } }
+        title = pl===1 ? 'CUP WINNER! 🏆' : 'Cup over — '+CHARS[st[0]].name+' wins the cup'; btn='NEXT: '+CUPS[(season.cup+1)%CUPS.length].name.toUpperCase(); if(pl===1){ playJingle('champion'); sfx.cheer(); if(enough){ tryAch('cup_win'); if(diff===2) tryAch('cup_hard'); } }
         html+='<h2>'+(!enough ? c.name+': you finished '+ord(pl)+' (at least 3 rivals are needed for a trophy)' : pl<=3 ? MEDALS[pl-1]+' '+['Gold','Silver','Bronze'][pl-1]+' trophy — '+c.name+' ('+DIFFS[diff].name+')'+(season.newBest?' · new best!':'') : c.name+': you finished '+ord(pl)+' — the top three win a trophy')+'</h2>'; }
-      else if(last){ title = st[0]===selChar ? 'SEASON CHAMPION! 🏆' : 'Season over — '+CHARS[st[0]].name+' is champion'; btn='NEW SEASON'; if(st[0]===selChar){ playJingle('champion'); sfx.cheer(); unlockAch('season_win'); } }
+      else if(last){ title = st[0]===selChar ? 'SEASON CHAMPION! 🏆' : 'Season over — '+CHARS[st[0]].name+' is champion'; btn='NEW SEASON'; if(st[0]===selChar){ playJingle('champion'); sfx.cheer(); tryAch('season_win'); } }
       else { title='Race '+(season.round+1)+' — '+(pr===1?'You win! 🏆':'you finished '+ord(pr)); btn='NEXT RACE'; html+='<h2>💾 '+(cup?'Cup':'Season')+' saved — you can stop here and pick it up later with “Continue '+(cup?'Cup':'Season')+'” in the menu.</h2>'; }
     }
   }
+  const achLine = newAchs.length ? '<h3>'+newAchs.map(a=>a.icon+' Achievement: '+esc(a.name)).join(' &nbsp;·&nbsp; ')+'</h3>' : '';
   $('results').classList.toggle('many', all.length>8);
-  setTitle($('resTitle'),title); $('resBody').innerHTML=html+(mode==='trial'?'':note)+statsLine; $('again').textContent=btn;
+  setTitle($('resTitle'),title); $('resBody').innerHTML=html+(mode==='trial'?'':note)+achLine+statsLine; $('again').textContent=btn;
   $('results').style.display='flex'; $('msg').textContent=''; syncClouds();
 }
 function nextAction(){

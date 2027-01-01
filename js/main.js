@@ -32,13 +32,14 @@ function perfTick(ms){
 function frame(now){
   requestAnimationFrame(frame);
   pollPad();
-  perfTick(now-last);
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const elapsed=Math.max(0,now-last);
+  perfTick(elapsed);
+  const dt=Math.min(0.05,elapsed/1000); last=now;
   if(state==='race'&&paused&&now-drawnAt<200) return;   // paused, the race stands still: drawn 5 times a second rather than at every frame, so a phone stays cool and a laptop quiet
   if(state!=='race'&&($('gallery').style.display==='flex'||(typeof galView!=='undefined'&&galView))) return;   // behind the opaque gallery / 360° viewer: keep GPU/CPU free and never fight rendering
   if(state==='race'){ if(!paused) update(dt); }
   else if(previewEngine){ const a=now/2500   /* menu camera: around the engine; higher and slower on the track screen */, p=previewEngine.position; if(camera.fov!==50){ camera.fov=50; camera.updateProjectionMatrix(); } const wide=menuStep==='track', pr=wide?38:5.5+previewEngine.userData.len*0.65, aa=wide?a*0.4:a; camera.position.set(p.x+Math.sin(aa)*pr,wide?20:3.2,p.z+Math.cos(aa)*pr); camera.lookAt(p.x,menuStep==='engine'?0.9:wide?-6:1.9,p.z); placeSun(p.x,p.z); updateSnow(dt); animEngine(previewEngine,now/300,Math.sin(now/900),now/1000); }
-  if(T&&T.anim) for(const f of T.anim) f(dt,now/1000);
+  if(T&&T.anim&&!(state==='race'&&paused)) for(const f of T.anim) f(dt,now/1000);
   renderView(); drawnAt=now;
 }
 addEventListener('resize',()=>{ drawnAt=0; });   // a new size clears the picture: drawn again at the next frame

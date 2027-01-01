@@ -19,23 +19,24 @@ function setupMixer(){
   BUS.musicIn=AC.createGain(); musicGain=AC.createGain(); musicGain.gain.value=musicOn?settings.musicVol:0; BUS.duck=AC.createGain();
   BUS.musicIn.connect(musicGain); musicGain.connect(BUS.duck); BUS.duck.connect(BUS.comp);
   BUS.musicSend=AC.createGain(); BUS.musicSend.gain.value=0.2; BUS.duck.connect(BUS.musicSend); BUS.musicSend.connect(BUS.rev);
-  BUS.recVol=AC.createGain(); BUS.recVol.gain.value=musicGain.gain.value; BUS.recVol.connect(BUS.comp);   // the recorded menu theme: same volume, no added reverb (it is already mixed)
+  BUS.recVol=AC.createGain(); BUS.recVol.gain.value=musicGain.gain.value; BUS.recDuck=AC.createGain(); BUS.recVol.connect(BUS.recDuck); BUS.recDuck.connect(BUS.comp);   // the recorded menu theme: same volume & ducking, no added reverb (it is already mixed)
   BUS.dIn=AC.createGain(); BUS.delay=AC.createDelay(1.5); BUS.delay.delayTime.value=0.33; BUS.dLp=AC.createBiquadFilter(); BUS.dLp.type='lowpass'; BUS.dLp.frequency.value=2400;
   BUS.dFb=AC.createGain(); BUS.dFb.gain.value=0.28; BUS.dOut=AC.createGain(); BUS.dOut.gain.value=0.3;
   BUS.dIn.connect(BUS.delay); BUS.delay.connect(BUS.dLp); BUS.dLp.connect(BUS.dFb); BUS.dFb.connect(BUS.delay); BUS.dLp.connect(BUS.dOut); BUS.dOut.connect(BUS.musicIn);
   sfxGain=AC.createGain(); sfxGain.gain.value=settings.sfxVol; sfxGain.connect(BUS.comp);
   BUS.sfxWet=AC.createGain(); BUS.sfxWet.gain.value=settings.sfxVol; BUS.sfxWet.connect(BUS.rev);
   BUS.amb=AC.createGain(); BUS.amb.gain.value=0; BUS.amb.connect(sfxGain);
+  BUS.ambWet=AC.createGain(); BUS.ambWet.gain.value=0; BUS.ambWet.connect(BUS.sfxWet);
   shaperCurve=new Float32Array(1024); for(let i=0;i<1024;i++){ const x=i/511.5-1; shaperCurve[i]=Math.tanh(2.6*x); }
   whistleCurve=new Float32Array(1024); for(let i=0;i<1024;i++){ const x=i/511.5-1; whistleCurve[i]=Math.tanh(1.45*x)/Math.tanh(1.45); }
 }
 function applyVolumes(){ if(!AC) return; const t=tnow(); sfxGain.gain.setTargetAtTime(settings.sfxVol,t,0.03); BUS.sfxWet.gain.setTargetAtTime(settings.sfxVol,t,0.03); syncMusicGain(); }
-function duckMusic(amount,sec){ if(!AC) return; const t=tnow(), g=BUS.duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(1-amount,t,0.03); g.setTargetAtTime(1,t+sec,0.3); }
+function duckMusic(amount,sec){ if(!AC) return; const t=tnow(); for(const g of [BUS.duck.gain, BUS.recDuck.gain]){ g.cancelScheduledValues(t); g.setTargetAtTime(1-amount,t,0.03); g.setTargetAtTime(1,t+sec,0.3); } }
 function syncMusicGain(){
   if(AC && musicGain){
-    const t=tnow(), active = musicOn && !paused && !(state==='race' && countdown>0);
+    const t=tnow(), active = musicOn && !paused && !(state==='race' && countdown>0), av = paused ? 0 : (state==='menu' ? 0.6 : 0.85);
     musicGain.gain.setTargetAtTime(active ? settings.musicVol : 0, t, 0.015); BUS.recVol.gain.setTargetAtTime(active ? settings.musicVol : 0, t, 0.015);
-    BUS.amb.gain.setTargetAtTime(paused ? 0 : (state==='menu' ? 0.6 : 0.85), t, 0.25);
+    BUS.amb.gain.setTargetAtTime(av, t, 0.25); BUS.ambWet.gain.setTargetAtTime(av, t, 0.25);
   }
   if($('musicBtn')) $('musicBtn').innerHTML = (musicOn ? '🎵' : '🔇') + '<span class="mlabel"> Music: ' + (musicOn ? 'On' : 'Off') + '</span><span class="key"> (M)</span>';
 }
@@ -66,7 +67,7 @@ function noiseHit(t,peak,a,h,d,dest,o={}){   // o: type, f, q, f2 (filter sweep)
   s.connect(fl); fl.connect(amp(t,peak,a,h,d,dest)); s.start(t,Math.random()*1.5); s.stop(t+a+h+d+0.05); return fl;
 }
 function filt(type,f,dest,q=0.7){ const fl=AC.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; fl.connect(dest); return fl; }
-function wet(node,amt){ const g=AC.createGain(); g.gain.value=amt; node.connect(g); g.connect(BUS.sfxWet); }
+function wet(node,amt,dest=BUS.sfxWet){ const g=AC.createGain(); g.gain.value=amt; node.connect(g); g.connect(dest); }
 function dsend(node,amt){ const g=AC.createGain(); g.gain.value=amt; node.connect(g); g.connect(BUS.dIn); }
 function panned(p,dest){ const g=AC.createGain(); if(AC.createStereoPanner){ const sp=AC.createStereoPanner(); sp.pan.value=clamp(p,-1,1); g.connect(sp); sp.connect(dest); } else g.connect(dest); return g; }
 function spot(x,z,range=70){   // input for a sound made at (x,z): quieter with distance, panned left or right of the camera
@@ -221,7 +222,7 @@ const engineAudio = {
   start(k){
     this.stop(); if(!AC||!k) return; const t=tnow();
     const loop=(type,f,q)=>{ const s=AC.createBufferSource(), fl=AC.createBiquadFilter(), g=AC.createGain(); s.buffer=noiseBuf; s.loop=true; fl.type=type; fl.frequency.value=f; fl.Q.value=q; g.gain.value=0; s.connect(fl); fl.connect(g); g.connect(sfxGain); s.start(t,Math.random()); return {s,fl,g}; };
-    const n={ roar:loop('lowpass',300,0.7), squeal:loop('bandpass',3200,14), scrape:loop('bandpass',900,2.5), src:[] };
+    const n={ roar:loop('lowpass',300,0.7), squeal:loop('bandpass',3200,14), scrape:loop('bandpass',900,2.5) };
     const sq=AC.createOscillator(), sqg=AC.createGain(); sq.frequency.value=2600; sqg.gain.value=0; sq.connect(sqg); sqg.connect(sfxGain); sq.start(t); n.sq={o:sq,g:sqg};
     if(!isSteamy(k.c)){ const elec=!!k.c.nose, o=AC.createOscillator(), o2=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain();
       o.type=elec?'sine':'sawtooth'; o2.type=elec?'triangle':'square'; f.type='lowpass'; f.frequency.value=elec?2400:380; g.gain.value=0;
@@ -271,17 +272,17 @@ const amb = {
     for(const key in this.timers){ if(this.timers[key]>now+0.25) continue; const t=Math.max(now+0.02,this.timers[key]);
       if(key==='birds'){ const d=panned(rand(-0.9,0.9),out), f=rand(2600,4200), n=2+Math.floor(Math.random()*5); for(let i=0;i<n;i++) tone(t+i*rand(0.07,0.11),'sine',f*rand(0.9,1.15),0.025*A.birds,0.005,0.01,0.05,d,{from:f*rand(0.7,1.3),glide:0.04}); this.timers[key]=t+rand(1.2,4)/A.birds; }
       else if(key==='gulls'){ const d=panned(rand(-0.9,0.9),out); for(let i=0;i<2+Math.floor(Math.random()*2);i++) tone(t+i*0.42,'sawtooth',1350,0.012,0.04,0.1,0.25,filt('lowpass',2000,d),{f2:880,glide2:0.35,vib:9,vibDepth:0.02}); this.timers[key]=t+rand(5,11); }
-      else if(key==='clank'){ const d=panned(rand(-0.8,0.8),out); clang(t,rand(180,380),0.025,d,0.9); wet(d,0.6); this.timers[key]=t+rand(3,8); }
+      else if(key==='clank'){ const d=panned(rand(-0.8,0.8),out); clang(t,rand(180,380),0.025,d,0.9); wet(d,0.6,BUS.ambWet); this.timers[key]=t+rand(3,8); }
       else if(key==='crickets'){ const d=panned(rand(-0.9,0.9),out), f=rand(4300,4900); for(let i=0;i<3;i++) tone(t+i*0.055,'sine',f,0.012,0.004,0.015,0.02,d); this.timers[key]=t+rand(0.3,1); }
-      else if(key==='owl'){ const d=panned(rand(-0.7,0.7),out); wet(d,0.7); tone(t,'sine',395,0.04,0.05,0.12,0.2,d,{f2:365,glide2:0.35}); tone(t+0.55,'sine',395,0.035,0.05,0.25,0.3,d,{f2:360,glide2:0.55}); this.timers[key]=t+rand(9,18); }
+      else if(key==='owl'){ const d=panned(rand(-0.7,0.7),out); wet(d,0.7,BUS.ambWet); tone(t,'sine',395,0.04,0.05,0.12,0.2,d,{f2:365,glide2:0.35}); tone(t+0.55,'sine',395,0.035,0.05,0.25,0.3,d,{f2:360,glide2:0.55}); this.timers[key]=t+rand(9,18); }
       else if(key==='waves'&&B.waves){ B.waves.g.gain.setTargetAtTime(0.1,t,0.8); B.waves.g.gain.setTargetAtTime(0.02,t+2.3,1.2); B.waves.fl.frequency.setTargetAtTime(900,t,0.8); B.waves.fl.frequency.setTargetAtTime(450,t+2.3,1.2); this.timers[key]=t+rand(5,8); }
-      else if(key==='foghorn'){ const d=panned(rand(-0.6,0.6),out), fl=filt('lowpass',520,d); wet(d,0.9); tone(t,'sawtooth',98,0.026,0.35,1.5,1,fl); tone(t,'sawtooth',147,0.013,0.35,1.5,1,fl); this.timers[key]=t+rand(14,24); }
-      else if(key==='cuckoo'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.5); for(let i=0;i<2;i++){ tone(t+i*0.8,'sine',740,0.03,0.01,0.12,0.12,d); tone(t+i*0.8+0.26,'sine',587,0.03,0.01,0.16,0.15,d); } this.timers[key]=t+rand(6,13); }
-      else if(key==='hawk'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.9); tone(t,'sawtooth',2500,0.014,0.04,0.25,0.6,filt('bandpass',2300,d,2),{f2:1600,glide2:0.9,vib:26,vibDepth:0.012}); this.timers[key]=t+rand(8,16); }
-      else if(key==='curlew'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.8); for(let i=0;i<3;i++) tone(t+i*0.45,'sine',1650,0.022,0.04,0.1,0.16,d,{f2:2450,glide2:0.3}); this.timers[key]=t+rand(7,14); }
+      else if(key==='foghorn'){ const d=panned(rand(-0.6,0.6),out), fl=filt('lowpass',520,d); wet(d,0.9,BUS.ambWet); tone(t,'sawtooth',98,0.026,0.35,1.5,1,fl); tone(t,'sawtooth',147,0.013,0.35,1.5,1,fl); this.timers[key]=t+rand(14,24); }
+      else if(key==='cuckoo'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.5,BUS.ambWet); for(let i=0;i<2;i++){ tone(t+i*0.8,'sine',740,0.03,0.01,0.12,0.12,d); tone(t+i*0.8+0.26,'sine',587,0.03,0.01,0.16,0.15,d); } this.timers[key]=t+rand(6,13); }
+      else if(key==='hawk'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.9,BUS.ambWet); tone(t,'sawtooth',2500,0.014,0.04,0.25,0.6,filt('bandpass',2300,d,2),{f2:1600,glide2:0.9,vib:26,vibDepth:0.012}); this.timers[key]=t+rand(8,16); }
+      else if(key==='curlew'){ const d=panned(rand(-0.8,0.8),out); wet(d,0.8,BUS.ambWet); for(let i=0;i<3;i++) tone(t+i*0.45,'sine',1650,0.022,0.04,0.1,0.16,d,{f2:2450,glide2:0.3}); this.timers[key]=t+rand(7,14); }
       else if(key==='frogs'){ const d=panned(rand(-0.8,0.8),out), f=rand(120,180), fl=filt('lowpass',900,d); for(let i=0;i<2+Math.floor(Math.random()*3);i++) tone(t+i*0.24,'square',f,0.02,0.005,0.05,0.07,fl,{f2:f*0.8,glide2:0.1}); this.timers[key]=t+rand(1,3.5); }
-      else if(key==='woodpecker'){ const d=panned(rand(-0.8,0.8),out), n=10+Math.floor(Math.random()*8); wet(d,0.6); for(let i=0;i<n;i++) noiseHit(t+i*0.055,0.06*(1-i/n*0.5),0.001,0,0.02,d,{f:1400,q:3}); this.timers[key]=t+rand(5,11); }
-      else if(key==='thunder'){ const d=panned(rand(-0.7,0.7),out); wet(d,1); noiseHit(t,0.14,0.08,0.5,2.6,d,{type:'lowpass',f:240,f2:70}); noiseHit(t+0.05,0.04,0.01,0.05,0.5,d,{type:'lowpass',f:900,f2:200}); this.timers[key]=t+rand(12,25); }
+      else if(key==='woodpecker'){ const d=panned(rand(-0.8,0.8),out), n=10+Math.floor(Math.random()*8); wet(d,0.6,BUS.ambWet); for(let i=0;i<n;i++) noiseHit(t+i*0.055,0.06*(1-i/n*0.5),0.001,0,0.02,d,{f:1400,q:3}); this.timers[key]=t+rand(5,11); }
+      else if(key==='thunder'){ const d=panned(rand(-0.7,0.7),out); wet(d,1,BUS.ambWet); noiseHit(t,0.14,0.08,0.5,2.6,d,{type:'lowpass',f:240,f2:70}); noiseHit(t+0.05,0.04,0.01,0.05,0.5,d,{type:'lowpass',f:900,f2:200}); this.timers[key]=t+rand(12,25); }
       else if(key==='hiss'){ const d=panned(rand(-0.8,0.8),out); noiseHit(t,0.035,0.05,rand(0.3,0.9),0.5,d,{type:'highpass',f:3500}); this.timers[key]=t+rand(4,9); }
       else if(key==='gust'){ for(const b of [B.wind,B.leaves,B.howl,B.rain]) if(b){ b.g.gain.setTargetAtTime(b.base*rand(0.5,2.2),t,1.2); b.fl.frequency.setTargetAtTime(b.fl.type==='bandpass'?rand(280,850):b.fl.type==='highpass'?rand(2000,3600):rand(250,600),t,1.4); } this.timers[key]=t+rand(2,5); }
     }

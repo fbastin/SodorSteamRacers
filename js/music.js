@@ -177,15 +177,16 @@ function playStep(S,bar,next,st,t,sd,tr,v,fin){
 }
 let musicFill=false, musicHold=0, musicMode='', jukeTrack=null, jukeFin=false;
 const STYLE_LABELS=['Bright pop','Calypso','Rock','Folk','Sleigh bells','Night swing','Brass band','Harp','Western','Pipes','Reggae','Bluegrass','Organ jazz','Barn dance','Machine beat','Music box'];
-function setJukebox(ti, fin=false){ jukeTrack=ti; jukeFin=!!fin; musicStep=0; musicHold=0; if(AC) musicNextT=tnow()+0.03; if(ti!==null&&!musicOn) setMusic('on'); }
+function setJukebox(ti, fin=false){ jukeTrack=ti; jukeFin=!!fin; musicStep=0; musicHold=0; if(AC) musicNextT=tnow()+0.03; if(ti!==null&&ti!==-2&&!musicOn) setMusic('on'); }
+function silenceJukebox(){ jukeTrack=-2; jukeFin=false; musicStep=0; }
 function stopJukebox(){ if(jukeTrack!==null){ jukeTrack=null; jukeFin=false; musicStep=0; } }
 function tickMusic(){
   if(!AC) return;
-  amb.tick();
+  if(!paused) amb.tick();
   const running = audioClock!==null || AC.state==='running';
   const jk = jukeTrack!==null && state==='menu';
   menuRecSync(running && musicOn && (jk ? jukeTrack===-1 : state==='menu'));
-  if(!running || !musicOn || paused || (!jk && state==='race' && countdown>0)){ musicNextT=tnow()+0.04; return; }
+  if(!running || !musicOn || paused || (jk && jukeTrack===-2) || (!jk && state==='race' && countdown>0)){ musicNextT=tnow()+0.04; return; }
   const now=tnow(), mode = jk ? (jukeTrack===-1?'menu':'race') : (state==='menu' ? 'menu' : (player&&player.finished ? 'results' : 'race'));
   if(mode!==musicMode){ musicMode=mode; musicStep=0; if(mode!=='results') musicHold=0; }
   if(now<musicHold){ musicNextT=musicHold; return; }   // a jingle is playing

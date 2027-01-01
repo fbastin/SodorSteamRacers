@@ -102,7 +102,7 @@ function continueSaved(){ const k=mode==='cup'&&loadSeason('cup')?'cup':loadSeas
    or the lines of a page over the menu and of the pause page. On a line of choices (an option, the difficulty, a Hall of Fame track)
    left and right choose at once, as on the menu's cards; on buttons they only move the cursor, and Enter or A presses. The cursor is
    a white ring while the keyboard or a controller is in use, until the next click or touch. */
-const PAGE_LINES = {opts:'#optList .row, #optList input, #optList button, #optsClose', tctl:'#tctlList .row, #tctlClose', hof:'#hofKinds, #hofTracks, #hofClose',
+const PAGE_LINES = {opts:'#optList .row, #optList input, #optList > .opt > button, #optsClose', tctl:'#tctlList .row, #tctlClose', hof:'#hofKinds, #hofTracks, #hofClose',
   ach:'#achClose', juke:'#jukeMode, #jukeList, #jukeClose',
   gallery:'#galTop, #galGrid, #galClose', galView:'#gvPrev, #gvSpin, #gvNext, #gvWhistle, #gvPick, #gvClose', howto:'#howClose', ask:'#ask .btns'};
 // the cursor in the menu or on the pause page, in a page over the menu, in the touch controls (over the options, which keep theirs), and on a question
@@ -134,6 +134,7 @@ function navItem(line,s){   // the element the cursor is on
   return line.items[Math.min(s.col,line.items.length-1)];
 }
 function navMove(dx,dy){
+  if(document.activeElement&&document.activeElement.tagName==='BUTTON') document.activeElement.blur();
   const lines=navLines(), s=navState(lines), line=lines[s.row]; if(!line) return;
   document.body.classList.add('kbd');
   const n=line.items?line.items.length:0, wrap=(v,m)=>(v%m+m)%m, at=line.items?line.items.indexOf(navItem(line,s)):0;

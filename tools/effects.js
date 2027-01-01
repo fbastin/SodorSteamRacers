@@ -12,6 +12,7 @@ const SCENES = ['menu:Sodor Meadows:real:Rebecca:menu', 'meadows:Sodor Meadows:r
 run(async () => {
   const { opts, rest } = parseArgs({ values: ['quality', 'out'] }), out = path.resolve(opts.out || path.join(OUT, 'effects'));
   const { browser, page, errors } = await openGame({ settings: { quality: opts.quality || 'high' } });
+  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); });
   for (const sc of rest.length ? rest : SCENES) {
     const [id, track, style, engine, menu] = sc.split(':'), t0 = Date.now();
     const shots = await page.evaluate(([track, style, engine, menu]) => {

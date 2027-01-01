@@ -14,6 +14,7 @@ run(async () => {
   }
   const out = path.resolve(opts.out || path.join(OUT, 'engines'));
   const { browser, page, errors } = await openGame({ settings: { quality: 'low' } });
+  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); });
   for (const style of styles) for (const name of await engineNames(page, rest)) {
     const shots = await page.evaluate(([style, name, views]) => {
       setGfx(style);
@@ -27,7 +28,7 @@ run(async () => {
       const d = 2.6 + m.userData.len * 0.88, out = {};
       const fz = m.userData.len / 2, at = { q: [d * 0.68, 1.35 + d * 0.26, d * 0.86, 1.15], front: [0.9, 1.6, 5.2, 1.3], side: [d * 1.25, 1.6, 0, 1.1], back: [-d * 0.6, 2.2 + d * 0.2, -d * 0.8, 1.2], face: [1.5, 1.7, fz + 2.3, 1.45] };
       for (const v of views) { const [x, y, z, ly] = at[v]; cam.position.set(x, y, z); cam.lookAt(0, ly * c.scale, v === 'front' ? 1 : v === 'face' ? fz - 0.3 : 0); renderer.render(gs, cam); out[v] = renderer.domElement.toDataURL('image/png'); }
-      gs.remove(m); freeTree(m); return out;
+      gs.remove(m); freeTree(m); freeTree(gs); return out;
     }, [style, name, views]);
     for (const [v, url] of Object.entries(shots)) saveDataURL(path.join(out, `${name}-${style}-${v}.png`), url);
     console.log(`${name} (${style}): ${Object.keys(shots).join(', ')}`);

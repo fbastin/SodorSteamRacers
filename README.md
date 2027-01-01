@@ -26,7 +26,7 @@ On a touch screen, on-screen controls appear: a joystick on the left, and DRIFT,
 - **Forty-one playable engines by default** (plus hidden unlockables — up to **44** in total), sorted by number and modelled by type, each with its own speed, acceleration, handling and collision mass:
   - **Tank engines**: Thomas (#1), Percy (#6), Duck (#8, Great Western pannier tank), Oliver (#11), Charlie (#14), Nia (#18), Harvey (#27, with an animated boiler-mounted breakdown crane and swinging hook), Rosie (#37), Stepney (#55, copper-capped chimney), Whiff (#66, wearing 3D round spectacles), Bill & Ben (yellow Sodor China Clay saddle-tank twins), Lady (gold-lined magic engine) and Stanley (silver saddle-tank).
   - **Tender engines**: Edward (#2), Henry (#3), Gordon (#4), James (#5), Donald & Douglas (#9 & #10, black Scottish twins), Rebecca (#22, yellow Bulleid air-smoothed Pacific), Hiro (#51, black-and-gold Japanese 2-8-2 Mikado), Flying Scotsman (#4472, apple-green LNER A3 with double tender and smoke deflectors), Neville (#33010, black boxy Bulleid Q1 Class 0-6-0), Emily (emerald Stirling Single), Molly (sunshine-yellow GER 4-4-0 with white cab roof), Murdoch (heavy orange 2-10-0 freight engine) and Spencer (silver streamlined LNER A4 Pacific).
-  - **Diesel, tram & electric**: Toby (#7, wooden steam tram with brass bell), Diesel (#Class 08 shunter), Diesel 10 (#10, BR Class 42 hydraulic diesel with animated roof-mounted claw *Pinchy*), Salty (#2991, crimson dockyard shunter), Mavis (quarry diesel tram with wasp stripes and cowcatchers), Daisy (green BR diesel railcar) and Kana (streamlined purple electric bullet train with raked 3D round face and flush curved visor).
+  - **Diesel, tram & electric**: Toby (#7, wooden steam tram with brass bell), Diesel (Class 08 shunter), Diesel 10 (#10, BR Class 42 hydraulic diesel with animated roof-mounted claw *Pinchy*), Salty (#2991, crimson dockyard shunter), Mavis (quarry diesel tram with wasp stripes and cowcatchers), Daisy (green BR diesel railcar) and Kana (streamlined purple electric bullet train with raked 3D round face and flush curved visor).
   - **Narrow-gauge (Skarloey Railway)**: Skarloey (`S1`), Rheneas (`S2`), Sir Handel (`S3`), Peter Sam (`S4`, flat-oval Giesl chimney), Rusty (`S5`, orange narrow-gauge diesel) and Duncan (`S6`).
   - **Hidden unlockables**: Timothy (`#0`, unlocked via *Lantern Hollow*), plus Cheston and Chuff Captain (unlocked via *Shed 17*).
   - In the realistic graphics, faces are sculpted in 3D with eyes that turn to look into bends, eyelids tailored to each engine's expression, lips, and teeth/tongue in open smiles.
@@ -63,16 +63,18 @@ The code is plain JavaScript in `js/`, one file per part of the game, loaded in 
 |---|---|
 | `data.js` | Engines, tracks, items, modes, Arcade cutoffs, cups, difficulties |
 | `setup.js` | Renderer, scene, camera, lights; saved settings and quality levels |
-| `textures.js`, `liveries.js` | Textures drawn on canvases; engine-specific paintwork |
+| `textures.js` | Procedural textures drawn on canvases (ballast, terrain, road, signs, crates) |
 | `faces.js` | Engine faces: expressions, painted faces, the sculpted 3D faces of the realistic style |
+| `liveries.js` | Engine-specific paintwork, nameplates, stripes and lettering |
 | `look.js`, `effects.js` | Sky, shared materials, tone mapping; ambient occlusion, glow, grading |
 | `engines.js` | Engine models (`buildEngine`) and their animations (wheels, rods, pupils, *Pinchy*, *Harvey*'s crane) |
 | `world.js` | Tracks, terrain spatial grid, instanced scenery, landmarks and weather |
 | `audio.js`, `music.js` | Sound effects, whistles, ambience; race and menu music |
 | `state.js`, `input.js`, `race.js` | Seasons, cups, Arcade, achievements and saves; controls; racing, items, AI, physics |
-| `hud.js`, `menu.js`, `main.js` | Race display and results; menus, filters, gallery, 360° viewer, options; game loop and start-up |
+| `hud.js`, `menu.js` | Race display and results; menus, filters, gallery, 360° viewer, options |
 | `hollow.js` | Hidden mode *Lantern Hollow* and hidden engine *Timothy* (`#0`) |
 | `shed17.js` | Hidden track *Shed 17*, horror soundtrack/finale and Shed 17 engines (*Cheston*, *Chuff Captain*) |
+| `main.js` | Game loop, automatic quality scaling and start-up |
 
 The `tools` folder holds checks and helpers that run the game in a headless browser: `npm run check` there (after `npm install`) verifies in about three minutes that every engine, track, race, menu, effect and whistle still works, and GitHub runs it on every push, in Chromium, Firefox and WebKit (Safari's engine). Other commands render engine portraits, simulate races for balance, capture the effects before and after, export the soundtrack, and record whistles. See [tools/README.md](tools/README.md).
 

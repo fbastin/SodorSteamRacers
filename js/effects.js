@@ -139,6 +139,7 @@ function syncFxLayers(o){   // incremental traversal: skip static subtrees alrea
 function renderView(){
   if(!settings.fx || !fxInit()){ camera.layers.enableAll(); renderer.setRenderTarget(null); renderer.render(scene,camera); return; }
   renderer.getDrawingBufferSize(_fxV);
+  if(_fxV.x<1||_fxV.y<1) return;
   const aoStep=Math.max(2,Math.ceil(_fxV.x/(settings.quality==='high'?800:settings.quality==='medium'?640:480)));
   if(_fxV.x!==FX.w||_fxV.y!==FX.h||aoStep!==FX.aoStep) fxSize(_fxV.x,_fxV.y,aoStep);
   const real=gfx==='real', def=T&&T.def||{}, night=!!def.night, dusk=!!def.dusk, w=FX.w, h=FX.h, aw=FX.aoA.width, ah=FX.aoA.height;

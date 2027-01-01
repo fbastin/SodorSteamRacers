@@ -8,7 +8,12 @@
 const HOLLOW_KEY='ssr_hollow_v1', TIMOTHY_KEY='ssr_timothy_v1', HOLLOW_START=45, HOLLOW_LAP=[0.80,0.86,0.92], HOLLOW_CATCH=3, HOLLOW_PUSH=12;   // distances in metres; its speed at each lap, as a share of the engine's own
 const TIMOTHY_ENGINE={name:'Timothy', num:'0', badge:'0', color:0xd8dce4, type:'steam', tanks:true, scale:1.00, speed:28.8, acc:15.0, turn:1.96, line:0x1b1d22, boilerR:0.59, dipFront:true, dipBack:true, smoke:0xd8f0e8, lampPos:'footR', wheelCol:0x32353d, wheelRim:0xd8dce4, numFill:'#181920', numOut:'#d8dce4', kind:'Ghost tank 0-6-0'};
 function addTimothy(save=true){
-  if(!CHARS.includes(TIMOTHY_ENGINE)) CHARS.push(TIMOTHY_ENGINE);
+  if(!CHARS.includes(TIMOTHY_ENGINE)){
+    const cur=CHARS[selChar];
+    const at=typeof SHED17_ENGINES!=='undefined' ? CHARS.findIndex(e=>SHED17_ENGINES.includes(e)) : -1;
+    if(at>=0) CHARS.splice(at,0,TIMOTHY_ENGINE); else CHARS.push(TIMOTHY_ENGINE);
+    const ni=CHARS.indexOf(cur); if(ni>=0) selChar=ni;
+  }
   if(save) try{ localStorage.setItem(TIMOTHY_KEY,'1'); }catch(e){}
   if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length&&typeof buildMenu==='function') buildMenu();
@@ -23,7 +28,7 @@ function askHollow(){
   if(AC){ const t=tnow(); bell(t,392,0.1,sfxGain,1.6); bell(t+0.5,370,0.08,sfxGain,2.2); }
   ask('Lantern Hollow closed long ago, and its lamps went out one by one. Something still makes the rounds. Three laps: pick up the lanterns, and do not let the Lamplighter catch you. Entering also unlocks Timothy (#0)!'+(best?' Your best escape: '+fmt(best)+'.':''), 'GO IN', startHollow);
 }
-function startHollow(){ if(!hollowOn()) hollowBack=mode; const had=CHARS.includes(TIMOTHY_ENGINE); addTimothy(true); if(!had&&typeof toast==='function') toast('👻 Unlocked: <b>Timothy (#0)</b>', 3.0); mode='hollow'; launchRace(); }
+function startHollow(){ if(!hollowOn()) hollowBack=mode; const had=CHARS.includes(TIMOTHY_ENGINE); addTimothy(true); mode='hollow'; launchRace(); if(!had&&typeof toast==='function') toast('👻 Unlocked: <b>Timothy (#0)</b>', 3.0); }
 function leaveHollow(){ if(hollowOn()) mode=hollowBack; hollow=null; }
 function hollowKnock(){   // seven knocks within five seconds
   if(window.shedSuppressClick){ window.shedSuppressClick=false; return; }   // releasing a Shed 17 long-press must not count as a knock

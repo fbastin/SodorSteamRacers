@@ -58,12 +58,13 @@ function addShed17(save=true){
   }
 }
 function removeShed17(){
+  const cur=CHARS[selChar];
   const i=TRACKS.indexOf(SHED17.track); if(i>=0) TRACKS.splice(i,1);
   for(const e of SHED17_ENGINES){ const ci=CHARS.indexOf(e); if(ci>=0) CHARS.splice(ci,1); }
   try{ localStorage.removeItem(SHED17_KEY); }catch(e){}
   if(selTrack>=TRACKS.length) selTrack=TRACKS.length-1;
   if(curTrack>=TRACKS.length) curTrack=TRACKS.length-1;
-  if(selChar>=CHARS.length) selChar=CHARS.length-1;
+  const ni=CHARS.indexOf(cur); selChar = ni>=0 ? ni : Math.min(selChar, CHARS.length-1);
   syncSeasonMode();
   if($('chars')) $('chars').classList.remove('extra');
   if(typeof stopGalleryJob==='function') stopGalleryJob();

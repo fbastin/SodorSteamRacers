@@ -15,7 +15,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const sun = new THREE.DirectionalLight(new THREE.Color(0xfff1d6).convertSRGBToLinear(), 1.0); scene.add(sun); scene.add(sun.target);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 { const c = sun.shadow.camera; c.left = -60; c.right = 60; c.top = 60; c.bottom = -60; c.near = 1; c.far = 260; c.updateProjectionMatrix(); }
-function resize(){ renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+function resize(){ const w=Math.max(1,innerWidth), h=Math.max(1,innerHeight); renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 const $ = id => document.getElementById(id);
@@ -39,7 +39,7 @@ try{ const s=JSON.parse(localStorage.getItem('ssr_settings'));
     if(['stick','buttons','sides'].includes(s.steer)) settings.steer=s.steer;
     if(WEATHER_IDS.includes(s.weather)) settings.weather=s.weather;
     if(Number.isInteger(s.laps)&&s.laps>=1&&s.laps<=9) settings.laps=s.laps;
-    if(Number.isInteger(s.rivals)&&s.rivals>=0&&s.rivals<CHARS.length) settings.rivals=s.rivals;
+    if(Number.isInteger(s.rivals)&&s.rivals>=0&&s.rivals<=99) settings.rivals=s.rivals;
     for(const k of ['fx','autoQ','fpsShow','swap','items','mirror']) if(typeof s[k]==='boolean') settings[k]=s[k]; } }catch(e){}
 function saveSettings(){ try{ localStorage.setItem('ssr_settings', JSON.stringify(settings)); }catch(e){} }
 function applyQuality(){   // pixel density and shadows; vegetation density is read when a track is built
@@ -47,6 +47,7 @@ function applyQuality(){   // pixel density and shadows; vegetation density is r
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, q.pr)); resize();
   renderer.shadowMap.enabled=sh; sun.castShadow=sh;
   if(sh&&sun.shadow.mapSize.x!==q.shadow){ sun.shadow.mapSize.set(q.shadow,q.shadow); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } }
+  else if(!sh&&sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; }
 }
 applyQuality();
 

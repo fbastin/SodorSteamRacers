@@ -48,14 +48,15 @@ function getNameplateTex(text, real){   // red-backed brass nameplate with gold 
   });
 }
 function getCabTextTex(text, col, real){   // crisp company lettering on cab/bunker sides (S.C.C. on Bill & Ben)
-  const hex='#'+(col!=null?col:0xd62f2c).toString(16).padStart(6,'0');
-  return textTex(text, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', real?'#c42422':hex, '#181920', 8, 50, 1, texCache, 'cabText|'+text+'|'+col+'|'+real);
+  const base = col!=null ? (real ? nat(col) : col) : (real ? 0xc42422 : 0xd62f2c);
+  const hex='#'+base.toString(16).padStart(6,'0');
+  return textTex(text, 256, 96, 'bold 58px Georgia, "Times New Roman", serif', hex, '#181920', 8, 50, 1, texCache, 'cabText|'+text+'|'+col+'|'+real);
 }
 function getTenderTextTex(text, real){   // bold gold lettering along a tender side (Cheston)
   return textTex(text, 384, 96, 'bold 62px Georgia, "Times New Roman", serif', real?'#e8c448':'#ffd53d', '#142220', 9, 50, 1, texCache, 'tenderText|'+text+'|'+real);
 }
 function getTobySideTex(num, real){
-  const k='tobySide|'+real; if(texCache[k]) return texCache[k];
+  const k='tobySide|'+num+'|'+real; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(512,256,(g,w,h)=>{
     g.fillStyle = real ? '#946234' : '#a8703a'; g.fillRect(0,0,w,h);
     // vertical wooden tram planks

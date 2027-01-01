@@ -117,7 +117,7 @@ const MODES = [
 const ARCADE_CUTS = [6,5,4,3,2,1];
 const ARCADE_BOOST = [-0.03,0.0,0.025,0.05,0.075,0.10];
 const ARCADE_LAPS = 2;
-const CUPS = [   // four tracks each, in race order; every track is in exactly one cup
+const CUPS = [   // four tracks each, in race order (plus the narrow-gauge Skarloey Cup)
   {name:'Meadow Cup',       icon:'🌼', tracks:['Sodor Meadows','Lakeside Loop','Harvest Fields','Blossom Valley']},
   {name:'Sea Breeze Cup',   icon:'⚓', tracks:['Seaside Line','Misty Moor','Rainy Glen','Harbour Lights']},
   {name:'Wild Country Cup', icon:'🌲', tracks:['Quarry Run','Autumn Woods','Timber Line','Red Rock Canyon']},

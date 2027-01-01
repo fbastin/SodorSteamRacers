@@ -84,7 +84,7 @@ function buildMenu(){
     $('rivalsOpt').querySelector('.inc').disabled=nRiv>=CHARS.length-1;
     let d=(MODES.find(m=>m.id===mode)||HOLLOW).desc||'';
     if(mode==='single') d='One race ('+settings.laps+' '+lapWord+') on the track of your choice '+(nRiv?'against '+nRiv+' other engine'+(nRiv>1?'s':''):'solo')+(settings.items?'':' · no items')+(settings.mirror?' · mirror':'')+(settings.weather?' · '+wObj.name.toLowerCase():'')+'.';
-    else if(mode==='cup'){ const cd=CUPS[selCup]; d='Four races ('+settings.laps+' '+lapWord+') '+(cd.roster==='ng'?'against the narrow-gauge Skarloey Railway engines':'against the same '+nRiv+' engine'+(nRiv>1?'s':''))+(settings.items?'':' · no items')+', saved after every race. '+(cd.roster!=='ng'&&nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.'); }
+    else if(mode==='cup'){ const cd=CUPS[selCup]; d='Four races ('+settings.laps+' '+lapWord+') '+(cd.roster==='ng'?'against the narrow-gauge Skarloey Railway engines':'against the same '+nRiv+' engine'+(nRiv>1?'s':''))+(settings.items?'':' · no items')+', saved after every race. '+(nRiv<3?'At least 3 rivals are needed for a trophy.':'Finish in the top three to win a trophy.'); }
     else if(mode==='season') d='A championship over all '+TRACKS.length+' tracks ('+settings.laps+' '+lapWord+', '+nRiv+' rival'+(nRiv>1?'s':'')+(settings.items?'':' · no items')+'), saved after every race.';
     else if(mode==='arcade'){ const ab=arcadeBest(diff); d='Six random tracks ('+ARCADE_LAPS+' laps each, items on). Cutoff shrinks every round: 8 → 6 → 5 → 4 → 3 → 2 finalists, with faster AI each round!'+(ab.round?' Best ('+DIFFS[diff].name+'): R'+ab.round+'/6'+(ab.wins?' · '+ab.wins+' 🏆':''):''); }
     else if(mode==='trial'){ const r=getRec(selTrack); d+=r ? ' Record on '+TRACKS[selTrack].name+': '+fmt(r.total)+' (best lap '+fmt(r.lap)+').' : ' No record yet on '+TRACKS[selTrack].name+'.'; }
@@ -120,11 +120,11 @@ function buildMenu(){
   $('rivalsOpt').onclick=e=>{ const b=e.target.closest('button[data-d]'); if(!b||b.disabled) return; initAudio(); sfx.click(); settings.rivals=clamp(raceRivalCount()+(+b.dataset.d),champ()?1:0,CHARS.length-1); saveSettings(); mark(); };
   pick('gfx','.trk',i=>{ setGfx(i); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('music','.trk',i=>{ setMusic(i); });
-  pick('qual','.trk',i=>{ settings.quality=i; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
+  pick('qual','.trk',i=>{ settings.quality=i; PERF.step=null; PERF.wt=PERF.wn=0; saveSettings(); applyQuality(); applyTone(); buildWorld(menuTrack()); previewEngine=null; showPreview(); });
   pick('camd','.trk',i=>{ settings.cam=+i; saveSettings(); });
   pick('steer','.trk',i=>{ settings.steer=i; saveSettings(); });
   pick('swap','.trk',i=>{ settings.swap=i==='on'; saveSettings(); });
-  pick('fxo','.trk',i=>{ settings.fx=i==='on'; saveSettings(); });
+  pick('fxo','.trk',i=>{ settings.fx=i==='on'; PERF.step=null; PERF.wt=PERF.wn=0; saveSettings(); });
   pick('autoq','.trk',i=>{ settings.autoQ=i==='on'; PERF.stuck=false; saveSettings(); });
   pick('fpsc','.trk',i=>{ settings.fpsShow=i==='on'; $('fps').hidden=!settings.fpsShow; saveSettings(); });
   mark(); syncMusicGain();
@@ -221,6 +221,7 @@ function drawGalleryPortrait(j, e){
   const m = buildEngine(e); j.gs.add(m); j.built.push(m);
   const len = m.userData.len || 4; galMass[e.name] = len;
   if(!galCache[k]){
+    if(renderer.domElement.width!==320||renderer.domElement.height!==200){ renderer.setPixelRatio(1); renderer.setSize(320, 200, false); }
     const d = 2.6 + len * 0.88;
     j.gc.position.set(d * 0.68, 1.35 + d * 0.26, d * 0.86);
     j.gc.lookAt(0, 1.15 * e.scale, 0);
@@ -329,6 +330,7 @@ function drawGalView(v){
   const d = 2.9 + v.len * 0.90;
   v.gc.position.set(0, 1.45 + d * 0.22, d);
   v.gc.lookAt(0, 1.08 * v.scale, 0);
+  if(renderer.domElement.width!==v.W||renderer.domElement.height!==v.H){ renderer.setPixelRatio(1); renderer.setSize(v.W, v.H, false); }
   renderer.render(v.gs, v.gc);
   const el = renderer.domElement;
   v.ctx.clearRect(0, 0, v.W, v.H);
@@ -422,13 +424,14 @@ $('hofKinds').onclick=e=>{ const c=e.target.closest('.trk'); if(c) showHof(hofTr
 function showAch(){
   const n=ACHS.filter(a=>achData[a.id]).length;
   $('achSum').textContent = n+' / '+ACHS.length+' unlocked';
-  $('achList').innerHTML = ACHS.map(a=>{ const d=achData[a.id]; return '<div class="acard'+(d?' done':'')+'"><i>'+a.icon+'</i><div><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span>'+(d?'<small>Unlocked '+d+'</small>':'<small class="dim">Locked</small>')+'</div></div>'; }).join('');
+  $('achList').innerHTML = ACHS.map(a=>{ const d=achData[a.id]; return '<div class="acard'+(d?' done':'')+'"><i>'+a.icon+'</i><div><b>'+esc(a.name)+'</b><span>'+esc(a.desc)+'</span>'+(d?'<small>Unlocked '+esc(d)+'</small>':'<small class="dim">Locked</small>')+'</div></div>'; }).join('');
   $('ach').style.display='flex'; $('ach').scrollTop=0; syncClouds();
 }
 $('achBtn').onclick=()=>{ initAudio(); sfx.click(); showAch(); }; $('achClose').onclick=()=>{ $('ach').style.display='none'; };
 let jukeUI='normal';
 function renderJuke(){
-  $('jukeMode').innerHTML='<div class="trk'+(jukeUI==='normal'?' sel':'')+'" data-m="normal">Normal tempo</div><div class="trk'+(jukeUI==='final'?' sel':'')+'" data-m="final">Final lap</div><div class="trk'+(jukeTrack===null?' sel':'')+'" data-m="stop">■ Stop</div>';
+  const modeSel = jukeTrack===-2 ? 'stop' : jukeUI;
+  $('jukeMode').innerHTML='<div class="trk'+(modeSel==='normal'?' sel':'')+'" data-m="normal">Normal tempo</div><div class="trk'+(modeSel==='final'?' sel':'')+'" data-m="final">Final lap</div><div class="trk'+(modeSel==='stop'?' sel':'')+'" data-m="stop">■ Stop</div>';
   const rows=[{ti:-1, name:'Menu Theme', style:'Recorded folk theme'}];
   TRACKS.forEach((t,i)=>rows.push({ti:i, name:t.name, style:t.style&&t.style.horror?'Horror drone':(STYLE_LABELS[i]||'Synth')}));
   $('jukeList').innerHTML=rows.map(r=>{ const on=jukeTrack===r.ti; return '<button type="button" class="jbtn'+(on?' sel':'')+'" data-ti="'+r.ti+'"><b>'+(on?'♪ ':'')+esc(r.name)+'</b><span>'+esc(r.style)+'</span></button>'; }).join('');
@@ -437,10 +440,10 @@ function showJuke(){ renderJuke(); $('juke').style.display='flex'; $('juke').scr
 $('jukeBtn').onclick=()=>{ initAudio(); sfx.click(); showJuke(); };
 $('jukeClose').onclick=()=>{ stopJukebox(); $('juke').style.display='none'; };
 $('jukeMode').onclick=e=>{ const t=e.target.closest('.trk'); if(!t) return; initAudio(); sfx.click();
-  if(t.dataset.m==='stop') stopJukebox(); else { jukeUI=t.dataset.m; if(jukeTrack!==null&&jukeTrack>=0) setJukebox(jukeTrack, jukeUI==='final'); }
+  if(t.dataset.m==='stop') silenceJukebox(); else { jukeUI=t.dataset.m; if(jukeTrack===-2) stopJukebox(); else if(jukeTrack!==null&&jukeTrack>=0) setJukebox(jukeTrack, jukeUI==='final'); }
   renderJuke(); };
 $('jukeList').onclick=e=>{ const b=e.target.closest('.jbtn'); if(!b) return; initAudio(); sfx.click();
-  const ti=+b.dataset.ti; if(jukeTrack===ti) stopJukebox(); else setJukebox(ti, jukeUI==='final'); renderJuke(); };
+  const ti=+b.dataset.ti; if(jukeTrack===ti) silenceJukebox(); else setJukebox(ti, jukeUI==='final'); renderJuke(); };
 try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
 $('who').oninput=()=>{ try{ localStorage.setItem('ssr_name',$('who').value); }catch(e){} };
 $('start').onclick=beginFromMenu; $('resume').onclick=()=>continueSeason('season'); $('resumeCup').onclick=()=>continueSeason('cup'); $('again').onclick=nextAction; $('back').onclick=toMenu;
@@ -469,8 +472,8 @@ addEventListener('keydown',e=>{
   keys[e.code]=true; if(l==='c') keys.look=e.code;   // C looks back while held: the key that typed it lets go
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(e.code)) e.preventDefault();   // Enter would also click a focused button
   if(state==='menu'){
-    if(e.code==='Enter') navEnter();
-    else if(e.code==='Escape'||e.code==='Backspace') menuBack();
+    if(e.code==='Enter'){ if(!e.repeat) navEnter(); }
+    else if(e.code==='Escape'||e.code==='Backspace'){ if(!e.repeat) menuBack(); }
     else if(l==='h'&&!e.repeat) playerWhistle();
     else if(arrow) navMove(...arrow);
   } else if(state==='race'){
@@ -596,7 +599,7 @@ function exportSaveData(){
   const blob=new Blob([payload],{type:'application/json'}), url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download='sodor-steam-racers-save-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  if(typeof toast==='function') toast('💾 Save exported', 1.8);
+  const b=$('exportSave'); if(b){ const prev=b.textContent; b.textContent='✓ EXPORTED'; setTimeout(()=>{ if(b.textContent==='✓ EXPORTED') b.textContent=prev; }, 1800); }
 }
 function importSaveText(txt){
   let parsed; try{ parsed=JSON.parse(txt); }catch(e){ return ask('That file is not a valid Sodor Steam Racers save.','OK',null); }
@@ -608,8 +611,8 @@ function importSaveText(txt){
     if(typeof loadAchs==='function') achData=loadAchs();
     hofData=null; recCache.ti=-1;
     try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
-    if(localStorage.getItem(SHED17_KEY)==='1'&&typeof addShed17==='function') addShed17(false);
-    if(localStorage.getItem(TIMOTHY_KEY)==='1'&&typeof addTimothy==='function') addTimothy(false);
+    try{ if(localStorage.getItem(TIMOTHY_KEY)==='1'&&typeof addTimothy==='function') addTimothy(false); }catch(e){}
+    try{ if(localStorage.getItem(SHED17_KEY)==='1'&&typeof addShed17==='function') addShed17(false); }catch(e){}
     if(window.refreshMenu) refreshMenu();
     setTimeout(()=>ask('Imported '+keys.length+' saved item'+(keys.length>1?'s':'')+'. Reload the page to apply graphics, audio and control settings.','OK',null), 0);
   });

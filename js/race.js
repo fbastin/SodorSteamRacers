@@ -1,7 +1,7 @@
 // Sodor Steam Racers · racing: start lights, boost pads, ghosts, items, computer drivers, kart physics, the main update
 'use strict';
 /* ---------- race extras: start lights, rocket start, boost pads, signals, ghost, engine sound ---------- */
-let flashMsg='', warnMsg='', rankHold=0, lightsT=0, bumpCD=0, chuffN=0, seasonLine='', engSnd=null;
+let flashMsg='', warnMsg='', rankHold=0, lightsT=0, bumpCD=0, seasonLine='';
 const shieldGeo = new THREE.SphereGeometry(1,20,14);
 const shieldMat = new THREE.MeshBasicMaterial({color:C(0x7fd4ff),transparent:true,opacity:0.22,depthWrite:false});
 const ITEM_GEO = {
@@ -72,7 +72,9 @@ const GHOST_DT=0.1;
 const ghostKey = ti => 'ssr_ghost_'+trackDef(ti).name;
 function loadGhost(ti){
   try{ const g=JSON.parse(localStorage.getItem(ghostKey(ti)));
-    if(g&&typeof g.t==='number'&&CHARS[g.ci]&&Array.isArray(g.d)&&g.d.length>=6&&g.d.length%3===0&&g.d.every(Number.isFinite)&&Array.isArray(g.laps)) return g;
+    if(!g||typeof g!=='object') return null;
+    if(typeof g.cn==='string'){ const ni=CHARS.findIndex(c=>c.name===g.cn); if(ni>=0) g.ci=ni; }
+    if(typeof g.t==='number'&&Number.isFinite(g.t)&&g.t>0&&Number.isInteger(g.ci)&&CHARS[g.ci]&&Array.isArray(g.d)&&g.d.length>=6&&g.d.length%3===0&&g.d.every(Number.isFinite)&&Array.isArray(g.laps)) return g;
   }catch(e){} return null;
 }
 function setupGhost(){
@@ -97,7 +99,7 @@ function updateGhost(dt){
 function saveGhostIfBest(){
   if(!ghostRec||mode!=='trial') return false;
   const t=player.finishTime; if(ghost&&ghost.t<=t) return false;
-  try{ localStorage.setItem(ghostKey(curTrack), JSON.stringify({t, ci:ghostRec.ci, laps:ghostRec.laps, d:ghostRec.d})); return true; }catch(e){ return false; }
+  try{ localStorage.setItem(ghostKey(curTrack), JSON.stringify({t, ci:ghostRec.ci, cn:CHARS[ghostRec.ci].name, laps:ghostRec.laps, d:ghostRec.d})); return true; }catch(e){ return false; }
 }
 function engineSoundStart(){ engineAudio.start(player); }
 function engineSoundUpdate(){ engineAudio.update(0); }
@@ -128,7 +130,7 @@ function updateExtras(dt){
 
 /* ---------- items ---------- */
 function rollItem(k){
-  const r=k.rank, w={boost:1+r*0.4, oil:3-r*0.25, truck:2, whistle:0.4+r*0.2, shield:Math.max(0.2,1.3-r*0.12), triple:r>=3?0.3+(r-3)*0.35:0, signal:r>=4&&karts.length>2?(r-3)*0.22:0};
+  const r=k.rank, w={boost:1+r*0.4, oil:Math.max(0,3-r*0.25), truck:2, whistle:0.4+r*0.2, shield:Math.max(0.2,1.3-r*0.12), triple:r>=3?0.3+(r-3)*0.35:0, signal:r>=4&&karts.length>2?(r-3)*0.22:0};
   let tot=0; for(const n in w) tot+=w[n]; let x=Math.random()*tot;
   for(const n in w){ x-=w[n]; if(x<=0) return n; } return 'boost';
 }

@@ -6,7 +6,6 @@ const fs = require('fs'), path = require('path'), { execFileSync, spawnSync } = 
 const { openGame, parseArgs, run, OUT } = require('./lib');
 
 const hasFfmpeg = (() => { try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch (e) { return false; } })();
-const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function wav(left, right, rate) {
   const n = left.length, b = Buffer.alloc(44 + n * 4);
@@ -43,7 +42,7 @@ run(async () => {
     }
   }
 
-  // 2) Synthesized track themes (16 regular tracks + Shed 17 + Shed 17 final lap + menu fallback synth)
+  // 2) Synthesized track themes (16 regular tracks + Shed 17 + Shed 17 final lap)
   const items = await page.evaluate(() => {
     const list = TRACKS.map((t, i) => ({
       file: String(i + 1).padStart(2, '0') + '-' + t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),

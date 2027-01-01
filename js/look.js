@@ -49,7 +49,7 @@ const E_R = { black:pbr(0x16171c,0.38,0.18,{envMapIntensity:0.32}), red:paint(0x
 let E = gfx==='toon' ? E_T : E_R;
 function applyTone(){   // filmic tone mapping in the realistic style; shared materials must be recompiled when it changes
   renderer.toneMapping = gfx==='real' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.1;
-  for(const set of [M,E_T,E_R]) for(const k in set) set[k].needsUpdate = true;
+  for(const set of [M,E_T,E_R,engMatCache]) for(const k in set) set[k].needsUpdate = true;
   skyMat.needsUpdate = true; sunSprite.material.needsUpdate = true; stars.material.needsUpdate = true;
 }
 function setGfx(v){ gfx = v==='toon' ? 'toon' : 'real'; E = gfx==='toon' ? E_T : E_R; try{ localStorage.setItem('ssr_gfx',gfx); }catch(e){} applyTone(); }

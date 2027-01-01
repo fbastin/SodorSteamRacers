@@ -9,7 +9,7 @@ const solo = () => mode==='trial'||mode==='hollow';   // alone on the track, wit
 const menuTrack = () => mode==='cup' ? CUPS[selCup].tracks[0] : selTrack;   // the track shown behind the menu
 const raceRivalCount = () => clamp(settings.rivals, champ()?1:0, CHARS.length-1);   // cups and seasons keep at least 1 rival
 let karts=[], player=null, boxes=[], slicks=[], trucks=[], rings=[], finishOrder=[];
-let raceTime=0, countdown=0, lastCount=0, finishDelay=0, dyn=null, previewEngine=null, camH=0, chuffT=0, lapStart=0, lastLap=0, bestLap=0, flashT=0;
+let raceTime=0, countdown=0, lastCount=0, finishDelay=0, dyn=null, previewEngine=null, camH=0, lapStart=0, lastLap=0, bestLap=0, flashT=0;
 const keys={};
 let pads=[], signals=[], ghost=null, ghostRec=null, ghostMesh=null, startPress=-1, startArm=false, shakeT=0, posPopT=0, lastRank=0, splitT=0, warnT=0, wrongT=0, stats=null;
 const smoke=[]; let smokeI=0;
@@ -54,12 +54,21 @@ function newSeason(){
 }
 /* saves: one slot for the season and one for the cup in progress, kept in the browser, written at the start and after every race */
 const SAVE_KEY='ssr_season_v1', CUP_KEY='ssr_cup_v1', saveKey = kind => kind==='cup' ? CUP_KEY : SAVE_KEY;
-function saveSeason(nextRound){ try{ localStorage.setItem(saveKey(season.kind), JSON.stringify({round:nextRound, cup:season.cup, roster:season.roster, pts:season.pts, skill:season.skill, selChar, diff, laps:season.laps, items:season.items, date:new Date().toISOString().slice(0,10)})); }catch(e){} }
+function saveSeason(nextRound){ try{ localStorage.setItem(saveKey(season.kind), JSON.stringify({round:nextRound, cup:season.cup, roster:season.roster, rosterNames:season.roster.map(ci=>CHARS[ci].name), pts:season.pts, skill:season.skill, selChar, selName:CHARS[selChar].name, diff, laps:season.laps, items:season.items, date:new Date().toISOString().slice(0,10)})); }catch(e){} }
 function clearSeason(kind){ try{ localStorage.removeItem(saveKey(kind)); }catch(e){} }
 function loadSeason(kind){
   try{ const s=JSON.parse(localStorage.getItem(saveKey(kind)));
-    if(!s||!Array.isArray(s.roster)||s.roster.length<2||s.roster.length>CHARS.length||new Set(s.roster).size!==s.roster.length||!s.pts||!s.skill) return null;
-    if(!s.roster.every(ci=>Number.isInteger(ci)&&CHARS[ci]&&typeof s.pts[ci]==='number')||!s.roster.includes(s.selChar)) return null;
+    if(!s||!Array.isArray(s.roster)||s.roster.length<2||s.roster.length>CHARS.length||new Set(s.roster).size!==s.roster.length||!s.pts||typeof s.pts!=='object'||Array.isArray(s.pts)||!s.skill||typeof s.skill!=='object'||Array.isArray(s.skill)) return null;
+    if(Array.isArray(s.rosterNames)&&s.rosterNames.length===s.roster.length){
+      const mapped=s.rosterNames.map(n=>CHARS.findIndex(c=>c.name===n));
+      if(mapped.every(ci=>ci>=0)&&new Set(mapped).size===mapped.length){
+        const pts={}, skill={};
+        s.roster.forEach((oldCi,k)=>{ const nci=mapped[k]; pts[nci]=s.pts[oldCi]; if(s.skill[oldCi]!==undefined) skill[nci]=s.skill[oldCi]; });
+        s.roster=mapped; s.pts=pts; s.skill=skill;
+        if(typeof s.selName==='string'){ const si=CHARS.findIndex(c=>c.name===s.selName); if(si>=0) s.selChar=si; }
+      }
+    }
+    if(!s.roster.every(ci=>Number.isInteger(ci)&&CHARS[ci]&&typeof s.pts[ci]==='number'&&Number.isFinite(s.pts[ci])&&(ci===s.selChar||(typeof s.skill[ci]==='number'&&Number.isFinite(s.skill[ci]))))||!s.roster.includes(s.selChar)) return null;
     if(kind==='cup'&&!(Number.isInteger(s.cup)&&CUPS[s.cup])) return null;
     s.kind=kind; if(kind!=='cup') s.cup=-1; s.tracks=champTracks(kind,s.cup);
     s.laps=Number.isInteger(s.laps)&&s.laps>=1&&s.laps<=MAX_LAPS?s.laps:LAPS;
@@ -113,7 +122,11 @@ const ACHS=[
   {id:'full_field', icon:'🎉', name:'Packed Yard',         desc:'Finish a race with 15+ rivals'},
   {id:'mirror_win', icon:'⇄',  name:'Wrong Way Round',     desc:'Win a race in Mirror mode'},
 ];
-function loadAchs(){ try{ const a=JSON.parse(localStorage.getItem(ACH_KEY)); return a&&typeof a==='object'&&!Array.isArray(a)?a:{}; }catch(e){ return {}; } }
+function loadAchs(){
+  try{ const raw=JSON.parse(localStorage.getItem(ACH_KEY)); if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {};
+    const out={}; for(const a of ACHS) if(typeof raw[a.id]==='string') out[a.id]=raw[a.id]; return out;
+  }catch(e){ return {}; }
+}
 let achData = loadAchs();
 function unlockAch(id){
   if(achData[id]) return false;
@@ -157,7 +170,7 @@ function launchRace(){
   placePads(); setupGhost(); setupHollow();
   for(let i=0;i<200;i++){ const m=new THREE.Sprite(softSpriteMat({map:glowTex,color:C(0xffffff),transparent:true,opacity:0,depthWrite:false})); m.visible=false; dyn.add(m); smoke.push({m,life:0,rise:2,size:1}); }
   raceTime=0; countdown=3.999; lastCount=4; finishDelay=0; camH=player.h; lapStart=0; lastLap=0; bestLap=0; paused=false; flashT=0;
-  startPress=-1; startArm=false; shakeT=0; posPopT=0; lastRank=0; splitT=0; warnT=0; wrongT=0; chuffN=0; stats={items:0,hits:0,turbos:0,top:0,start:0};
+  startPress=-1; startArm=false; shakeT=0; posPopT=0; lastRank=0; splitT=0; warnT=0; wrongT=0; stats={items:0,hits:0,turbos:0,top:0,start:0};
   $('pause').style.display='none'; $('split').style.opacity=0; setLights(0); setH('warn','');
   seasonLine=''; if(champ()&&season.round>0){ const st=season.roster.slice().sort((a,b)=>season.pts[b]-season.pts[a]); seasonLine=' · '+season.pts[selChar]+' pts ('+ord(st.indexOf(selChar)+1)+')'; }
   musicStep=0; state='race'; syncMusicGain();
@@ -192,9 +205,17 @@ const HOF_KINDS=[{id:'races', name:'Races'}, {id:'trial', name:'Time Trial'}];
 const hofKind = () => mode==='trial' ? 'trial' : 'races';
 let hofData=null;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function hofClean(arr){
+  return Array.isArray(arr) ? arr.filter(e=>e&&typeof e==='object'&&Number.isFinite(+e.t)&&+e.t>0).map(e=>({t:+e.t, who:String(e.who||'Player'), eng:String(e.eng||''), mode:String(e.mode||''), date:String(e.date||'')})) : [];
+}
 function hofList(d, name, kind){   // {race:[], lap:[]} for one track and one kind, created when missing
-  const tr = d[name]&&typeof d[name]==='object' ? d[name] : (d[name]={}), h=tr[kind];
-  return h&&Array.isArray(h.race)&&Array.isArray(h.lap) ? h : (tr[kind]={race:[],lap:[]});
+  const tr = d[name]&&typeof d[name]==='object'&&!Array.isArray(d[name]) ? d[name] : (d[name]={}), h=tr[kind];
+  if(h&&typeof h==='object'&&Array.isArray(h.race)&&Array.isArray(h.lap)){
+    if(!h._ok){ h.race=hofClean(h.race); h.lap=hofClean(h.lap); Object.defineProperty(h,'_ok',{value:true}); }
+    return h;
+  }
+  const fresh={race:[],lap:[]}; Object.defineProperty(fresh,'_ok',{value:true});
+  return tr[kind]=fresh;
 }
 function hofSave(){ try{ localStorage.setItem(HOF_KEY, JSON.stringify(hofData)); return true; }catch(e){ return false; } }
 function hofLoad(){

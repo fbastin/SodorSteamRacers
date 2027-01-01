@@ -16,10 +16,10 @@ function weatherDef(def, w){
   if(!w) return def;
   const ov = {
     day:   { night:false, dusk:false, fog:null, fall:null, sky:0x8fd0ff, top:0x2a78d8, snow:false, aurora:false },
-    dusk:  { night:false, dusk:true, lamps:true, sky:0xffb07a, top:0x4b4c96 },
-    night: { night:true, lamps:true, sky:0x16204a, top:0x04061a },
+    dusk:  { night:false, dusk:true, lamps:true, aurora:false, sky:0xffb07a, top:0x4b4c96 },
+    night: { night:true, dusk:false, lamps:true, sky:0x16204a, top:0x04061a },
     rain:  { fall:'rain', dusk:false, cloud:0.15, fog:def.fog||[80,520] },
-    snow:  { fall:'snow', snow:true, sky:0xcfe6f5, top:0x6f9fd4, fog:def.fog||[90,560] },
+    snow:  { fall:'snow', snow:true, night:false, dusk:false, aurora:false, sky:0xcfe6f5, top:0x6f9fd4, fog:def.fog||[90,560] },
   }[w];
   return ov ? Object.assign({}, def, ov) : def;
 }
@@ -93,8 +93,9 @@ function buildWorld(ti){
   groundGeo=groundGeos[gSeg]; const gg=groundGeo;
   { const p=gg.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,hgt(p.getX(i),p.getZ(i))); p.needsUpdate=true; gg.computeVertexNormals(); gg.computeBoundingSphere(); }
   const fieldC=(def.fields||[]).map(h=>C(nat(h))), fieldAt=(x,z)=>{ const i=Math.floor((x+13)/56), j=Math.floor((z+7)/46); return fieldC[Math.floor(Math.abs(Math.sin(i*12.9898+j*78.233)*43758.5453)%1*fieldC.length)]; };   // a patchwork of fields
+  const getGroundCol = count => { let a=gg.attributes.color; if(!a||a.count!==count){ a=new THREE.BufferAttribute(new Float32Array(count*3),3); gg.setAttribute('color',a); } return a; };
   if(real){   // ground colour per vertex: grass or sand, rock on steep or high ground, snow on the summits
-    const p=gg.attributes.position, nr=gg.attributes.normal, col=new Float32Array(p.count*3);
+    const p=gg.attributes.position, nr=gg.attributes.normal, ca=getGroundCol(p.count), col=ca.array;
     const g0=C(nat(def.ground)), gD=g0.clone().multiplyScalar(0.7), rock=C(nat(def.mount)), rockD=rock.clone().multiplyScalar(0.68), snowC=C(0xf3f6f9), sandC=C(0xcdb98a), c=new THREE.Color(), c2=new THREE.Color();
     const sm=(a,b,v)=>{ const t=clamp((v-a)/(b-a),0,1); return t*t*(3-2*t); }, snowOK=def.rocks<0.5;
     for(let i=0;i<p.count;i++){ const x=p.getX(i), h=p.getY(i), z=p.getZ(i), sl=1-nr.getY(i), n=sm(0.3,0.7,nAt(x*0.7,z*0.7));
@@ -102,11 +103,11 @@ function buildWorld(ti){
       if(snowOK) c.lerp(snowC,sm(120,170,h+n*40)*(def.night?0.55:1));
       if(lake.length){ const t=lakeT(x,z); if(t>0) c.lerp(sandC,Math.min(1,t*2.2)); }
       col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
-    gg.setAttribute('color', new THREE.BufferAttribute(col,3));
-  } else if(fieldC.length){ const p=gg.attributes.position, col=new Float32Array(p.count*3);
+    ca.needsUpdate=true;
+  } else if(fieldC.length){ const p=gg.attributes.position, ca=getGroundCol(p.count), col=ca.array;
     for(let i=0;i<p.count;i++){ const c=fieldAt(p.getX(i),p.getZ(i)); col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b; }
-    gg.setAttribute('color', new THREE.BufferAttribute(col,3));
-  } else if(gg.attributes.color) gg.deleteAttribute('color');
+    ca.needsUpdate=true;
+  }
   const gr = new THREE.Mesh(gg, real ? new THREE.MeshLambertMaterial({map:getDetailTex(), vertexColors:true}) : fieldC.length ? new THREE.MeshLambertMaterial({map:groundTex(0xffffff), vertexColors:true}) : new THREE.MeshLambertMaterial({map:groundTex(def.ground)})); gr.receiveShadow=true; world.add(gr);
   const verge = new THREE.Mesh(ribbon(HW+2.2,0.02,-HW-2.2,0.02,8), new THREE.MeshLambertMaterial({color:C(nat(def.verge)), side:THREE.DoubleSide})); verge.receiveShadow=true; world.add(verge);
   const road = new THREE.Mesh(ribbon(HW,0.045,-HW,0.045,8), new THREE.MeshLambertMaterial({map:real?getBallastTex():roadTex, side:THREE.DoubleSide})); road.receiveShadow=true; world.add(road);
@@ -122,7 +123,7 @@ function buildWorld(ti){
     const pileG=new THREE.CylinderGeometry(0.32,0.38,3.6,7); pileG.translate(0,-1.8,0);
     const piles=[]; for(let i=0;i<N;i+=4) if(overSea(i)) for(const l of [-FENCE-0.3,-4,4,FENCE+0.3]) piles.push([px[i]+nx[i]*l,pz[i]+nz[i]*l]);
     const pm=new THREE.InstancedMesh(pileG, lam(real?0x3d3026:0x6b4a2e), piles.length), o=new THREE.Object3D();
-    piles.forEach(([x,z],k)=>{ o.position.set(x,0,z); o.updateMatrix(); pm.setMatrixAt(k,o.matrix); }); world.add(pm); }
+    piles.forEach(([x,z],k)=>{ o.position.set(x,0,z); o.updateMatrix(); pm.setMatrixAt(k,o.matrix); }); pm.frustumCulled=false; world.add(pm); }
   // fences
   for(const s of [-1,1]) for(const y of [0.5,0.95]) world.add(new THREE.Mesh(ribbon(s*FENCE,y,s*FENCE,y+0.16,8), new THREE.MeshLambertMaterial({color:C(real?0x6e5a44:0xf3ecdd), side:THREE.DoubleSide})));
   const postB=batch(new THREE.BoxGeometry(0.22,1.25,0.22), real?lam(0x5e4c3a):M.wood);
@@ -149,6 +150,7 @@ function buildWorld(ti){
   sg.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow=true; });
   // scenery
   const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; return trackDist2(x,z); };
+  if(!real){
   const trunkB=batch(new THREE.CylinderGeometry(0.35,0.5,2.4,7), M.trunk);
   const pineG=new THREE.ConeGeometry(1,1,9);
   const pineLo=batch(pineG, lam(def.snow?0x2e6b3a:def.tree)), pineHi=batch(pineG, lam(def.snow?0xf4f8fb:new THREE.Color(def.tree).offsetHSL(0,0,0.06).getHex()));
@@ -156,7 +158,6 @@ function buildWorld(ti){
   const blobA=batch(blobG, lam(def.blobA||0x3f9a3a)), blobB=batch(blobG, lam(def.blobB||0x57b24a));
   const rockB=batch(new THREE.DodecahedronGeometry(1), lam(def.snow?0xaab4bd:0x8b7a66)), rockB2=batch(new THREE.DodecahedronGeometry(1), lam(def.snow?0xc9d2da:0xa08c74));
   const flw=def.flowers||[0xffe14d,0xff7fb0], flowerB=batch(new THREE.SphereGeometry(0.22,6,5), lam(flw[0]), false), flowerB2=batch(new THREE.SphereGeometry(0.22,6,5), lam(flw[1]), false);
-  if(!real){
   for(let i=0;i<(def.trees||420)*QUAL[settings.quality].veg;i++){
     const x=rand(-270,270), z=rand(-270,270); if(dist2Track(x,z) < (FENCE+4)**2) continue;
     const s=rand(0.8,1.7);
@@ -189,9 +190,11 @@ function buildWorld(ti){
     if(!def.snow) for(let i=0;i<700*QUAL[settings.quality].veg;i++){ const x=rand(-260,260), z=rand(-260,260); if(dist2Track(x,z) < (FENCE+2)**2) continue; const r=rand(0.5,1.2); put(leafB,x,r*0.35,z,r,r*0.6,r,rand(0,6),jit(Math.random()<.5?leaf1:leaf2,0.2)); }
   }
   // cottages
-  const wallB=batch(new THREE.BoxGeometry(6,4,7), real?new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0xd9cdb8)}):lam(0xf0e2c0)), croofB=batch(roofG, lam(def.snow?(real?0xe6ebf0:0xf4f8fb):(real?0x4b4f58:0xa8402e))), chimB=batch(new THREE.BoxGeometry(0.8,2,0.8), lam(0x8a4b3a));
-  if(!def.noCottages) for(let i=0,n=0;i<60&&n<8;i++){ const x=rand(-220,220), z=rand(-220,220); if(dist2Track(x,z) < (FENCE+12)**2) continue; n++; const ry=rand(0,6);
-    put(wallB,x,2,z,1,1,1,ry); put(croofB,x,5.3,z,5.2,2.6,6,ry); put(chimB,x+Math.cos(ry)*1.5,5.6,z-Math.sin(ry)*1.5,1,1,1,ry); }
+  if(!def.noCottages){
+    const wallB=batch(new THREE.BoxGeometry(6,4,7), real?new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0xd9cdb8)}):lam(0xf0e2c0)), croofB=batch(roofG, lam(def.snow?(real?0xe6ebf0:0xf4f8fb):(real?0x4b4f58:0xa8402e))), chimB=batch(new THREE.BoxGeometry(0.8,2,0.8), lam(0x8a4b3a));
+    for(let i=0,n=0;i<60&&n<8;i++){ const x=rand(-220,220), z=rand(-220,220); if(dist2Track(x,z) < (FENCE+12)**2) continue; n++; const ry=rand(0,6);
+      put(wallB,x,2,z,1,1,1,ry); put(croofB,x,5.3,z,5.2,2.6,6,ry); put(chimB,x+Math.cos(ry)*1.5,5.6,z-Math.sin(ry)*1.5,1,1,1,ry); }
+  }
   // landmarks of some tracks (T.anim: little animations run every frame)
   const anim=T.anim=[], veg=QUAL[settings.quality].veg, mat=c=>lam(nat(c)), shadows=g=>g.traverse(o=>{ if(o.isMesh&&!o.material.isMeshBasicMaterial) o.castShadow=true; });
   const stX=px[0]-nx[0]*21+tx[0]*6, stZ=pz[0]-nz[0]*21+tz[0]*6;   // the station by the start line
@@ -299,7 +302,7 @@ function trackPoint(i, lat, out){ i=((i%T.N)+T.N)%T.N; out.x=T.px[i]+T.nx[i]*lat
 function buildShed17Landmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, veg){   // Shed 17 bio-research compound: main hangar, bio-vats, cooling towers, overhead pipe gantries, hazard drums, scrapped shells
   const {N,px,pz,tx,tz,nx,nz}=T, cx=def.shed17[0]*1.25, cz=def.shed17[1]*1.25;
   const wall=new THREE.MeshLambertMaterial({map:getBrickTex(), color:C(0x4c524a)}), iron=mat(0x282d2f), rust=mat(0x4d3024), slate=mat(0x1f2426), dark=mat(0x070a09);
-  const hazMat=new THREE.MeshLambertMaterial({map:getHazardTex()}), signMat=new THREE.MeshBasicMaterial({map:getShed17SignTex()});
+  const hazMat=new THREE.MeshLambertMaterial({map:getShed17HazardTex()}), signMat=new THREE.MeshBasicMaterial({map:getShed17SignTex()});
   const bioMat=new THREE.MeshBasicMaterial({color:C(0x2eff78), transparent:true, opacity:0.62});
   const comp=new THREE.Group(); comp.position.set(cx,hgt(cx,cz),cz); comp.rotation.y=Math.atan2(px[0]-cx,pz[0]-cz); world.add(comp);
   // main hangar

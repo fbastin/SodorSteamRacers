@@ -6,16 +6,13 @@ function outline(m, t=0.035){ if(gfx!=='toon') return m; const g=m.geometry; if(
   if(_olS.x<1e-4||_olS.y<1e-4||_olS.z<1e-4) return m;
   const o=new THREE.Mesh(g,E.ol), sx=(_olS.x+2*t)/_olS.x, sy=(_olS.y+2*t)/_olS.y, sz=(_olS.z+2*t)/_olS.z;
   o.scale.set(sx,sy,sz); o.position.set(_olC.x*(1-sx),_olC.y*(1-sy),_olC.z*(1-sz)); m.add(o); return m; }
-function outlineNorm(m, t=0.03){ if(gfx!=='toon') return m; const g=m.geometry.clone(), p=g.attributes.position, nr=g.attributes.normal;
-  for(let i=0;i<p.count;i++) p.setXYZ(i,p.getX(i)+nr.getX(i)*t, p.getY(i)+nr.getY(i)*t, p.getZ(i)+nr.getZ(i)*t);
-  m.add(new THREE.Mesh(g,E.ol)); return m; }
 const WG = {
   tire:new THREE.CylinderGeometry(0.41,0.41,0.18,28),
   flange:new THREE.CylinderGeometry(0.428,0.428,0.03,28),
+  rim:new THREE.RingGeometry(0.305,0.392,24),
   spoke:new THREE.BoxGeometry(0.16,0.63,0.05),
   hub:new THREE.CylinderGeometry(0.11,0.11,0.22,14),
   axle:new THREE.CylinderGeometry(0.048,0.048,0.25,10),
-  crank:new THREE.CylinderGeometry(0.045,0.045,0.07,10),
 };
 function makeArchGeo(r, w){
   const k='arch|'+r.toFixed(3)+'|'+w.toFixed(3); if(texCache[k]) return texCache[k];
@@ -172,7 +169,7 @@ function buildEngine(c){
       pupils.push({m:mesh(EYE_GEO, eyeMat, 0,0,0, eg), rot:true, d:0.38});
       mesh(new THREE.SphereGeometry(0.1,10,8), E.shine, -0.32, 0.34, 0.92, eg).userData.noShadow=true;   // the catchlight stays put while the eye turns
       // eyelids: shells cut where the flat face draws its lid lines, at the same tilt
-      const t = side*sp.lidTilt, lid = (ys, ye) => { const hr=(e2.y-(side<0?ys[1]:ys[0]))/fp.ry, hl=(e2.y-(side<0?ys[0]:ys[1]))/fp.ry; return [(hr+hl)/2, Math.atan((hr-hl)/2)]; };
+      const t = sp.lidTilt, lid = ys => { const hr=(e2.y-(side<0?ys[1]:ys[0]))/fp.ry, hl=(e2.y-(side<0?ys[0]:ys[1]))/fp.ry; return [(hr+hl)/2, Math.atan((hr-hl)/2)]; };
       const top = e2.y - fp.ry + fp.ry*2*sp.topLid, bot = e2.y + fp.ry - fp.ry*2*sp.botLid;
       const [cu, au] = lid([top-t, top+t]), [cb, ab] = lid([bot+t*0.4, bot-t*0.4]);
       const thU = Math.acos(clamp(Math.min(cu,0.88)/1.06,-0.95,0.99)), thB = Math.acos(clamp(Math.max(cb,-0.92)/1.06,-0.99,0.95));
@@ -288,11 +285,12 @@ function buildEngine(c){
     const lens=mesh(cachedGeo('ci|0.052|12',()=>new THREE.CircleGeometry(0.052,12)), E.lamp, 0,0.098,0.074, l); lens.userData.noShadow=true;
   };
 
-  const wheel = (x,z,r,mat) => {
+  const wheel = (x,z,r,mat,rim) => {
     const w=new THREE.Group(); w.position.set(x,r,z); w.scale.set(1,r/0.42,r/0.42); n.add(w);
     const sx = Math.sign(x);
     const t=mesh(WG.tire,E.iron,0,0,0,w); t.rotation.z=Math.PI/2; outline(t);
     const fl=mesh(WG.flange,E.iron,-sx*0.08,0,0,w); fl.rotation.z=Math.PI/2;
+    if(rim){ const rm=mesh(WG.rim,rim,sx*0.093,0,0,w); rm.rotation.y=sx*Math.PI/2; rm.userData.noShadow=true; }
     for(let i=0;i<4;i++){ const sp=mesh(WG.spoke,mat,sx*0.015,0,0,w); sp.rotation.x=i*Math.PI/4; }
     mesh(WG.hub,mat,sx*0.02,0,0,w).rotation.z=Math.PI/2;
     mesh(WG.axle,E.brass,0,0,0,w).rotation.z=Math.PI/2;
@@ -309,12 +307,13 @@ function buildEngine(c){
 
   if(steam){
     // frame & dipped running plate (Thomas's famous dipped footplate & stepped express footplates)
-    const dipF = c.dipFront ? 1.05+L : 99, dipB = c.dipBack ? -1.42 : -99;
     const zStart = c.dipBack ? -1.42 : -1.62, zEnd = c.dipFront ? 1.08+L : 1.60+L;
     box(1.56,0.24,3.1+L,E.black,0,0.62,L/2); // main chassis spine
     if(!c.q1){
       box(1.64,0.12,zEnd-zStart,darkMat,0,0.78,(zStart+zEnd)/2); // raised running plate
       box(1.68,0.065,zEnd-zStart+0.04,c.gwr?E.black:line,0,0.82,(zStart+zEnd)/2,false);
+    } else {
+      box(1.56,0.16,1.12,E.black,0,0.81,-0.95); // cab under-frame pedestal bridging chassis to cab
     }
     if(c.gwr) for(const sx of [-1,1]) stripe(sx*0.825,0.78,zEnd-zStart-0.1,(zStart+zEnd)/2);   // Great Western: a black running plate, lined along its edge
     if(c.dipFront){
@@ -437,8 +436,8 @@ function buildEngine(c){
       for(const sx of [-1,1]){
         cyl(0.018,0.018,zf-zb-0.22,E.steel,sx*(W+0.03),1.78,(zb+zf)/2,true,false);
         for(const kz of [zb+0.25, (zb+zf)/2, zf-0.25]) ball(0.026,E.steel,sx*(W+0.01),1.78,kz,false);
-        // stepped Q1 side sandbox/frame skirt panels
-        box(0.16,0.16,0.42,E.iron,sx*0.64,0.92,0.50+L*0.4);
+        // stepped Q1 side sandbox/frame skirt panels bridging chassis to casing
+        box(0.16,0.28,0.42,E.iron,sx*0.64,0.86,0.50+L*0.4);
       }
       // signature slender straight-sided Q1 stovepipe chimney, twin safety valves & brass whistle
       funnelZ = 1.16+L; smokeY = y1+0.50;
@@ -644,7 +643,7 @@ function buildEngine(c){
     const hzB = mesh(new THREE.PlaneGeometry(1.48,0.24),hzMat,0,0.66,-1.715,n); hzB.rotation.y=Math.PI; hzB.userData.noShadow=true;
     // taller rear cab
     box(1.50,1.58,1.10,body,0,1.57,-1.02);
-    const roof=mesh(makeCabRoofGeo(1.70,1.22,0.20,0.06),toon(c.roof),0,2.35,-1.02,n); outline(roof);
+    const roof=mesh(makeCabRoofGeo(1.70,1.22,0.20,0.06),toon(nat(c.roof)),0,2.35,-1.02,n); outline(roof);
     for(const sx of [-1,1]) win(0.62,0.48,sx*0.756,1.95,-1.02,sx*Math.PI/2);
     for(const x of [-0.36,0.36]){ win(0.42,0.34,x,2.08,-0.465,0); win(0.42,0.38,x,1.95,-1.575,Math.PI); }
     // lower narrower front engine bonnet (hood)
@@ -693,7 +692,7 @@ function buildEngine(c){
     }
     // taller rear cab with curved roof, windows & F.Q.C. lettering
     box(1.52,1.54,1.12,body,0,1.55,-0.96);
-    const roof=mesh(makeCabRoofGeo(1.72,1.28,0.21,0.06),toon(c.roof),0,2.32,-0.96,n); outline(roof);
+    const roof=mesh(makeCabRoofGeo(1.72,1.28,0.21,0.06),toon(nat(c.roof)),0,2.32,-0.96,n); outline(roof);
     const yTrim = toon(nat(0xf5c418));
     for(const sx of [-1,1]){
       win(0.66,0.52,sx*0.764,1.94,-0.96,sx*Math.PI/2,yTrim);
@@ -726,7 +725,7 @@ function buildEngine(c){
     // Toby: wooden steam tram with square face, front & rear cowcatchers, grey sideplates, brass bell
     funnelZ = 0.85; smokeY = 2.8; frontEdge = 1.95;
     box(1.54,1.36,2.92,body,0,1.48,0);
-    const roof=mesh(makeCabRoofGeo(1.78,3.28,0.22,0.065),toon(c.roof),0,2.16,0,n); outline(roof);
+    const roof=mesh(makeCabRoofGeo(1.78,3.28,0.22,0.065),toon(nat(c.roof)),0,2.16,0,n); outline(roof);
     const tSideMat = rl ? new THREE.MeshLambertMaterial({map:getTobySideTex(c.num,true)}) : new THREE.MeshBasicMaterial({map:getTobySideTex(c.num,false)});
     for(const sx of [-1,1]){
       const pan=mesh(new THREE.PlaneGeometry(2.84,1.32),tSideMat,sx*0.774,1.48,0,n); pan.rotation.y=sx*Math.PI/2; pan.userData.noShadow=true;
@@ -892,9 +891,9 @@ function buildEngine(c){
     box(1.56,0.24,4.10,E.black,0,0.54,0);
     beam(2.10,1,E.black); beam(-2.10,-1,E.black);
     box(1.58,1.22,3.96,body,0,1.28,0);
-    const roof=mesh(makeCabRoofGeo(1.70,4.08,0.20,0.06),toon(c.roof),0,1.89,0,n); outline(roof);
+    const roof=mesh(makeCabRoofGeo(1.70,4.08,0.20,0.06),toon(nat(c.roof)),0,1.89,0,n); outline(roof);
     const roofEndGeo = cachedGeo('daisyArch', ()=>{ const hw=0.80, sh=new THREE.Shape(); for(let i=0;i<=16;i++){ const u=i/16, x=-hw+1.60*u, y=0.165*(1-(x/hw)*(x/hw)); i?sh.lineTo(x,y):sh.moveTo(x,y); } sh.closePath(); return new THREE.ShapeGeometry(sh); });
-    for(const sz of [-1,1]){ const cap=mesh(roofEndGeo,toon(c.roof),0,1.89,sz*1.98,n); if(sz<0) cap.rotation.y=Math.PI; cap.userData.noShadow=true; }
+    for(const sz of [-1,1]){ const cap=mesh(roofEndGeo,toon(nat(c.roof)),0,1.89,sz*1.98,n); if(sz<0) cap.rotation.y=Math.PI; cap.userData.noShadow=true; }
     for(const sx of [-1,1]){
       box(0.025,0.10,3.98,cream,sx*0.798,1.18,0,false);
       box(0.025,0.045,3.98,cream,sx*0.798,0.78,0,false);
@@ -914,7 +913,7 @@ function buildEngine(c){
     box(1.44,0.22,2.60,E.black,0,0.58,0);
     beam(1.36,1,E.red); beam(-1.36,-1,E.red);
     box(1.36,1.38,0.92,body,0,1.38,-0.74);
-    const roof=mesh(makeCabRoofGeo(1.52,1.06,0.18,0.055),toon(c.roof),0,2.07,-0.74,n); outline(roof);
+    const roof=mesh(makeCabRoofGeo(1.52,1.06,0.18,0.055),toon(nat(c.roof)),0,2.07,-0.74,n); outline(roof);
     for(const sx of [-1,1]) win(0.52,0.44,sx*0.686,1.72,-0.74,sx*Math.PI/2);
     for(const x of [-0.34,0.34]){ win(0.36,0.34,x,1.82,-0.275,0); win(0.36,0.36,x,1.72,-1.205,Math.PI); }
     num(0.692, 1.16, -0.74, Math.PI/2, 0.50); num(-0.692, 1.16, -0.74, -Math.PI/2, 0.50);
@@ -939,7 +938,7 @@ function buildEngine(c){
     const hzF = mesh(new THREE.PlaneGeometry(1.52,0.26),hzMat,0,0.56,1.995,n); hzF.userData.noShadow=true;
     // heavy main olive-tan body shell with sloped Warship nose & bold yellow waist stripe
     box(1.56,1.34,3.44,olive,0,1.36,-0.04);
-    const rTop=mesh(makeCabRoofGeo(1.62,3.52,0.22,0.07),toon(c.roof),0,2.03,-0.04,n); outline(rTop);
+    const rTop=mesh(makeCabRoofGeo(1.62,3.52,0.22,0.07),toon(nat(c.roof)),0,2.03,-0.04,n); outline(rTop);
     for(const sx of [-1,1]){
       box(0.028,0.14,3.46,yel,sx*0.79,0.92,-0.04,false);
       box(0.028,0.08,3.46,E.black,sx*0.79,0.80,-0.04,false);
@@ -953,7 +952,7 @@ function buildEngine(c){
     }
     // menacing front face + filled curved brow visor
     box(1.56,0.22,0.18,yel,0,1.94,1.68);
-    box(1.18,0.12,0.12,toon(c.roof),0,2.07,1.66,false);
+    box(1.18,0.12,0.12,toon(nat(c.roof)),0,2.07,1.66,false);
     for(const x of [-0.50,0.50]) win(0.32,0.28,x,1.82,-1.765,Math.PI);
     face(0.48, 1.32, 1.70, true);
     // "Pinchy" — iconic roof-mounted articulated hydraulic claw folded forward over Diesel 10's brow!
@@ -999,7 +998,7 @@ function buildEngine(c){
       // Kana: sleek solid golden-yellow Shinkansen disc wheels with silver rims tucked under the lilac skirt
       for(const z of drv){
         const w=new THREE.Group(); w.position.set(sx*0.66, R, z); n.add(w);
-        const rim=mesh(cachedGeo('kanaWRim',()=>new THREE.CylinderGeometry(R,R,0.16,24)), E.steel, 0,0,0, w); rim.rotation.z=Math.PI/2; outline(rim,0.02);
+        const rim=mesh(cachedGeo('kanaWRim',()=>new THREE.CylinderGeometry(R,R,0.16,24)), c.wheelRim!=null?rimCol:E.steel, 0,0,0, w); rim.rotation.z=Math.PI/2; outline(rim,0.02);
         const disc=mesh(cachedGeo('kanaWDisc',()=>new THREE.CylinderGeometry(R*0.80,R*0.80,0.18,22)), wCol, 0,0,0, w); disc.rotation.z=Math.PI/2;
         const hub=mesh(cachedGeo('kanaWHub',()=>new THREE.CylinderGeometry(R*0.26,R*0.26,0.20,14)), E.steel, 0,0,0, w); hub.rotation.z=Math.PI/2;
         w.userData.k=0.42/R; wheels.push(w);

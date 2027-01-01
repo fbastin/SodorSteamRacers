@@ -23,7 +23,7 @@ const { openGame, launchBrowser, run, GAME, BROWSER, BROWSER_NAME } = require('.
 const inNode = fn => Object.assign(fn, { inNode: true });   // a check that runs here rather than in the game's page: it gets the page, or opens a browser of its own
 
 // Both resume buttons, written as the game writes them (menu.js)
-const RESUMES = [['resume', '▶ CONTINUE SEASON · Race\u00a03/16 · Thomas · 24\u00a0pts\u00a0(2nd)'], ['resumeCup', '▶ CONTINUE ISLAND CUP · Race\u00a02/4 · Percy · 10\u00a0pts\u00a0(3rd)']];
+const RESUMES = [['resume', '▶ CONTINUE SEASON · Race\u00a03/16 · Thomas · 24\u00a0pts\u00a0(2nd)'], ['resumeCup', '▶ CONTINUE WILD COUNTRY CUP · Race\u00a02/4 · Percy · 10\u00a0pts\u00a0(3rd)']];
 // iPhones with a notch or an island, the page filling the screen (viewport-fit=cover): the window's size, the edges of the screen that
 // Safari asks to keep clear (its safe-area insets: the notch or the island and the rounded corners on the sides, the home bar below), in
 // CSS px, and the iPhone. Sideways from the home screen, then in Safari under its bar, then upright from the home screen, below the
@@ -87,10 +87,11 @@ const CHECKS = [
   })],
 
   ['Every engine builds, in both graphics styles', () => {
-    const bad = []; let meshes = 0;
+    const bad = [], all = [...CHARS]; let meshes = 0;
+    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES]) if (!all.includes(e)) all.push(e);
     for (const style of ['real', 'toon']) {
       setGfx(style);
-      for (const c of CHARS) {
+      for (const c of all) {
         const m = buildEngine(c), u = m.userData;
         m.traverse(o => { if (o.isMesh) meshes++; });
         if (!u.wheels.length || u.pupils.length < 2 || !(u.len > 2)) bad.push(`${c.name} (${style})`);
@@ -98,7 +99,7 @@ const CHECKS = [
       }
     }
     setGfx('real');
-    return { ok: !bad.length, info: bad.length ? 'incomplete: ' + bad.join(', ') : `${CHARS.length * 2} models, ${meshes} meshes` };
+    return { ok: !bad.length, info: bad.length ? 'incomplete: ' + bad.join(', ') : `${all.length * 2} models, ${meshes} meshes` };
   }],
 
   ['Every track builds', () => {
@@ -272,6 +273,7 @@ const CHECKS = [
       if (fit && el.scrollHeight > el.clientHeight) scrolls.push(id); el.style.display = 'none';
     };
     $('opts').style.display = 'flex'; over('opts', true); $('tctl').style.display = 'flex'; over('tctl', true); $('howto').style.display = 'flex'; over('howto'); showHof(1, 'races'); over('hof');
+    showAch(); over('ach'); showJuke(); over('juke'); stopJukebox();
     showGallery();
     const imgs = [...document.querySelectorAll('#galGrid .gcard img')].filter(i => i.src.startsWith('data:image/')).length;
     over('gallery');
@@ -432,7 +434,8 @@ const CHECKS = [
           for (const m of MODES.map(m => m.id)) { mode = m; setStep('engine'); within($('menu'), `the engine screen (${m})`, sideways); setStep('track'); within($('menu'), `the track screen (${m})`, sideways); }
           mode = mode0; setStep('home');
           $('askText').textContent = 'Clear the Hall of Fame and the ghosts?';
-          for (const id of ['opts', 'tctl', 'howto', 'hof', 'gallery', 'pause', 'ask', 'results']) {
+          showAch(); $('ach').style.display = 'none'; showJuke(); stopJukebox(); $('juke').style.display = 'none';
+          for (const id of ['opts', 'tctl', 'howto', 'hof', 'ach', 'juke', 'gallery', 'pause', 'ask', 'results']) {
             const el = $(id); el.style.display = 'flex'; syncClouds(); within(el, '#' + id, sideways && (id === 'opts' || id === 'tctl')); el.style.display = 'none';
           }
           return out;
@@ -471,7 +474,7 @@ const CHECKS = [
     const want = (ok, what) => { if (!ok) missed.push(what); };
     // the arrows: from the modes down to the buttons below them, along to OPTIONS; Enter opens it, an option changes, Escape comes back
     mode = 'single'; setStep('home');
-    want(until(() => key('ArrowDown'), on('#mHome .btns')) && until(() => key('ArrowRight'), () => cur() === $('optsBtn'), 4), 'the buttons below the modes');
+    want(until(() => key('ArrowDown'), on('#mHome .btns')) && until(() => key('ArrowRight'), () => cur() === $('optsBtn'), 8), 'the buttons below the modes');
     key('Enter'); want($('opts').style.display === 'flex', 'OPTIONS with Enter');
     want(until(() => key('ArrowDown'), on('#camd')) && (key('ArrowRight'), settings.cam !== cam0), 'an option');
     // down to Touch controls, Enter opens them over the options, an option changes, Escape comes back to the options, the cursor where it was
@@ -483,7 +486,7 @@ const CHECKS = [
     if (settings.swap !== swap0) { settings.swap = swap0; saveSettings(); }
     key('Escape'); want($('opts').style.display === 'none' && cur() === $('optsBtn'), 'the way back from the options');
     if (settings.cam !== cam0) { settings.cam = cam0; saveSettings(); }
-    want(until(() => key('ArrowLeft'), () => cur() === $('hofBtn'), 4), 'HALL OF FAME');
+    want(until(() => key('ArrowLeft'), () => cur() === $('hofBtn'), 8), 'HALL OF FAME');
     key('Enter'); const t0 = hofTrack; key('ArrowDown'); key('ArrowRight');
     want($('hof').style.display === 'flex' && hofTrack !== t0, 'a Hall of Fame track'); key('Escape');
     mode = 'single'; setStep('track');   // going down through the modes chose another one
@@ -1043,7 +1046,10 @@ const CHECKS = [
     if (hofGet(0, 'trial').race.some(e => e.t === t)) fails.push('its time went to the Hall of Fame');
     toMenu(); if (mode !== mode0 || menuStep !== 'home' || hollow) fails.push('the menu does not get its mode back');
     if (document.querySelectorAll('#modes .mbtn').length !== MODES.length || document.querySelectorAll('#tracks .trk').length !== TRACKS.length) fails.push('the menu shows it');
-    localStorage.removeItem(HOLLOW_KEY); mode = 'single';
+    localStorage.removeItem(HOLLOW_KEY); localStorage.removeItem(TIMOTHY_KEY);
+    const ti = CHARS.indexOf(TIMOTHY_ENGINE); if (ti >= 0) CHARS.splice(ti, 1);
+    if (selChar >= CHARS.length) selChar = 0;
+    mode = 'single'; buildMenu(); toMenu();
     return { ok: !fails.length, info: fails.length ? fails.join('; ') : `found by seven knocks or by its word, caught when standing still, out in ${t.toFixed(0)} s on a clean run` };
   }],
 
@@ -1134,8 +1140,13 @@ const CHECKS = [
   }],
 
   ['Every whistle sounds', async () => {
-    const quiet = [];
-    for (const c of CHARS) {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+    amb.stop(); engineSoundStop();
+    if (menuRec.src) { try { menuRec.src.stop(); } catch (e) {} menuRec.src = null; menuRec.g = null; }
+    if (AC && AC.close) { try { await AC.close(); } catch (e) {} }
+    const quiet = [], all = [...CHARS];
+    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES]) if (!all.includes(e)) all.push(e);
+    for (const c of all) {
       const v = VOICE[c.name]; if (!v) { quiet.push(c.name + ' (no voice)'); continue; }
       const pat = v.pat || [[0, 0.55]], end = pat[pat.length - 1][0] + pat[pat.length - 1][1];
       const ctx = new OfflineAudioContext(2, Math.round(44100 * (end + 0.6)), 44100);
@@ -1145,7 +1156,7 @@ const CHECKS = [
       if (!(peak > 0.01)) quiet.push(`${c.name} (peak ${peak.toFixed(4)})`);
     }
     audioClock = null; AC = null;
-    return { ok: !quiet.length, info: quiet.length ? 'silent: ' + quiet.join(', ') : `${CHARS.length} whistles` };
+    return { ok: !quiet.length, info: quiet.length ? 'silent: ' + quiet.join(', ') : `${all.length} whistles` };
   }],
 ];
 
