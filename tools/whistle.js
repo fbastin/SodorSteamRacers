@@ -21,7 +21,7 @@ run(async () => {
   const { opts, rest } = parseArgs({ flags: ['write'] });
   if (opts.write && !hasFfmpeg) throw new Error('--write needs ffmpeg on the PATH to make the MP3');
   const { browser, page, errors } = await openGame({ settings: { quality: 'low' } });
-  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); });
+  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); if (typeof addColdyFell === 'function') addColdyFell(false); });
   const dir = path.join(OUT, 'whistles'); fs.mkdirSync(dir, { recursive: true });
   for (const name of await engineNames(page, rest)) {
     const r = await page.evaluate(async name => {

@@ -85,6 +85,7 @@ function buildWorld(ti){
       if(mt>0){ const n=nAt(x*0.22+500,z*0.22+500), rg=1-Math.abs(2*n-1); h+=mt*m*(25+rg*rg*235)*(def.peaks||1); } }
     if(def.roundhouse){ const t=clamp((Math.hypot(x-def.roundhouse[0]*1.25,z-def.roundhouse[1]*1.25)-44)/24,0,1); h*=t*t*(3-2*t); }   // level ground under it
     if(def.shed17){ const t=clamp((Math.hypot(x-def.shed17[0]*1.25,z-def.shed17[1]*1.25)-56)/26,0,1); h*=t*t*(3-2*t); }
+    if(def.coldyfell){ const t=clamp((Math.hypot(x-def.coldyfell[0]*1.25,z-def.coldyfell[1]*1.25)-54)/26,0,1); h*=t*t*(3-2*t); }
     if(def.sea){ const t=clamp((z-166)/24,0,1); h=h*(1-t)-3*t; }
     if(lake.length){ const t=lakeT(x,z); h=Math.max(h,-0.6)*(1-t)-4*t; }
     return h; };
@@ -149,7 +150,7 @@ function buildWorld(ti){
   for(const z of [-6,0,6]) mesh(new THREE.CylinderGeometry(0.12,0.12,3,8), M.white, 5.2,2.1,z, stn);
   sg.traverse(o=>{ if(o.isMesh && !o.material.isMeshBasicMaterial) o.castShadow=true; });
   // scenery
-  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; return trackDist2(x,z); };
+  const dist2Track = (x,z)=>{ if(def.sea&&z>171) return 0; if(lake.length&&lakeT(x,z)>0) return 0; if(def.roundhouse&&(x-def.roundhouse[0]*1.25)**2+(z-def.roundhouse[1]*1.25)**2<42*42) return 0; if(def.shed17&&(x-def.shed17[0]*1.25)**2+(z-def.shed17[1]*1.25)**2<54*54) return 0; if(def.coldyfell&&(x-def.coldyfell[0]*1.25)**2+(z-def.coldyfell[1]*1.25)**2<54*54) return 0; return trackDist2(x,z); };
   if(!real){
   const trunkB=batch(new THREE.CylinderGeometry(0.35,0.5,2.4,7), M.trunk);
   const pineG=new THREE.ConeGeometry(1,1,9);
@@ -227,6 +228,7 @@ function buildWorld(ti){
       if(i===5){ const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x58e89a),transparent:true,opacity:0.6,depthWrite:false,fog:false})); gl.position.set(0.8,2.6,22.6); st.add(gl); anim.push((dt,t)=>{ const s=5+Math.sin(t*1.7)*0.7+Math.sin(t*11)*0.25; gl.scale.set(s,s,1); }); } }
     shadows(rh); }
   if(def.shed17) buildShed17Landmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, veg);
+  if(def.coldyfell&&typeof buildColdyFellLandmarks==='function') buildColdyFellLandmarks(def, hgt, freeAt, anim, mat, shadows, batch, put, veg);
   if(def.bare){ const bm=mat(0x2b2723), tB=batch(new THREE.CylinderGeometry(0.16,0.42,7,6),bm), brG=new THREE.CylinderGeometry(0.05,0.15,3.4,5); brG.translate(0,1.7,0); brG.rotateZ(0.95); const brB=batch(brG,bm);   // dead trees near the track
     for(let i=0;i<70*veg;i++){ const p=findSpot(FENCE+4,190); if(!p) continue; const s=rand(0.8,1.4); put(tB,p[0],3.4*s,p[1],s,s,s,rand(0,6)); for(let j=0;j<5;j++) put(brB,p[0],(2.6+j*0.95)*s,p[1],s*(1-j*0.12),s*(1-j*0.12),s*(1-j*0.12),j*2.4+i); } }
   if(def.cacti){ const cG=new THREE.CylinderGeometry(0.42,0.48,1,8), aG=new THREE.CylinderGeometry(0.28,0.28,1,7), cm=mat(0x4f7a3a);

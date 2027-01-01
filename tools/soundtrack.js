@@ -54,21 +54,23 @@ run(async () => {
     }));
     list.push({ file: '17-shed-17', title: 'Shed 17', num: 17, kind: 'shed17', fin: false });
     list.push({ file: '18-shed-17-final-lap', title: 'Shed 17 (Final Lap)', num: 18, kind: 'shed17', fin: true });
+    list.push({ file: '19-coldy-fell', title: 'Coldy Fell', num: 19, kind: 'coldyfell', fin: false });
+    list.push({ file: '20-coldy-fell-final-lap', title: 'Coldy Fell (Final Lap)', num: 20, kind: 'coldyfell', fin: true });
     return list;
   });
 
   for (const item of items) {
     if (!match(item.file) && !match(item.title)) continue;
     const r = await page.evaluate(async item => {
-      const isShed = item.kind === 'shed17';
-      const S = isShed ? SHED17.track.style : (STYLES[item.idx] || STYLES[0]);
-      const song = isShed ? SHED17_SONG : SONG;
+      const isShed = item.kind === 'shed17', isColdy = item.kind === 'coldyfell';
+      const S = isShed ? SHED17.track.style : isColdy ? COLDY.track.style : (STYLES[item.idx] || STYLES[0]);
+      const song = isShed ? SHED17_SONG : isColdy ? COLDY_SONG : SONG;
       const fin = !!item.fin;
       const sd = S.step * (fin ? (S.horror ? 0.78 : 0.86) : 1);
-      const tr = isShed ? (fin ? -1 : 0) : ((TRACK_KEYS[item.idx] || 0) + (fin ? 2 : 0));
+      const tr = (isShed || isColdy) ? (fin ? -1 : 0) : ((TRACK_KEYS[item.idx] || 0) + (fin ? 2 : 0));
       const v = S.gain || 1;
       const bars = song.length;
-      const tail = isShed ? 2.4 : 1.6;
+      const tail = (isShed || isColdy) ? 2.4 : 1.6;
       const totalSec = bars * 16 * sd + tail;
       const rate = 44100;
       const ctx = new OfflineAudioContext(2, Math.round(rate * totalSec), rate);

@@ -46,10 +46,13 @@ const FACE_SPEC = {
   Molly:  { shape:'round',  ex:21,   ey:50, erx:15.5, ery:17,   topLid:0.14, botLid:0.04, lidTilt:-1.2, lashes:'long', iris:'#355c4a', brow:'warm',      mouth:'sweet',     cheeks:'soft',     nose:{y:69, rx:0.105, ry:0.115, rz:0.13, tipY:0.0} },
   Neville:{ shape:'round',  ex:21.5, ey:50, erx:16,   ery:18,   topLid:0.06, botLid:0.02, lidTilt:-0.6, lashes:'none', iris:'#283440', brow:'cheeky',    mouth:'beam',      cheeks:'rosy',     nose:{y:69, rx:0.125, ry:0.125, rz:0.145, tipY:0.01} },
   Timothy:{ shape:'round',  ex:21.5, ey:50, erx:16.5, ery:18.5, topLid:0.06, botLid:0.02, lidTilt:-1.0, lashes:'none', iris:'#8fa0b0', brow:'worried',   mouth:'beam',      cheeks:'angular',  nose:{y:69, rx:0.115, ry:0.125, rz:0.14, tipY:0.0}, tone:'ghost' },
+  ONE:    { shape:'round',  ex:21,   ey:50, erx:16.5, ery:19,   topLid:0.04, botLid:0.02, lidTilt:2.4,  lashes:'none', iris:'#b81428', brow:'devious',   mouth:'devious',   cheeks:'angular',  nose:{y:69, rx:0.12,  ry:0.13,  rz:0.15, tipY:-0.02}, tone:'void' },
+  Robert: { shape:'round',  ex:21,   ey:50, erx:15.5, ery:18,   topLid:0.14, botLid:0.04, lidTilt:-1.8, lashes:'none', iris:'#2d4054', brow:'worried',   mouth:'worried',   cheeks:'earnest',  nose:{y:69, rx:0.13,  ry:0.125, rz:0.15, tipY:0.0} },
+  Angus:  { shape:'round',  ex:20.5, ey:50, erx:14.5, ery:15,   topLid:0.32, botLid:0.14, lidTilt:2.6,  lashes:'none', iris:'#382e24', brow:'devious',   mouth:'devious',   cheeks:'lean',     nose:{y:68, rx:0.11,  ry:0.15,  rz:0.18, tipY:-0.02}, tone:'steel' },
 };
 function faceGrad(g, sp, real, cgi){
   const pal = cgi   // the realistic 3D face is shaded by the light, so its paint stays nearly flat
-    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#d4d7de','#c6cad3','#b0b4be'] : sp.tone==='ghost' ? ['#eceef4','#dfe2ec','#c4cad6'] : ['#d6d7db','#cccdd2','#b6b7be'])
+    ? (sp.tone==='steel' ? ['#c6c7ce','#babcc4','#a2a4ad'] : sp.tone==='warm' ? ['#dad6cf','#cfcbc3','#b6b2aa'] : sp.tone==='kana' ? ['#d4d7de','#c6cad3','#b0b4be'] : sp.tone==='ghost' ? ['#eceef4','#dfe2ec','#c4cad6'] : sp.tone==='void' ? ['#cfc6d8','#beb4ca','#9c90ac'] : ['#d6d7db','#cccdd2','#b6b7be'])
     : sp.tone==='steel'
     ? (real ? ['#cecfd6','#a8aab4','#747782'] : ['#dadbe2','#b8bac4','#8d909c'])
     : sp.tone==='warm'
@@ -58,6 +61,8 @@ function faceGrad(g, sp, real, cgi){
         ? (real ? ['#d2d5dd','#bcc0ca','#989ca8'] : ['#dfe2e8','#c8ccd4','#a4a8b4'])
       : sp.tone==='ghost'
         ? (real ? ['#eef0f5','#d8dde8','#b2b9c8'] : ['#f6f8fc','#e2e6f0','#c2c8d8'])
+      : sp.tone==='void'
+        ? (real ? ['#d4cadc','#b0a4be','#766a88'] : ['#e0d6e8','#bfb2ce','#8e80a2'])
         : (real ? ['#e0e1e4','#bebfc5','#868890'] : ['#f3f3f6','#d5d6dc','#a8aab4']);
   const gr = g.createRadialGradient(54,46,6,64,64,65);
   gr.addColorStop(0,pal[0]); gr.addColorStop(0.66,pal[1]); gr.addColorStop(1,pal[2]);
@@ -78,7 +83,7 @@ function getFacePair(name, real, cgi=false){   // cgi: the realistic 3D face, wh
   const sp = FACE_SPEC[name] || FACE_SPEC.Thomas;
   const rx = sp.erx * (cgi ? 0.95 : real ? 0.80 : 1.0), ry = sp.ery * (cgi ? 0.8 : real ? 0.68 : 1.0);
   const eyeL = {x:64-sp.ex, y:sp.ey}, eyeR = {x:64+sp.ex, y:sp.ey};
-  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : sp.tone==='kana' ? (real ? 0xc2c6cf : 0xd0d4dc) : sp.tone==='ghost' ? (real ? 0xe4e7f0 : 0xf2f4fa) : (real ? 0xc8c9cf : 0xe0e1e6);
+  const noseCol = sp.tone==='steel' ? (real ? 0xaaacb6 : 0xc0c2cb) : sp.tone==='warm' ? (real ? 0xcac6be : 0xdedbd3) : sp.tone==='kana' ? (real ? 0xc2c6cf : 0xd0d4dc) : sp.tone==='ghost' ? (real ? 0xe4e7f0 : 0xf2f4fa) : sp.tone==='void' ? (real ? 0xb4a8c2 : 0xc6bad6) : (real ? 0xc8c9cf : 0xe0e1e6);
 
   const drawBase = (g)=>{ g.scale(2,2);
     if(sp.shape!=='bullet'){
@@ -442,7 +447,7 @@ function getEyeTex(iris){   // the eyeball unrolled: rows are angles from the fr
 function getLidTex(tone, upper){   // eyelid skin with the lash line along its edge
   const k='lidTex|'+tone+'|'+upper; if(texCache[k]) return texCache[k];
   return texCache[k]=canvasTex(8,64,(g,w,h)=>{
-    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : tone==='kana' ? '#c6cad3' : tone==='ghost' ? '#dfe2ec' : '#cecfd4'; g.fillRect(0,0,w,h);
+    g.fillStyle = tone==='steel' ? '#bcbec5' : tone==='warm' ? '#d0ccc4' : tone==='kana' ? '#c6cad3' : tone==='ghost' ? '#dfe2ec' : tone==='void' ? '#b8aec6' : '#cecfd4'; g.fillRect(0,0,w,h);
     if(upper){ g.fillStyle='rgba(38,41,50,.35)'; g.fillRect(0,h-12,w,5); g.fillStyle='#262932'; g.fillRect(0,h-7,w,7); }
     else { g.fillStyle='rgba(52,55,66,.7)'; g.fillRect(0,0,w,4); }
   });

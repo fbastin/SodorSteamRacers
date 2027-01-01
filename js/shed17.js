@@ -46,10 +46,15 @@ function syncSeasonMode(){
 }
 function addShed17(save=true){
   if(!shed17Unlocked()) TRACKS.push(SHED17.track);
-  for(const e of SHED17_ENGINES) if(!CHARS.includes(e)) CHARS.push(e);
+  const cur=CHARS[selChar];
+  for(const e of SHED17_ENGINES) if(!CHARS.includes(e)){
+    const at=typeof COLDY_ENGINES!=='undefined' ? CHARS.findIndex(x=>COLDY_ENGINES.includes(x)) : -1;
+    if(at>=0) CHARS.splice(at,0,e); else CHARS.push(e);
+  }
+  const ni=CHARS.indexOf(cur); if(ni>=0) selChar=ni;
   syncSeasonMode();
   if(save) try{ localStorage.setItem(SHED17_KEY,'1'); }catch(e){}
-  if($('chars')) $('chars').classList.add('extra');
+  if($('chars')) $('chars').classList.toggle('extra', CHARS.length>41);
   if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length){
     selTrack=TRACKS.indexOf(SHED17.track);
@@ -66,7 +71,7 @@ function removeShed17(){
   if(curTrack>=TRACKS.length) curTrack=TRACKS.length-1;
   const ni=CHARS.indexOf(cur); selChar = ni>=0 ? ni : Math.min(selChar, CHARS.length-1);
   syncSeasonMode();
-  if($('chars')) $('chars').classList.remove('extra');
+  if($('chars')) $('chars').classList.toggle('extra', CHARS.length>41);
   if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length){
     buildMenu();

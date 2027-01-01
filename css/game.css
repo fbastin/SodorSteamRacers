@@ -204,6 +204,9 @@ input[type=range]{width:190px;accent-color:#ffd53d}
 #mHome h1{touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
 #mHome h1.shed-arm{filter:drop-shadow(0 0 18px rgba(56,255,122,.85));animation:shedpulse .28s ease-in-out infinite alternate}
 @keyframes shedpulse{from{filter:drop-shadow(0 0 12px rgba(46,255,120,.55))}to{filter:drop-shadow(0 0 26px rgba(80,255,150,.95))}}
+#howBtn{touch-action:manipulation;-webkit-touch-callout:none}
+#howBtn.coldy-arm{box-shadow:0 0 18px rgba(255,42,70,.85),0 0 30px rgba(82,224,255,.45);animation:coldypulse .26s ease-in-out infinite alternate}
+@keyframes coldypulse{from{filter:drop-shadow(0 0 10px rgba(255,42,70,.65))}to{filter:drop-shadow(0 0 24px rgba(180,40,255,.95))}}
 #modes{display:flex;flex-direction:column;gap:9px;width:min(460px,92vw);margin-top:2.5vh}
 .mbtn{display:flex;flex-direction:column;padding:11px 20px;border-radius:14px;background:rgba(0,0,30,.74);border:3px solid transparent;cursor:pointer}
 .mbtn b{font-size:21px} .mbtn span{font-size:13.5px;opacity:.8;margin-top:1px}

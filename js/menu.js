@@ -175,6 +175,9 @@ const ENGINE_INFO = {
   Molly:  { cat:'tender', bio:'Kind, shy sunshine-yellow GER Claud Hamilton 4-4-0 tender engine with crimson-and-bronze lining, a white cab roof and brass dome. Smooth, balanced express handling.', whistle:'Warm melodic two-tone whistle · Gentle double blast' },
   Neville:{ cat:'tender', bio:'Friendly, enthusiastic black SR Bulleid Q1 Class 0-6-0 austerity engine #33010 with a boxy chamfered boiler casing and exposed wheels. Sturdy pull and dependable handling.', whistle:'Bright swooping Q1 whistle · Short & long call' },
   Timothy:{ cat:'tank',   bio:'Ghostly silver-white E2 tank engine #0 unlocked by entering Lantern Hollow. Swift, eerie and trailing pale spectral steam.', whistle:'Haunting tritone ghost whistle · Echoing eerie wail' },
+  ONE:    { cat:'tank',   bio:'Corrupted void-black mirror of #1 from the Coldy Fell simulation, lined in glitching crimson with staring red eyes. Blistering speed and unsettling agility.', whistle:'Distorted minor-second mirror chime · Warped broken call' },
+  Robert: { cat:'tank',   bio:'Robert Whitmore — a weathered steel-blue E2 tank engine trapped inside the Coldy Fell railway and renamed #1. Earnest, nimble and quick off the mark.', whistle:'Plaintive minor-third steam whistle · Short & long plea' },
+  Angus:  { cat:'tender', bio:'Brooding soot-olive 4-4-0 tender engine encountered on the Coldy Fell line, notorious for his cruel jokes about missing engines. Heavy momentum and fierce top speed.', whistle:'Mocking tritone whistle · Staccato triple laugh' },
 };
 const GAL_FILTERS = [{id:'all',name:'All'},{id:'tank',name:'Tank'},{id:'tender',name:'Tender'},{id:'other',name:'Diesel / Tram'},{id:'ng',name:'Narrow-gauge'}];
 const engineMatches = (c, f) => {
@@ -613,6 +616,7 @@ function importSaveText(txt){
     try{ $('who').value=localStorage.getItem('ssr_name')||''; }catch(e){}
     try{ if(localStorage.getItem(TIMOTHY_KEY)==='1'&&typeof addTimothy==='function') addTimothy(false); }catch(e){}
     try{ if(localStorage.getItem(SHED17_KEY)==='1'&&typeof addShed17==='function') addShed17(false); }catch(e){}
+    try{ if(localStorage.getItem(COLDY_KEY)==='1'&&typeof addColdyFell==='function') addColdyFell(false); }catch(e){}
     if(window.refreshMenu) refreshMenu();
     setTimeout(()=>ask('Imported '+keys.length+' saved item'+(keys.length>1?'s':'')+'. Reload the page to apply graphics, audio and control settings.','OK',null), 0);
   });

@@ -88,7 +88,7 @@ const CHECKS = [
 
   ['Every engine builds, in both graphics styles', () => {
     const bad = [], all = [...CHARS]; let meshes = 0;
-    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES]) if (!all.includes(e)) all.push(e);
+    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES, ...COLDY_ENGINES]) if (!all.includes(e)) all.push(e);
     for (const style of ['real', 'toon']) {
       setGfx(style);
       for (const c of all) {
@@ -1090,6 +1090,45 @@ const CHECKS = [
     return { ok: !fails.length, info: fails.length ? fails.join('; ') : `unlocked via "shed17" (AZERTY digits included), built in real & toon, raced in ${raceT.toFixed(0)} s, Time Trial ghost saved, and sealed back cleanly` };
   }],
 
+  ['The hidden track Coldy Fell unlocks, races and hides again', () => {
+    const fails = [], n0 = TRACKS.length, c0 = CHARS.length;
+    toMenu(); mode = 'single'; setStep('home');
+    if (coldyUnlocked() || document.querySelectorAll('#tracks .trk').length !== n0) fails.push('shown before unlocking');
+    const typeWord = word => {
+      for (const l of word) {
+        const code = 'Key' + l.toUpperCase();
+        dispatchEvent(new KeyboardEvent('keydown', { key: l, code })); dispatchEvent(new KeyboardEvent('keyup', { key: l, code }));
+      }
+      for (const k in keys) keys[k] = false;
+    };
+    typeWord('coldyfell');
+    if (openOverlay() !== 'ask') fails.push('typing coldyfell did not open the prompt'); else answerAsk(true);
+    if (!coldyUnlocked() || TRACKS.length !== n0 + 1) fails.push('not added to TRACKS');
+    if (CHARS.length !== c0 + COLDY_ENGINES.length) fails.push('engines not added to CHARS');
+    if (localStorage.getItem(COLDY_KEY) !== '1') fails.push('unlock not saved');
+    if (document.querySelectorAll('#tracks .trk').length !== n0 + 1 || document.querySelectorAll('#seasonList .sitem').length !== n0 + 1) fails.push('menu did not update');
+    if (HOLLOW.ti !== TRACKS.length || trackDef(HOLLOW.ti) !== HOLLOW.track) fails.push('HOLLOW.ti collided with Coldy Fell');
+    const ti = TRACKS.indexOf(COLDY.track);
+    for (const style of ['real', 'toon']) { setGfx(style); buildWorld(ti); if (T.def !== COLDY.track || !(T.N > 100)) fails.push(`build failed (${style})`); }
+    setGfx('real');
+    mode = 'single'; selChar = CHARS.indexOf(COLDY_ENGINES[0]); selTrack = ti; $('results').style.display = 'none'; launchRace(); player.ai = true;
+    for (let n = 0; karts.some(k => !k.finished) && n < 30 * 400; n++) update(1 / 30);
+    for (let n = 0; finishDelay > 0 && n < 30 * 5; n++) update(1 / 30);
+    if ($('results').style.display !== 'flex' || karts.some(k => !k.finished)) fails.push(`single race did not finish (${karts.filter(k => !k.finished).map(k => k.c.name + '@' + k.lap).join(', ')})`);
+    const raceT = player.finishTime;
+    if (!hofGet(ti, 'races').race.length) fails.push('no Hall of Fame race entry');
+    mode = 'trial'; $('results').style.display = 'none'; launchRace(); player.ai = true;
+    for (let n = 0; $('results').style.display !== 'flex' && n < 30 * 400; n++) update(1 / 30);
+    const gKey = ghostKey(ti);
+    if (!loadGhost(ti)) fails.push('no Time Trial ghost saved');
+    toMenu(); setStep('track'); typeWord('robert');
+    if (openOverlay() !== 'ask') fails.push('typing robert did not ask to hide'); else answerAsk(true);
+    if (coldyUnlocked() || TRACKS.length !== n0 || CHARS.length !== c0 || document.querySelectorAll('#tracks .trk').length !== n0) fails.push('not hidden again');
+    for (const k of [HOF_KEY, gKey, COLDY_KEY]) localStorage.removeItem(k);
+    hofData = null; recCache.ti = -1; mode = 'single'; selChar = 0; selTrack = 0; toMenu();
+    return { ok: !fails.length, info: fails.length ? fails.join('; ') : `unlocked via "coldyfell" & toggled via "robert", built in real & toon, raced with ONE in ${raceT.toFixed(0)} s, Time Trial ghost saved, and sealed back cleanly` };
+  }],
+
   ['Races can be configured with custom laps, rivals and items', () => {
     const fails = [], s0 = { laps: settings.laps, rivals: settings.rivals, items: settings.items };
     const hof = hofData;
@@ -1145,7 +1184,7 @@ const CHECKS = [
     if (menuRec.src) { try { menuRec.src.stop(); } catch (e) {} menuRec.src = null; menuRec.g = null; }
     if (AC && AC.close) { try { await AC.close(); } catch (e) {} }
     const quiet = [], all = [...CHARS];
-    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES]) if (!all.includes(e)) all.push(e);
+    for (const e of [TIMOTHY_ENGINE, ...SHED17_ENGINES, ...COLDY_ENGINES]) if (!all.includes(e)) all.push(e);
     for (const c of all) {
       const v = VOICE[c.name]; if (!v) { quiet.push(c.name + ' (no voice)'); continue; }
       const pat = v.pat || [[0, 0.55]], end = pat[pat.length - 1][0] + pat[pat.length - 1][1];

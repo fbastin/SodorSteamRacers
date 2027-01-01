@@ -130,6 +130,9 @@ const VOICE = {
   Molly:  { pipes:[[932,0.92],[1175,0.56]], pat:[[0,0.28],[0.44,0.42]], scoop:0.90, glide:0.08, edge:0.024, hiss:0.022, vib:5.2, vibD:0.0045 },
   Neville:{ pipes:[[1865,0.88],[2217,0.18]], pat:[[0,0.16],[0.26,0.54]], scoop:0.84, glide:0.12, edge:0.028, hiss:0.021, vib:5.9, vibD:0.0045 },
   Timothy:{ pipes:[[988,0.70],[1047,0.55],[1397,0.38]], pat:[[0,0.28],[0.46,0.62]], scoop:0.84, glide:0.12, edge:0.042, hiss:0.035, vib:6.8, vibD:0.007 },
+  ONE:    { pipes:[[1108,0.82],[1174,0.68],[1568,0.42]], pat:[[0,0.26],[0.38,0.64]], scoop:0.80, glide:0.13, edge:0.055, hiss:0.040, vib:7.4, vibD:0.011 },
+  Robert: { pipes:[[1319,0.88],[1568,0.44]], pat:[[0,0.22],[0.36,0.48]], scoop:0.86, glide:0.11, edge:0.026, hiss:0.024, vib:5.6, vibD:0.0055 },
+  Angus:  { pipes:[[698,0.92],[988,0.60]], pat:[[0,0.14],[0.20,0.14],[0.40,0.44]], scoop:0.83, glide:0.095, edge:0.044, hiss:0.030, vib:6.6, vibD:0.0065 },
 };
 function tramBell(t,vol,dest,wetAmt){
   const fl=filt('lowpass',6200,dest); if(wetAmt>0) wet(fl,wetAmt);

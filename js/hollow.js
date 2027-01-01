@@ -10,11 +10,13 @@ const TIMOTHY_ENGINE={name:'Timothy', num:'0', badge:'0', color:0xd8dce4, type:'
 function addTimothy(save=true){
   if(!CHARS.includes(TIMOTHY_ENGINE)){
     const cur=CHARS[selChar];
-    const at=typeof SHED17_ENGINES!=='undefined' ? CHARS.findIndex(e=>SHED17_ENGINES.includes(e)) : -1;
+    const later=[...(typeof SHED17_ENGINES!=='undefined'?SHED17_ENGINES:[]), ...(typeof COLDY_ENGINES!=='undefined'?COLDY_ENGINES:[])];
+    const at=later.length ? CHARS.findIndex(e=>later.includes(e)) : -1;
     if(at>=0) CHARS.splice(at,0,TIMOTHY_ENGINE); else CHARS.push(TIMOTHY_ENGINE);
     const ni=CHARS.indexOf(cur); if(ni>=0) selChar=ni;
   }
   if(save) try{ localStorage.setItem(TIMOTHY_KEY,'1'); }catch(e){}
+  if($('chars')) $('chars').classList.toggle('extra', CHARS.length>41);
   if(typeof stopGalleryJob==='function') stopGalleryJob();
   if($('tracks')&&$('tracks').children.length&&typeof buildMenu==='function') buildMenu();
 }

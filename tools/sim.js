@@ -7,7 +7,7 @@ const { openGame, parseArgs, engineNames, run } = require('./lib');
 run(async () => {
   const { opts, rest } = parseArgs({ values: ['tracks', 'races'] });
   const { browser, page, errors } = await openGame({ settings: { quality: 'low' } });
-  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); });
+  await page.evaluate(() => { if (typeof addTimothy === 'function') addTimothy(false); if (typeof addShed17 === 'function') addShed17(false); if (typeof addColdyFell === 'function') addColdyFell(false); });
   const names = await engineNames(page, rest);
   const tracks = await page.evaluate(list => list.map(t => { const i = /^\d+$/.test(t) ? +t : TRACKS.findIndex(x => x.name.toLowerCase() === t.toLowerCase()); if (!TRACKS[i]) throw new Error(`No track called "${t}"`); return i; }),
     String(opts.tracks || 'Sodor Meadows,Red Rock Canyon,Misty Moor').split(',').map(s => s.trim()));
